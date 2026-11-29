@@ -8,8 +8,8 @@ from collections import Counter, defaultdict
 import torch
 from torch_geometric.datasets import LRGBDataset
 
-import train_hop_masked_light as tr
-from metrics import (
+import train_hop_v2 as tr
+from metrics_hop_v2 import (
     build_link_targets,
     build_clean_link_targets,
     pcqm_pair_logits,
