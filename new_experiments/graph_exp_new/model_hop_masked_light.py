@@ -276,15 +276,20 @@ class AttentionReadout(nn.Module):
 # Dynamic cross-hop mixer.
 # ---------------------------------------------------------------------------
 class DynamicCrossHopMixer(nn.Module):
-    """Per-node attention across hop-tagged slabs."""
+    """Per-node attention across the H per-head outputs (each Dh slice is one
+    head / hop set). Used inside the attention module, before out_proj."""
 
     def __init__(self, num_heads: int, head_dim: int, dropout: float = 0.0,
                  use_hop_embedding: bool = False, max_hops: Optional[int] = None,
-                 hop_membership: Optional[torch.Tensor] = None):
+                 hop_membership: Optional[torch.Tensor] = None,
+                 one_linear: bool = False):
         super().__init__()
         self.H = num_heads
         self.Dh = head_dim
-        self.out = nn.Linear(head_dim, head_dim)
+        # Output projection: Linear -> GELU -> Linear (default) or one Linear.
+        self.out = (nn.Linear(head_dim, head_dim) if one_linear else
+                    nn.Sequential(nn.Linear(head_dim, head_dim), nn.GELU(),
+                                  nn.Linear(head_dim, head_dim)))
         self.drop = nn.Dropout(dropout)
         self.hop_tag_drop = nn.Dropout(dropout)
         self.scale = head_dim ** -0.5
@@ -352,12 +357,33 @@ class DynamicCrossHopMixer(nn.Module):
 # ---------------------------------------------------------------------------
 # Path-aware embeddings added to K and V.
 # ---------------------------------------------------------------------------
+def parse_path_node_terms(spec: str) -> frozenset:
+    """'all' -> {edge, src, dst}; otherwise a comma list of edge, src, dst."""
+    allowed = ("edge", "src", "dst")
+    if spec.strip() == "all":
+        return frozenset(allowed)
+    terms = [t.strip() for t in spec.split(",") if t.strip()]
+    bad = [t for t in terms if t not in allowed]
+    if bad or not terms:
+        raise ValueError(f"path_node_terms must be 'all' or a comma list of "
+                         f"{allowed}; got {spec!r}")
+    return frozenset(terms)
+
+
 class PathEmbedder(nn.Module):
     """Dense (B, N, N, d) path embeddings, shared by all layers and heads.
 
-    P[b,s,t] = LayerNorm( (1/sqrt(k)) * sum_{r=1..k, edge (u->v) at position r on SP(s,t)}(
-                   W_s x_u + W_t x_v + W_e BondEnc(e_uv) + pos_emb[r-1])
+    P[b,s,t] = LayerNorm( (1/sqrt(k)) * sum_{r=1..k, edge (u->v) at position r on SP(s,t)}
+                   MLP([x_u ; BondEnc(e_uv) ; x_v ; pos_emb[r-1]])
              + hop_emb[d(s,t)] )
+    The per-edge MLP binds endpoint nodes and edge content to their position
+    before the sum (a plain sum of position-added terms is invariant to
+    reordering the edges). Without edge features the BondEnc(e) input is 0.
+    The MLP input depends only on (edge, r), so it is computed per level for
+    all edges and gathered by edge id, not per (s, t) pair.
+    one_linear=True drops the MLP's output layer: GELU(W[x_u ; e ; x_v ; pos]).
+    path_node_terms selects the MLP inputs besides pos: 'all' or a comma list
+    of edge, src, dst (an omitted input contributes 0).
     hop_emb rows: 0..K-1 = distance, K = beyond K-1 / unreachable,
     K+1 = global-head tag for the cross-hop mixer.
     Edge term is used whenever batch.edge_attr is present.
@@ -365,60 +391,215 @@ class PathEmbedder(nn.Module):
 
     def __init__(self, hidden_dim: int, max_hops: int,
                  dataset_name: str = "Peptides-func",
-                 edge_feat_dim: Optional[int] = None):
+                 edge_feat_dim: Optional[int] = None,
+                 path_node_terms: str = "all",
+                 one_linear: bool = False,
+                 path_norm: str = "sum",
+                 path_ties: str = "single",
+                 path_pool: str = "sum",
+                 path_attn_heads: int = 4):
         super().__init__()
+        # 'sum': edges of a path weighted equally (sum / sqrt(k)).
+        # 'attn': also a query-weighted summary A[s,t] = sum_r a_r v_r with
+        # a_r = softmax_r(q_s . k_r) over the path's edges, query from the start
+        # node s, computed level by level with a streaming softmax.
+        if path_pool not in ("sum", "attn"):
+            raise ValueError(f"path_pool must be 'sum' or 'attn', got {path_pool!r}")
+        if path_pool == "attn" and hidden_dim % path_attn_heads:
+            raise ValueError(f"hidden_dim={hidden_dim} must be divisible by "
+                             f"path_attn_heads={path_attn_heads}")
+        self.path_pool = path_pool
+        self.att_heads = path_attn_heads
+        # 'single': one shortest path per pair (Floyd-Warshall pred).
+        # 'uniform': average over all shortest paths (needs tie triples from
+        # the collate, data._tie_triples).
+        if path_ties not in ("single", "uniform"):
+            raise ValueError(f"path_ties must be 'single' or 'uniform', got {path_ties!r}")
+        self.path_ties = path_ties
+        # Where the LayerNorm sits: "sum" (after the path sum; cancels the
+        # 1/sqrt(k) scale), "term" (on each per-edge term before the sum) or "none".
+        if path_norm not in ("sum", "term", "none"):
+            raise ValueError(f"path_norm must be sum|term|none, got {path_norm!r}")
+        self.path_norm = path_norm
+        # Which inputs enter MLP([x_u ; e ; x_v ; pos]): "all" or a comma list of
+        # edge, src, dst (pos is always used).
+        self.terms = parse_path_node_terms(path_node_terms)
         d, std = hidden_dim, 0.02 * hidden_dim ** -0.5
         self.K = max_hops
         self.pos_emb = nn.Embedding(max_hops, d)
         self.hop_emb = nn.Embedding(max_hops + 2, d)
         nn.init.normal_(self.pos_emb.weight, std=std)
         nn.init.normal_(self.hop_emb.weight, std=std)
-        # Linear(e || x_u || x_v) split into blocks.
+        # MLP([x_u ; e ; x_v ; pos_r]); first layer split per input block:
+        # W1 [x_u; e; x_v; pos] = W_s x_u + W1_e e + W_t x_v + W1_p pos.
         self.W_s = nn.Linear(d, d, bias=False)
         self.W_t = nn.Linear(d, d)
-        self.W_e = nn.Linear(d, d, bias=False)
+        self.edge_pos_in_e = nn.Linear(d, d, bias=False)
+        self.edge_pos_in_p = nn.Linear(d, d, bias=False)
+        # one_linear: term = GELU(W[x_u ; e ; x_v ; pos]) (no output layer; the
+        # GELU is kept so content stays bound to position).
+        self.edge_pos_out = None if one_linear else nn.Linear(d, d)
         self.edge_enc = build_bond_encoder(d, dataset_name=dataset_name,
                                            edge_feat_dim=edge_feat_dim)
         self.norm = nn.LayerNorm(d)  # scale of P set here; per-layer gate in MHA
-        # Continuous edge features: W_e(GELU(Linear(e))) = 2-layer MLP.
-        # Categorical encoders (embedding lookups) stay W_e(Emb(e)).
+        if path_pool == "attn":
+            self.att_q = nn.Linear(d, d)              # query from the start node
+            self.att_k = nn.Linear(d, d, bias=False)  # key per (edge, position) term
+            self.att_v = nn.Linear(d, d)              # value per (edge, position) term
+            # P = sum part + att_mix(A); att_mix starts at 0, so training starts
+            # from the 'sum' model.
+            self.att_mix = nn.Linear(d, d)
+            nn.init.zeros_(self.att_mix.weight)
+            nn.init.zeros_(self.att_mix.bias)
+        self._tag_cache = {}  # hop-set content -> (H, K+2) membership (not saved)
+        # Continuous edge features: GELU after the Linear bond encoder.
+        # Categorical encoders (embedding lookups) are used as is.
         self.edge_act = (nn.GELU() if isinstance(self.edge_enc, LinearBondEncoder)
                          else nn.Identity())
 
+    def _edge_pos_terms(self, Ein: torch.Tensor, Pin: torch.Tensor, k: int):
+        """MLP([x_u ; e ; x_v ; pos_{k-1}]) for every edge (E+1, d); Ein holds the
+        first-layer edge + node blocks; last row (no edge) = 0."""
+        h = F.gelu(Ein + Pin[k - 1])
+        T = h if self.edge_pos_out is None else self.edge_pos_out(h)
+        T = T.float()          # autocast returns bf16; the path sum stays fp32
+        if self.path_norm == "term":
+            T = self.norm(T)
+        return torch.cat([T, T.new_zeros(1, T.shape[1])])
+
+    def _att_scores(self, Q, T, b, s, eid):
+        """Score z (n, h) and value v (n, h, dh) of the new edge for each pair."""
+        h = self.att_heads
+        dh = T.shape[1] // h
+        # Keys / values once per edge (E+1 rows), then gathered per pair.
+        kk = self.att_k(T)[eid].view(-1, h, dh)
+        vv = self.att_v(T)[eid].view(-1, h, dh)
+        z = (Q[b, s] * kk).sum(-1) * dh ** -0.5
+        return z, vv
+
+    @staticmethod
+    def _att_extend(z, v, parent=None):
+        """Streaming softmax: extend a parent state (M, D, N) by one edge.
+
+        M: running max (n, h), detached (softmax is shift invariant);
+        D: sum exp(z - M) (n, h);  N: sum exp(z - M) v (n, h, dh).
+        """
+        if parent is None:
+            M = z.detach()
+            e = torch.exp(z - M)
+            return M, e, e[..., None] * v
+        Mp, Dp, Np = parent
+        M = torch.maximum(Mp, z.detach())
+        a, e = torch.exp(Mp - M), torch.exp(z - M)
+        return M, Dp * a + e, Np * a[..., None] + e[..., None] * v
+
     def hop_tags(self, hop_sets: List[Optional[List[int]]], H: int) -> torch.Tensor:
-        """(H, Dh): mean hop_emb over each head's hop set, head-h slice."""
+        """(H, Dh): mean hop_emb over each head's hop set, head-h slice.
+
+        The (H, K+2) membership matrix is built once per distinct hop-set
+        content and device (cache keyed by content, so lists rebuilt each
+        forward still hit). Only the small einsum runs per forward.
+        """
         W = self.hop_emb.weight
         Dh = W.shape[1] // H
-        M = W.new_zeros(H, self.K + 2)
-        for h, hs in enumerate(hop_sets):
-            idx = [k for k in hs if 0 <= k < self.K] if hs is not None else []
-            if idx:
-                M[h, idx] = 1.0 / len(idx)
-            else:
-                M[h, self.K + 1] = 1.0
-        full = (M @ W).view(H, H, Dh)
-        ar = torch.arange(H, device=W.device)
-        return full[ar, ar]
+        key = (tuple(None if hs is None else tuple(hs) for hs in hop_sets),
+               H, str(W.device))
+        M = self._tag_cache.get(key)
+        if M is None:
+            M = torch.zeros(H, self.K + 2)
+            for h, hs in enumerate(hop_sets):
+                idx = [k for k in hs if 0 <= k < self.K] if hs is not None else []
+                if idx:
+                    M[h, idx] = 1.0 / len(idx)
+                else:
+                    M[h, self.K + 1] = 1.0
+            M = M.to(W.device)
+            self._tag_cache[key] = M
+        # tag_h = M[h] @ W[:, h*Dh:(h+1)*Dh]
+        return torch.einsum("hk,khd->hd", M.to(W.dtype), W.view(-1, H, Dh))
 
     def forward(self, x, edge_attr, edge_map, dist_masks, pred, node_mask,
-                levels=None):
+                levels=None, edge_coords=None):
         """levels: optional per-level index lists from data._path_levels.
-        If given, no per-level nonzero() (GPU->CPU sync) is needed."""
+        If given, no per-level nonzero() (GPU->CPU sync) is needed.
+        edge_map: (B, N, N) edge id of (u->v), -1 if none.
+        edge_coords: optional (g, u, v) dense coordinates of each edge id;
+        derived from edge_map if omitted (one nonzero())."""
         B, N, d = x.shape
         dev = x.device
-        A, C = self.W_s(x).float(), self.W_t(x).float()
-
-        E = None
-        if edge_attr is not None and edge_map is not None:
-            E = self.W_e(self.edge_act(self.edge_enc(edge_attr))).float()
-            E = torch.cat([E, E.new_zeros(1, d)])  # index -1 -> zero row
 
         K = dist_masks.shape[1]
         L = min(K - 1, self.pos_emb.num_embeddings)
-        pos_cum = self.pos_emb.weight[:L].cumsum(0)
+
+        # First-layer input of MLP([x_u ; e ; x_v ; pos]) per edge (E, d); the
+        # position block is added per level in _edge_pos_terms.
+        if edge_coords is None:
+            # Assumes no duplicate (u, v) edges (each edge id appears in edge_map).
+            g, u, v = (edge_map >= 0).nonzero(as_tuple=True)
+            order = edge_map[g, u, v].argsort()
+            g, u, v = g[order], u[order], v[order]
+        else:
+            g, u, v = edge_coords
+        Ein = self.W_t.bias.float().expand(g.numel(), d)   # first-layer bias
+        if "src" in self.terms:
+            Ein = Ein + F.linear(x[g, u], self.W_s.weight).float()
+        if "dst" in self.terms:
+            Ein = Ein + F.linear(x[g, v], self.W_t.weight).float()
+        if "edge" in self.terms and edge_attr is not None:
+            Ein = Ein + self.edge_pos_in_e(self.edge_act(self.edge_enc(edge_attr))).float()
+        Pin = self.edge_pos_in_p(self.pos_emb.weight[:L]).float()
         out = x.new_zeros(B, N, N, d, dtype=torch.float32)
         prev = None
-        if levels is not None and levels["ptr"].numel() - 1 == L:
+        attn = self.path_pool == "attn"
+        if attn:
+            if levels is None or levels["ptr"].numel() - 1 != L:
+                raise ValueError("path_pool='attn' needs the per-level index lists "
+                                 "from the collate (path_data['levels'])")
+            Q = self.att_q(x.float()).float().view(B, N, self.att_heads, -1)
+            outA = x.new_zeros(B, N, N, d, dtype=torch.float32)
+            prevA = None
+        if self.path_ties == "uniform":
+            if levels is None or "tptr" not in levels or levels["ptr"].numel() - 1 != L:
+                raise ValueError("path_ties='uniform' needs tie triples from the collate "
+                                 "(collate_with_dist_masks(path_ties='uniform')) with "
+                                 "max_hops matching the model")
+            ptr, tptr = levels["ptr"].tolist(), levels["tptr"].tolist()
+            lb, ls, lt = (levels[k].to(dev, non_blocking=True).long() for k in ("b", "s", "t"))
+            tb, tp, tt, tch, tpar = (levels[k].to(dev, non_blocking=True).long()
+                                     for k in ("tb", "tp", "tt", "tchild", "tparent"))
+            tw = levels["tw"].to(dev, non_blocking=True).float()
+            for k in range(1, L + 1):
+                lo, hi = ptr[k - 1], ptr[k]
+                if hi == lo:
+                    break
+                a, z = tptr[k - 1], tptr[k]
+                # S_k[s,t] = sum_p w_p (S_{k-1}[s,p] + T(p->t)), w_p = c(s,p)/c(s,t):
+                # the average over all shortest s->t paths.
+                T = self._edge_pos_terms(Ein, Pin, k)
+                eid = edge_map[tb[a:z], tp[a:z], tt[a:z]]
+                C = T[eid]
+                if k > 1:
+                    C = C + prev[tpar[a:z]]
+                S = C.new_zeros(hi - lo, d).index_add_(0, tch[a:z], C * tw[a:z, None])
+                prev = S
+                out[lb[lo:hi], ls[lo:hi], lt[lo:hi]] = S / math.sqrt(k)
+                if attn:
+                    # Extend each predecessor's state by its edge p->t, then merge
+                    # the states of all tied predecessors with weights w_p:
+                    # one softmax over every (shortest path, edge) of the pair.
+                    ch = tch[a:z]
+                    zt, vt = self._att_scores(Q, T, tb[a:z], ls[lo:hi][ch], eid)
+                    par = None if k == 1 else tuple(st[tpar[a:z]] for st in prevA)
+                    Mt, Dt, Nt = self._att_extend(zt, vt, par)
+                    n, h = hi - lo, self.att_heads
+                    Mc = Mt.new_full((n, h), float("-inf")).scatter_reduce(
+                        0, ch[:, None].expand(-1, h), Mt, reduce="amax")
+                    r = torch.exp(Mt - Mc[ch]) * tw[a:z, None]
+                    Dc = Mt.new_zeros(n, h).index_add_(0, ch, r * Dt)
+                    Nc = Nt.new_zeros(n, h, Nt.shape[-1]).index_add_(0, ch, r[..., None] * Nt)
+                    prevA = (Mc, Dc, Nc)
+                    outA[lb[lo:hi], ls[lo:hi], lt[lo:hi]] = (Nc / Dc[..., None]).reshape(n, d)
+        elif levels is not None and levels["ptr"].numel() - 1 == L:
             ptr = levels["ptr"].tolist()                    # CPU tensor: no sync
             lb, ls, lt, lp = (levels[k].to(dev, non_blocking=True).long()
                               for k in ("b", "s", "t", "p"))
@@ -428,13 +609,20 @@ class PathEmbedder(nn.Module):
                 if hi == lo:
                     break
                 b, s, t, p = lb[lo:hi], ls[lo:hi], lt[lo:hi], lp[lo:hi]
-                S = A[b, p] + C[b, t]
-                if E is not None:
-                    S = S + E[edge_map[b, p, t]]
+                T = self._edge_pos_terms(Ein, Pin, k)
+                eid = edge_map[b, p, t]
+                S = T[eid]
                 if k > 1:
                     S = S + prev[lpar[lo:hi] - ptr[k - 2]]  # parent is in level k-1
                 prev = S
-                out[b, s, t] = (S + pos_cum[k - 1]) / math.sqrt(k)
+                out[b, s, t] = S / math.sqrt(k)
+                if attn:
+                    za, va = self._att_scores(Q, T, b, s, eid)
+                    par = None if k == 1 else tuple(
+                        st[lpar[lo:hi] - ptr[k - 2]] for st in prevA)
+                    prevA = self._att_extend(za, va, par)
+                    Mx, Dn, Nm = prevA
+                    outA[b, s, t] = (Nm / Dn[..., None]).reshape(hi - lo, d)
         else:
             pred = pred.to(dev).long()
             row_of = torch.full((B, N, N), -1, dtype=torch.long, device=dev)
@@ -443,20 +631,22 @@ class PathEmbedder(nn.Module):
                 if b.numel() == 0:
                     break
                 p = pred[b, s, t]
-                S = A[b, p] + C[b, t]
-                if E is not None:
-                    S = S + E[edge_map[b, p, t]]
+                S = self._edge_pos_terms(Ein, Pin, k)[edge_map[b, p, t]]
                 if k > 1:
                     S = S + prev[row_of[b, s, p]]
                 row_of[b, s, t] = torch.arange(b.numel(), device=dev)
                 prev = S
-                out[b, s, t] = (S + pos_cum[k - 1]) / math.sqrt(k)
+                out[b, s, t] = S / math.sqrt(k)
 
         # Pair-distance embedding d(s,t); K = beyond K-1 / unreachable.
         has = dist_masks.bool().any(1)
         didx = dist_masks.float().argmax(1)
         didx[~has] = self.K
-        out = self.norm(out + self.hop_emb(didx))
+        if attn:
+            out = out + self.att_mix(outA)
+        out = out + self.hop_emb(didx)
+        if self.path_norm == "sum":
+            out = self.norm(out)
         pair = node_mask[:, :, None] & node_mask[:, None, :]
         return out * pair.unsqueeze(-1).to(out.dtype)
 
@@ -487,6 +677,20 @@ def _accumulate_attn_stats(mod, k, out, node_mask, pair_mask,
 # ---------------------------------------------------------------------------
 # Hop-masked multi-head attention.
 # ---------------------------------------------------------------------------
+def _mix_heads(mod, out: torch.Tensor, head_valid_mask=None, hop_tag=None) -> torch.Tensor:
+    """out: (B, H, N, Dh) per-head outputs -> (B, N, H*Dh) for out_proj.
+
+    With a head mixer (--dynamic_cross_hop): out + Dropout(mixer(out)), the
+    per-node attention across the H head outputs, before out_proj.
+    """
+    B, H, N, Dh = out.shape
+    out = out.transpose(1, 2).reshape(B, N, H * Dh)
+    if getattr(mod, "head_mixer", None) is not None:
+        out = out + mod.mix_drop(mod.head_mixer(out, head_valid_mask=head_valid_mask,
+                                                hop_tag=hop_tag))
+    return out
+
+
 class HopMaskedMHA(nn.Module):
     """Standard multi-head self-attention with per-head hop masking."""
 
@@ -531,6 +735,8 @@ class HopMaskedMHA(nn.Module):
         adj_blend_bias: Optional[torch.Tensor] = None,
         edge_bias: Optional[torch.Tensor] = None,
         path_embeddings: Optional[torch.Tensor] = None,
+        head_valid_mask: Optional[torch.Tensor] = None,
+        hop_tag: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         B, N, d = x.shape
         H, Dh = self.num_heads, self.head_dim
@@ -586,8 +792,7 @@ class HopMaskedMHA(nn.Module):
                      & node_mask[:, None, :, None])
             _accumulate_attn_stats(self, k, out, node_mask, pairs,
                                    P_raw if path_v is not None else None, path_v)
-        out = out.transpose(1, 2).reshape(B, N, d)
-        return self.out_proj(out)
+        return self.out_proj(_mix_heads(self, out, head_valid_mask, hop_tag))
 
 
 # ---------------------------------------------------------------------------
@@ -662,6 +867,7 @@ class MultiHopMaskedMHA(nn.Module):
         node_mask: torch.Tensor,
         path_embeddings: Optional[torch.Tensor] = None,
         hop_index: Optional[torch.Tensor] = None,
+        hop_tag: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         B, N, d = x.shape
         H, Dh = self.num_heads, self.head_dim
@@ -736,8 +942,7 @@ class MultiHopMaskedMHA(nn.Module):
             _accumulate_attn_stats(self, k, out_sum, node_mask, pairs,
                                    P_raw if path_v is not None else None, path_v)
 
-        out = out_sum.transpose(1, 2).reshape(B, N, d)
-        return self.out_proj(out)
+        return self.out_proj(_mix_heads(self, out_sum, None, hop_tag))
 
 
 # ---------------------------------------------------------------------------
@@ -763,6 +968,7 @@ class HopMaskedTransformerLayer(nn.Module):
         use_path_gate: bool = False,
         multihop_grouped: bool = False,
         attn_dropout: Optional[float] = None,
+        one_linear: bool = False,
     ):
         super().__init__()
         self.multihop_attn = multihop_attn
@@ -784,15 +990,15 @@ class HopMaskedTransformerLayer(nn.Module):
             )
         self.drop1 = nn.Dropout(dropout)
 
+        # Cross-hop mixing runs inside the attention module on the per-head
+        # outputs (before out_proj), where each Dh slice is one head / hop set.
         self.use_cross_hop = dynamic_cross_hop
         if dynamic_cross_hop:
-            head_dim = hidden_dim // num_heads
-            self.norm_ch = build_norm(norm_type, hidden_dim)
-            self.cross_hop = DynamicCrossHopMixer(
-                num_heads=num_heads, head_dim=head_dim, dropout=dropout,
-                use_hop_embedding=False,
+            self.attn.head_mixer = DynamicCrossHopMixer(
+                num_heads=num_heads, head_dim=hidden_dim // num_heads, dropout=dropout,
+                use_hop_embedding=False, one_linear=one_linear,
             )
-            self.drop_ch = nn.Dropout(dropout)
+            self.attn.mix_drop = nn.Dropout(dropout)
 
         self.norm2 = build_norm(norm_type, hidden_dim)
         self.ffn = nn.Sequential(
@@ -815,19 +1021,14 @@ class HopMaskedTransformerLayer(nn.Module):
         if self.multihop_attn:
             attn_out = self.attn(normed, per_head_mask_or_dist_masks, node_mask,
                                  path_embeddings=path_embeddings,
-                                 hop_index=hop_index)
+                                 hop_index=hop_index, hop_tag=hop_tag)
             x = x + self.drop1(attn_out)
         else:
             attn_out = self.attn(normed, per_head_mask_or_dist_masks, node_mask,
                                  adj_blend_bias=adj_blend_bias, edge_bias=edge_bias,
-                                 path_embeddings=path_embeddings)
+                                 path_embeddings=path_embeddings,
+                                 head_valid_mask=head_valid_mask, hop_tag=hop_tag)
             x = x + self.drop1(attn_out)
-        if self.use_cross_hop:
-            x = x + self.drop_ch(
-                self.cross_hop(self.norm_ch(x, node_mask),
-                               head_valid_mask=head_valid_mask,
-                               hop_tag=hop_tag)
-            )
         x = x + self.drop2(self.ffn(self.norm2(x, node_mask)))
         return x
 
@@ -1134,10 +1335,28 @@ class HopMaskedTransformerModel(nn.Module):
         merw_feature_type: str = "node",
         use_random_global: bool = True,
         random_global_prob: Optional[float] = None,
+        path_node_terms: str = "all",
         linear_head: bool = False,
         attn_dropout: Optional[float] = None,
+        one_linear: bool = False,
+        random_mask: str = "off",
+        one_linear_path: bool = False,
+        one_linear_crosshop: bool = False,
+        head_dropout: Optional[float] = None,
+        head_norm: str = "layer",
+        final_norm: bool = False,
+        path_norm: str = "sum",
+        path_ties: str = "single",
+        path_pool: str = "sum",
+        path_attn_heads: int = 4,
+        path_rebuild: str = "none",
     ):
         super().__init__()
+        if path_rebuild not in ("none", "shared", "per_layer"):
+            raise ValueError(f"path_rebuild must be none|shared|per_layer, got {path_rebuild!r}")
+        # --one_linear sets both; the two specific flags set one each.
+        one_linear_path = one_linear or one_linear_path
+        one_linear_crosshop = one_linear or one_linear_crosshop
         if hidden_dim % num_heads != 0:
             raise ValueError(
                 f"hidden_dim={hidden_dim} must be divisible by num_heads={num_heads}"
@@ -1146,6 +1365,15 @@ class HopMaskedTransformerModel(nn.Module):
             raise ValueError(
                 "multihop_attn and blend_adj_power are mutually exclusive"
             )
+        if random_mask not in ("off", "fixed", "resample"):
+            raise ValueError(f"random_mask must be off|fixed|resample, got {random_mask!r}")
+        if random_mask != "off" and (mask_type != "shortest_path" or blend_adj_power):
+            raise ValueError("random_mask needs mask_type=shortest_path and no "
+                             "blend_adj_power (both read the true adjacency)")
+        # Ablation: build attention masks from key-shuffled hop masks (same number
+        # of keys per head and query, keys drawn from any hop). Path embeddings,
+        # hop tags and edge maps keep the true distances.
+        self.random_mask = random_mask
         self.hidden_dim = hidden_dim
         self.num_heads = num_heads
         self.max_hops = max_hops
@@ -1160,7 +1388,10 @@ class HopMaskedTransformerModel(nn.Module):
         self.embed_drop = nn.Dropout(embed_dropout)
         self.dropout = dropout
         self.use_random_global = use_random_global
-        self.random_global_prob = random_global_prob
+        # Training-time augmentation: each (graph, head) is promoted to global
+        # attention with this probability, per layer. None -> dropout / 2.
+        self.random_global_prob = (dropout / 2 if random_global_prob is None
+                                   else random_global_prob)
 
         # Hop-to-head assignment
         if self.use_alternating:
@@ -1231,13 +1462,30 @@ class HopMaskedTransformerModel(nn.Module):
         # Path-aware embeddings
         self.use_path_embeddings = use_path_embeddings
         self.path_embedder = None
+        # path_rebuild: 'none' = P built once from the encoder output and shared
+        # by all layers; 'shared' = P rebuilt before every layer from that
+        # layer's input node states, same PathEmbedder weights; 'per_layer' =
+        # rebuilt every layer, own PathEmbedder per layer (layer 0 uses
+        # self.path_embedder, layers 1.. use self.path_embedders_extra).
+        self.path_rebuild = path_rebuild if use_path_embeddings else "none"
+        self.path_embedders_extra = None
         if use_path_embeddings:
-            self.path_embedder = PathEmbedder(
+            pe_kwargs = dict(
                 hidden_dim=hidden_dim,
                 max_hops=max_hops,
                 dataset_name=dataset_name,
                 edge_feat_dim=edge_feat_dim,
+                path_node_terms=path_node_terms,
+                one_linear=one_linear_path,
+                path_norm=path_norm,
+                path_ties=path_ties,
+                path_pool=path_pool,
+                path_attn_heads=path_attn_heads,
             )
+            self.path_embedder = PathEmbedder(**pe_kwargs)
+            if self.path_rebuild == "per_layer":
+                self.path_embedders_extra = nn.ModuleList(
+                    [PathEmbedder(**pe_kwargs) for _ in range(num_layers - 1)])
 
         # MERW path enrichment
         self.use_merw = use_merw
@@ -1256,7 +1504,7 @@ class HopMaskedTransformerModel(nn.Module):
             )
 
         self._use_cross_hop = dynamic_cross_hop
-        self._member_cache = {}  # (id(hop_sets), K, device, excl) -> (M, glob)
+        self._member_cache = {}  # (hop-set content, K, device, excl) -> (M, glob)
 
         ffn_dim = int(hidden_dim * ffn_ratio)
         layers = []
@@ -1275,6 +1523,7 @@ class HopMaskedTransformerModel(nn.Module):
                     use_path_gate=use_path_embeddings,
                     multihop_grouped=(multihop_attn and mask_type == "shortest_path"),
                     attn_dropout=attn_dropout,
+                    one_linear=one_linear_crosshop,
                 )
             )
         self.layers = nn.ModuleList(layers)
@@ -1283,20 +1532,30 @@ class HopMaskedTransformerModel(nn.Module):
         if graph_pool == "attention":
             self.readout = AttentionReadout(hidden_dim, num_heads, dropout=dropout)
 
-        if linear_head:
+        # Link tasks (PCQM-Contact): the head decodes per-node embeddings
+        # (hidden_dim) that the link epoch scores by dot product.
+        head_out = hidden_dim if task_level == "link" else output_dim
+        if head_norm not in ("layer", "none"):
+            raise ValueError(f"head_norm must be layer|none, got {head_norm!r}")
+        h_drop = dropout if head_dropout is None else head_dropout
+        h_norm = nn.LayerNorm(hidden_dim) if head_norm == "layer" else nn.Identity()
+        if linear_head:          # single linear layer (after norm + dropout)
             self.head = nn.Sequential(
-                nn.LayerNorm(hidden_dim),
-                nn.Dropout(dropout),
-                nn.Linear(hidden_dim, output_dim),
+                h_norm,
+                nn.Dropout(h_drop),
+                nn.Linear(hidden_dim, head_out),
             )
         else:
             self.head = nn.Sequential(
-                nn.LayerNorm(hidden_dim),
+                h_norm,
                 nn.Linear(hidden_dim, hidden_dim),
                 nn.GELU(),
-                nn.Dropout(dropout),
-                nn.Linear(hidden_dim, output_dim),
+                nn.Dropout(h_drop),
+                nn.Linear(hidden_dim, head_out),
             )
+        # Optional LayerNorm on node embeddings after the (pre-norm) stack,
+        # i.e. before pooling, so graph size stays in the pooled magnitude.
+        self.final_norm = nn.LayerNorm(hidden_dim) if final_norm else None
 
         if num_post_gat_layers > 0:
             self.post_gat = PostGATv2Block(
@@ -1317,7 +1576,9 @@ class HopMaskedTransformerModel(nn.Module):
         M[h, k] = number of times hop k appears in head h's set (k < K, and
         k > 0 if exclude_self). glob[h] = set is None or has no hop < K.
         """
-        key = (id(hop_sets), K, str(device), exclude_self)
+        # Keyed by content: an id() key can be reused by a new list after GC.
+        key = (tuple(None if hs is None else tuple(hs) for hs in hop_sets),
+               K, str(device), exclude_self)
         hit = self._member_cache.get(key)
         if hit is None:
             H = self.num_heads
@@ -1435,16 +1696,16 @@ class HopMaskedTransformerModel(nn.Module):
         reach_count = eye.unsqueeze(0).expand(B, -1, -1).float()
         for k in range(1, k_max + 1):
             cur_bool = cur_f > 0
-            reach_count = reach_count + cur_bool.float()
+            reach_count = reach_count + cur_bool.float()          # >= 1 everywhere
             new_mask = cur_bool & ~seen
-            old_mask = cur_bool &  seen
-            scores = torch.zeros(B, N, N, device=dist_masks.device, dtype=torch.float32)
-            scores[cur_bool] =  1.0 / reach_count[cur_bool]
-            scores[new_mask] = 1.0
-            out[:, k] = scores
+            # new pairs -> 1, revisited pairs -> 1/reach_count, unreached -> 0
+            out[:, k] = torch.where(
+                new_mask, 1.0,
+                torch.where(cur_bool, reach_count.reciprocal(), 0.0))
             seen = seen | cur_bool
             if k < k_max:
-                cur_f = torch.bmm(cur_f, base_f)
+                with torch.autocast(dist_masks.device.type, enabled=False):
+                    cur_f = torch.bmm(cur_f, base_f)
         return out
 
     def _build_hop_membership(
@@ -1505,21 +1766,68 @@ class HopMaskedTransformerModel(nn.Module):
 
         return out
 
-    def _build_edge_map(self, batch, B: int, N: int) -> torch.Tensor:
-        """(B, N, N) long: index of edge (u->v) in batch.edge_index, -1 if none."""
+    @staticmethod
+    def _dense_edge_coords(batch, B: int):
+        """(graph, src_local, dst_local) of each edge in batch.edge_index."""
         bv, ei = batch.batch, batch.edge_index
         offsets = torch.zeros(B, dtype=torch.long, device=bv.device)
         if B > 1:
             offsets[1:] = torch.bincount(bv, minlength=B)[:-1].cumsum(0)
         g = bv[ei[0]]
-        m = torch.full((B, N, N), -1, dtype=torch.long, device=bv.device)
-        m[g, ei[0] - offsets[g], ei[1] - offsets[g]] = torch.arange(
-            ei.shape[1], device=bv.device)
+        return g, ei[0] - offsets[g], ei[1] - offsets[g]
+
+    def _shuffle_mask_keys(self, dist_masks, nm, batch):
+        """Permute each query's keys (real, non-self nodes only) at random.
+
+        Returns dist_masks[b, :, i, perm[b, i, j]]: every head keeps exactly its
+        number of keys per query, but they are drawn from any hop; self and
+        padding stay fixed. 'fixed': the permutation is a deterministic hash of
+        the graph's structure (same masks every epoch and in eval);
+        'resample': redrawn every forward pass.
+        """
+        B, K, N, _ = dist_masks.shape
+        dev = dist_masks.device
+        i = torch.arange(N, device=dev)
+        if self.random_mask == "resample":
+            r = torch.rand(B, N, N, device=dev, dtype=torch.float64)
+        else:
+            # Per-graph seed from node/edge counts and an order-free edge checksum.
+            bv, ei = batch.batch, batch.edge_index
+            n_b = torch.bincount(bv, minlength=B)
+            off = torch.zeros(B, dtype=torch.long, device=dev)
+            if B > 1:
+                off[1:] = n_b[:-1].cumsum(0)
+            g = bv[ei[0]]
+            s, t = ei[0] - off[g], ei[1] - off[g]
+            chk = torch.zeros(B, dtype=torch.long, device=dev).scatter_add_(
+                0, g, (s * 7919 + t * 104729) % 1000003)
+            e_b = torch.bincount(g, minlength=B)
+            seed = ((n_b * 31 + e_b * 131 + chk) % 1048573).double()
+            x = (seed.view(B, 1, 1) * 12.9898 + i.view(1, N, 1) * 78.233
+                 + i.view(1, 1, N) * 37.719)
+            r = torch.frac(torch.sin(x) * 43758.5453).abs()
+        free = nm[:, None, :] & nm[:, :, None] & ~torch.eye(N, dtype=torch.bool, device=dev)
+        rank = i.double().view(1, 1, N) / N
+        nat = torch.where(free, rank, 2.0 + rank).argsort(-1)       # free keys first, in order
+        rnd = torch.where(free, r, 2.0 + rank).argsort(-1)          # free keys first, shuffled
+        perm = i.view(1, 1, N).expand(B, N, N).clone().scatter_(-1, nat, rnd)
+        return dist_masks.gather(-1, perm.unsqueeze(1).expand(B, K, N, N))
+
+    def _build_edge_map(self, batch, B: int, N: int) -> torch.Tensor:
+        """(B, N, N) long: index of edge (u->v) in batch.edge_index, -1 if none."""
+        g, u, v = self._dense_edge_coords(batch, B)
+        m = torch.full((B, N, N), -1, dtype=torch.long, device=g.device)
+        m[g, u, v] = torch.arange(g.numel(), device=g.device)
         return m
 
     def encode_dense(self, batch):
         h = self.encoder(batch.x, batch.edge_index, batch.edge_attr, lap_pe=None)
         return to_dense_batch(h, batch.batch)
+
+    def _layer_path_embedder(self, layer_idx: int) -> "PathEmbedder":
+        if self.path_embedders_extra is not None and layer_idx > 0:
+            return self.path_embedders_extra[layer_idx - 1]
+        return self.path_embedder
 
     def forward(self, batch, dist_masks, node_masks=None, merw_paths=None, merw_dists=None):
         """Forward pass. Returns (logits, node_emb, aux_loss, None)."""
@@ -1536,13 +1844,23 @@ class HopMaskedTransformerModel(nn.Module):
             if self.mask_type == "adj_power"
             else dist_masks
         )
+        if self.random_mask != "off":
+            mask_source = self._shuffle_mask_keys(dist_masks, nm, batch)
 
         B_orig, N_orig = dense_x.shape[:2]
 
+        # adj_power matrices, built at most once. When mask_type == "adj_power"
+        # mask_source already is them (rebuilding from mask_source[:, 1] gives
+        # the same result, so reusing it is exact).
+        adj_power_mats = None
+        if self.blend_adj_power:
+            adj_power_mats = (mask_source if self.mask_type == "adj_power"
+                              else self._build_adj_power_masks(mask_source))
+
         adj_blend_bias = None
         if self.blend_adj_power and not self.use_alternating:
-            adj_blend_bias = self._build_adj_blend_bias(
-                mask_source, self.head_hop_sets
+            adj_blend_bias = self._build_adj_blend_bias_from_power(
+                adj_power_mats, self.head_hop_sets
             )
 
         edge_bias = None
@@ -1551,48 +1869,56 @@ class HopMaskedTransformerModel(nn.Module):
 
         x = dense_x
 
-        # Path embeddings: built once, shared by all layers (both attention modes).
+        # Path embeddings: built from the encoder output before layer 0; with
+        # path_rebuild != 'none', rebuilt before every later layer from that
+        # layer's input node states (both attention modes).
         path_embeddings = None
+        build_path = None
         hop_tags = [None] * len(self.layers)
         if self.use_path_embeddings:
             edge_attr = getattr(batch, "edge_attr", None)
-            edge_map = (self._build_edge_map(batch, B_orig, N_orig)
-                        if edge_attr is not None else None)
-            path_embeddings = self.path_embedder(
-                dense_x, edge_attr, edge_map, dist_masks,
-                batch.path_data["pred"], nm,
-                levels=batch.path_data.get("levels"))
+            edge_map = self._build_edge_map(batch, B_orig, N_orig)
+            pred = batch.path_data["pred"]
+            levels = batch.path_data.get("levels")
+            edge_coords = self._dense_edge_coords(batch, B_orig)
+            amp_dtype = None
             if torch.is_autocast_enabled():
                 # Cast once; otherwise every einsum would make its own bf16 copy.
                 amp_dtype = (torch.get_autocast_dtype("cuda")
                              if hasattr(torch, "get_autocast_dtype")
                              else torch.get_autocast_gpu_dtype())
-                path_embeddings = path_embeddings.to(amp_dtype)
+
+            def build_path(layer_idx, x_in):
+                P = self._layer_path_embedder(layer_idx)(
+                    x_in, edge_attr, edge_map, dist_masks, pred, nm,
+                    levels=levels, edge_coords=edge_coords)
+                return P if amp_dtype is None else P.to(amp_dtype)
+
+            path_embeddings = build_path(0, dense_x)
             if self._use_cross_hop:
                 if self.multihop_attn:
                     all_hops = [list(range(dist_masks.shape[1]))] * self.num_heads
-                    tag = self.path_embedder.hop_tags(all_hops, self.num_heads)
-                    hop_tags = [tag] * len(self.layers)
+                    hop_tags = [self._layer_path_embedder(i).hop_tags(all_hops, self.num_heads)
+                                for i in range(len(self.layers))]
                 else:
-                    hop_tags = [self.path_embedder.hop_tags(hs, self.num_heads)
-                                for hs in self.per_layer_hop_sets]
+                    hop_tags = [self._layer_path_embedder(i).hop_tags(hs, self.num_heads)
+                                for i, hs in enumerate(self.per_layer_hop_sets)]
+        rebuild = self.path_rebuild != "none"
 
         if self.multihop_attn:
             hop_index = None
             if self.mask_type == "shortest_path":
-                K_rt = dist_masks.shape[1]
-                has = dist_masks.bool().any(1)
-                hop_index = dist_masks.float().argmax(1)
+                K_rt = mask_source.shape[1]          # mask_source (shuffled if random_mask)
+                has = mask_source.bool().any(1)
+                hop_index = mask_source.float().argmax(1)
                 hop_index[~has] = K_rt
             for layer_idx, layer in enumerate(self.layers):
+                if rebuild and layer_idx > 0:
+                    path_embeddings = build_path(layer_idx, x)
                 x = layer(x, mask_source, nm, path_embeddings=path_embeddings,
                           hop_tag=hop_tags[layer_idx], hop_index=hop_index)
             aux_loss = x.new_tensor(0.0)
         else:
-            adj_power_mats = None
-            if self.use_alternating and self.blend_adj_power:
-                adj_power_mats = self._build_adj_power_masks(mask_source)
-
             base_masks = {}
             for layer_idx, layer in enumerate(self.layers):
                 # Build once per distinct hop-set list; layers share it.
@@ -1601,19 +1927,12 @@ class HopMaskedTransformerModel(nn.Module):
                     base_masks[id(hs)] = self._build_per_head_mask(mask_source, hs)
                 per_head_mask = base_masks[id(hs)]
 
-                p_global = 0.0
-                if self.use_random_global and self.training:
-                    if self.random_global_prob is not None:
-                        p_global = self.random_global_prob
-                    elif self.dropout > 0:
-                        p_global = self.dropout / 2
-
-                if p_global > 0:
+                if self.use_random_global and self.training and self.random_global_prob > 0:
                     per_head_mask = per_head_mask.clone()  # modified in place below
                     B_cur = per_head_mask.shape[0]
                     random_global = torch.rand(
                         B_cur, self.num_heads, device=x.device,
-                    ) < p_global
+                    ) < self.random_global_prob
                     per_head_mask[random_global] = True
 
                 head_valid_mask = None
@@ -1635,19 +1954,23 @@ class HopMaskedTransformerModel(nn.Module):
                         batch, B_orig, N_orig, dense_x.device, layer_idx=layer_idx
                     )
 
+                if rebuild and layer_idx > 0:
+                    path_embeddings = build_path(layer_idx, x)
                 x = layer(x, per_head_mask, nm, adj_blend_bias=adj_blend_bias_layer,
                          edge_bias=edge_bias_layer, path_embeddings=path_embeddings,
                          head_valid_mask=head_valid_mask,
                          hop_tag=hop_tags[layer_idx])
             aux_loss = x.new_tensor(0.0)
 
+        if self.final_norm is not None:
+            x = self.final_norm(x)
         node_emb = x[nm]
 
         if self.post_gat is not None:
             edge_attr = getattr(batch, "edge_attr", None) if self.use_edge_features else None
             node_emb = self.post_gat(node_emb, batch.edge_index, edge_attr=edge_attr)
 
-        if self.task_level == "node":
+        if self.task_level in ("node", "link"):
             return self.head(node_emb), node_emb, aux_loss, None
 
         B = dense_x.shape[0]

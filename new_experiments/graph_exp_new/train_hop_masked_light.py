@@ -25,7 +25,7 @@ import torch
 from data import DATASET_CHOICES, get_loaders
 from metrics import build_task, compute_pos_weight, compute_class_weights
 from model_hop_masked_light import HopMaskedTransformerModel
-from optim_utils import build_grouped_optimizer_and_scheduler
+from optim_utils import build_grouped_optimizer_and_scheduler, WarmupOnlyScheduler
 
 os.environ["PYTHON_HASH_SEED"] = "42"
 torch.manual_seed(42)
@@ -65,6 +65,10 @@ def build_pos_or_class_weight(args, dataset_info, train_loader, device):
     """Compute loss weights when --use_pos_weight is set."""
     if not args.use_pos_weight:
         return None
+    if dataset_info.get("level") == "link":
+        print("--use_pos_weight ignored: link tasks use BCE over sampled pairs.",
+              flush=True)
+        return None
     ttype = dataset_info["task_type"]
     C = dataset_info["output_dim"]
     if ttype == "multi_label":
@@ -95,8 +99,6 @@ def build_parser():
     p.add_argument("--dropout", type=float, default=0.2)
     p.add_argument("--attn_dropout", type=float, default=None,
                    help="Dropout rate for attention weights (default: same as --dropout).")
-    p.add_argument("--linear_head", action="store_true", default=False,
-                   help="Use single linear layer classifier head instead of 2-layer MLP head.")
     p.add_argument("--embed_dropout", type=float, default=0.0,
                    help="Dropout rate for initial node embeddings before transformer layers.")
     p.add_argument("--graph_pool", type=str, default="sum",
@@ -144,6 +146,48 @@ def build_parser():
     # Path-aware embeddings
     p.add_argument("--use_path_embeddings", action="store_true", default=False,
                    help="Enable path-aware embeddings for K/V conditioning in attention.")
+    p.add_argument("--path_node_terms", type=str, default="all",
+                   help="Inputs of the per-edge path MLP besides position: 'all' "
+                        "or a comma list of edge,src,dst (e.g. 'edge' or 'edge,dst').")
+    p.add_argument("--path_ties", type=str, default="single",
+                   choices=["single", "uniform"],
+                   help="Path embedding over tied shortest paths: 'single' = one "
+                        "Floyd-Warshall path; 'uniform' = average over all shortest paths.")
+    p.add_argument("--path_pool", choices=["sum", "attn"], default="sum",
+                   help="How edges along a path are weighted: 'sum' = equally; 'attn' "
+                        "= also a query-weighted summary (softmax over the path's edges, "
+                        "query from the start node), added to P.")
+    p.add_argument("--path_attn_heads", type=int, default=4,
+                   help="Query heads for --path_pool attn (must divide hidden_dim).")
+    p.add_argument("--path_rebuild", choices=["none", "shared", "per_layer"], default="none",
+                   help="'none' = P built once from encoder output; 'shared' = rebuilt "
+                        "before every layer from that layer's input node states (same "
+                        "weights); 'per_layer' = rebuilt every layer, own weights per layer.")
+    p.add_argument("--linear_head", action="store_true", default=False,
+                   help="Output head = LayerNorm -> Dropout -> one Linear "
+                        "(default: 2-layer MLP head).")
+    p.add_argument("--one_linear", action="store_true", default=False,
+                   help="Single-layer intermediate MLPs: path term GELU(W[x_u;e;x_v;pos]) "
+                        "and one Linear as the cross-hop mixer output "
+                        "(default: 2 layers with GELU).")
+    p.add_argument("--one_linear_path", action="store_true", default=False,
+                   help="Single-layer path term only: GELU(W[x_u;e;x_v;pos]).")
+    p.add_argument("--one_linear_crosshop", action="store_true", default=False,
+                   help="Single Linear as the cross-hop mixer output only.")
+    p.add_argument("--head_dropout", type=float, default=None,
+                   help="Dropout inside the output head (default: --dropout).")
+    p.add_argument("--head_norm", choices=["layer", "none"], default="layer",
+                   help="Norm at the start of the output head (after pooling).")
+    p.add_argument("--final_norm", action="store_true", default=False,
+                   help="LayerNorm on node embeddings after the last layer "
+                        "(before pooling).")
+    p.add_argument("--path_norm", choices=["sum", "term", "none"], default="sum",
+                   help="Path-embedding LayerNorm: after the path sum (default; "
+                        "cancels the 1/sqrt(k) scale), on each edge term, or none.")
+    p.add_argument("--random_mask", choices=["off", "fixed", "resample"], default="off",
+                   help="Ablation: shuffle each query's keys before building hop masks, "
+                        "so heads see the same number of nodes but from any hop. "
+                        "fixed = same per graph every epoch; resample = new every pass.")
 
     # MERW
     p.add_argument("--use_merw", action="store_true", default=False,
@@ -166,6 +210,28 @@ def build_parser():
     p.add_argument("--batch_size", type=int, default=64)
     p.add_argument("--max_epochs", type=int, default=500)
     p.add_argument("--patience", type=int, default=40)
+    p.add_argument("--lr_scheduler", choices=["cosine", "plateau", "constant"],
+                   default="cosine",
+                   help="cosine: per-step warmup + cosine to lr_min over "
+                        "--cosine_epochs. plateau: warmup, then ReduceLROnPlateau "
+                        "(factor 0.5, --reduce_lr_patience). constant: warmup, then "
+                        "constant lr. (Before this flag both cosine and plateau were "
+                        "created; the cosine step overwrote the plateau cuts.)")
+    p.add_argument("--cosine_epochs", type=int, default=None,
+                   help="Cosine length in epochs. Default: the usual schedule length "
+                        "for the dataset (DEFAULT_COSINE_EPOCHS, e.g. ZINC 2000, "
+                        "Peptides 250, PascalVOC/COCO 200, PCQM-Contact 150), capped at "
+                        "--max_epochs; other datasets use --max_epochs. After the "
+                        "cosine ends the lr stays at --lr_min.")
+    p.add_argument("--mrr_mode", choices=["raw", "filtered", "ext_filtered"],
+                   default="raw",
+                   help="Link-level MRR (PCQM-Contact): raw = LRGB/GraphGPS code "
+                        "(other true tails and the self-loop stay candidates); filtered "
+                        "removes other true tails; ext_filtered also removes the "
+                        "self-loop (Tonshoff et al. 2023).")
+    p.add_argument("--link_num_neg", type=int, default=1,
+                   help="Training negatives per positive pair for link tasks "
+                        "(random node of the same graph; reference uses 1).")
     p.add_argument("--reduce_lr_patience", type=int, default=10)
     p.add_argument("--warmup_ratio", type=float, default=0.01)
     p.add_argument("--grad_clip", type=float, default=5.0)
@@ -246,13 +312,76 @@ def _move_batch_to_device(batch, device, max_hops):
     return pyg_batch.to(device), dist_masks, node_masks.to(device), path_data, merw_paths, merw_dists
 
 
+def _predict_on_device(task, logits):
+    """Same output as task.predict, but stays on the device (no per-batch sync)."""
+    logits = logits.detach()
+    if task.task_type == "multi_label":
+        return torch.sigmoid(logits)
+    if task.task_type == "regression":
+        return logits
+    if task.task_type == "multiclass":
+        return logits.argmax(dim=-1)
+    raise ValueError(f"Unknown task_type: {task.task_type}")
+
+
+def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
+                    grad_clip=1.0, amp=False):
+    """One epoch for link-level tasks (PCQM-Contact), as in
+    train_hop_masked_transformer_final._run_link_epoch: the model returns
+    decoded per-node embeddings; pairs are scored by dot product. Train: BCE
+    over positive contact pairs + 1 structured negative per positive (random
+    node of the same graph). Metric: OGB filtered MRR, mean over batches."""
+    from metrics import build_link_targets, link_scores, link_reciprocal_ranks
+
+    is_train = optimizer is not None
+    model.train(is_train)
+    num_neg = getattr(task, "link_num_neg", 1)
+    mode = getattr(task, "mrr_mode", "raw")
+    losses, rr_sum, rr_cnt = [], 0.0, 0
+    for batch in loader:
+        pyg_batch, dist_masks, node_masks, path_data = _move_batch_to_device(
+            batch, device, model.max_hops)
+        if path_data is not None:
+            pyg_batch.path_data = path_data
+        if is_train:
+            optimizer.zero_grad()
+        with torch.set_grad_enabled(is_train):
+            with torch.autocast(device_type="cuda", dtype=torch.bfloat16,
+                                enabled=amp and str(device).startswith("cuda")):
+                h, _, aux_loss, _ = model(pyg_batch, dist_masks, node_masks)
+            h, aux_loss = h.float(), aux_loss.float()
+            edge_index, labels = build_link_targets(pyg_batch, num_neg_per_pos=num_neg)
+            logits = link_scores(h, edge_index)
+            loss = task.loss_fn(logits, labels.float()) + aux_loss
+
+        if is_train:
+            loss.backward()
+            if grad_clip is not None and grad_clip > 0:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=grad_clip)
+            optimizer.step()
+            if scheduler is not None:
+                scheduler.step()
+
+        losses.append(loss.detach())
+        rr = link_reciprocal_ranks(h.detach(), pyg_batch, mode)   # vectorized
+        rr_sum = rr_sum + rr.sum()
+        rr_cnt += rr.numel()
+    loss = float(torch.stack(losses).mean().item()) if losses else 0.0
+    mrr = float(rr_sum / rr_cnt) if rr_cnt else 0.0           # mean over all positives
+    return loss, mrr
+
+
 def run_epoch(model, loader, task, device, optimizer=None, scheduler=None,
               grad_clip=1.0, amp=False):
     """Run one epoch. Returns (loss, metric)."""
+    if getattr(task, "level", None) == "link":
+        return _run_link_epoch(model, loader, task, device, optimizer=optimizer,
+                               scheduler=scheduler, grad_clip=grad_clip, amp=amp)
     is_train = optimizer is not None
     model.train(is_train)
 
-    losses, preds_acc, labels_acc = [], [], []
+    # Loss / predictions / labels stay on the device; one transfer per epoch.
+    loss_sum, n_batches, preds_acc, labels_acc = None, 0, [], []
     for batch in loader:
         pyg_batch, dist_masks, node_masks, path_data, merw_paths, merw_dists = _move_batch_to_device(
             batch, device, model.max_hops)
@@ -280,14 +409,16 @@ def run_epoch(model, loader, task, device, optimizer=None, scheduler=None,
             if scheduler is not None:
                 scheduler.step()
 
-        losses.append(task_loss.item())
-        preds_acc.append(task.predict(logits))
-        labels_acc.append(task.labels_to_numpy(pyg_batch.y))
+        tl = task_loss.detach()
+        loss_sum = tl if loss_sum is None else loss_sum + tl
+        n_batches += 1
+        preds_acc.append(_predict_on_device(task, logits))
+        labels_acc.append(pyg_batch.y.detach())
 
-    y_pred = np.concatenate(preds_acc, axis=0)
-    y_true = np.concatenate(labels_acc, axis=0)
+    y_pred = torch.cat(preds_acc, dim=0).cpu().numpy()
+    y_true = torch.cat(labels_acc, dim=0).cpu().numpy()
     metric = task.compute_metric(y_pred, y_true)
-    return float(np.mean(losses)), float(metric)
+    return float(loss_sum.item() / max(n_batches, 1)), float(metric)
 
 
 @torch.no_grad()
@@ -341,12 +472,57 @@ def attn_diagnostics(model, loader, device, tag, max_batches=10):
     print(flush=True)
 
 
-def main():
-    args = parse_args()
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
+# Usual cosine schedule length (epochs) per dataset: GraphGPS / Tonshoff et al.
+# 2023 settings. Used when --cosine_epochs is not given (capped at max_epochs),
+# so long --max_epochs / --patience budgets don't stretch the cosine.
+DEFAULT_COSINE_EPOCHS = {
+    "ZINC12k": 2000, "Peptides-func": 250, "Peptides-struct": 250,
+    "PascalVOC-SP": 200, "COCO-SP": 200, "PCQM-Contact": 150,
+    "MNIST": 150, "CIFAR10": 150, "PATTERN": 100, "CLUSTER": 100,
+    "ogbg-molhiv": 100, "ogbg-molpcba": 100,
+}
 
-    os.makedirs(args.save_dir, exist_ok=True)
+
+def cosine_horizon(args):
+    if args.cosine_epochs:
+        return args.cosine_epochs
+    name = args.dataset
+    try:                                     # resolve aliases (e.g. "zinc12k")
+        from data import canonicalize_dataset_name
+        name = canonicalize_dataset_name(name)
+    except Exception:
+        pass
+    return min(DEFAULT_COSINE_EPOCHS.get(name, args.max_epochs), args.max_epochs)
+
+
+def build_optimizer_and_schedulers(model, args, steps_per_epoch, higher_is_better):
+    """(optimizer, per-step scheduler, plateau scheduler or None) for
+    --lr_scheduler cosine | plateau | constant. Only one scheduler sets the lr
+    after warmup, so plateau cuts are not overwritten."""
+    spe = max(steps_per_epoch, 1)
+    horizon = cosine_horizon(args) if args.lr_scheduler == "cosine" else args.max_epochs
+    total_steps = max(horizon * spe, 1)
+    optimizer, scheduler = build_grouped_optimizer_and_scheduler(
+        named_parameters=list(model.named_parameters()), lr_max=args.lr,
+        lr_min=args.lr_min, weight_decay=args.weight_decay,
+        total_steps=total_steps, warmup_ratio=args.warmup_ratio)
+    plateau = None
+    if args.lr_scheduler != "cosine":
+        # Replace the cosine LambdaLR by a warmup that stops after warmup.
+        for g in optimizer.param_groups:
+            g["lr"] = g["initial_lr"]
+        scheduler = WarmupOnlyScheduler(
+            optimizer, warmup_steps=int(args.warmup_ratio * total_steps),
+            lr_min=args.lr_min)
+        if args.lr_scheduler == "plateau":
+            plateau = torch.optim.lr_scheduler.ReduceLROnPlateau(
+                optimizer, mode="max" if higher_is_better else "min", factor=0.5,
+                patience=args.reduce_lr_patience, min_lr=args.lr_min)
+    return optimizer, scheduler, plateau
+
+
+def build_data_task_model(args):
+    """Loaders, task and model from parsed args (shared with the profiler)."""
     train_loader, val_loader, test_loader, _, _, _, dataset_info = get_loaders(
         batch_size=args.batch_size,
         num_workers=args.num_workers,
@@ -368,6 +544,7 @@ def main():
         merw_num_paths=args.merw_num_paths,
         merw_path_len=args.merw_path_len,
         normalize_features=args.normalize_features,
+        path_ties=args.path_ties,
     )
     dataset_name = dataset_info["name"]
 
@@ -376,6 +553,8 @@ def main():
     task = build_task(dataset_name, dataset_info=dataset_info, pos_weight=pos_weight,
                       focal_gamma=0.0, label_smoothing=0.0)
     task.loss_fn = task.loss_fn.to(args.device)
+    task.mrr_mode = args.mrr_mode            # link-level tasks only
+    task.link_num_neg = args.link_num_neg
 
     print(f"[{dataset_name}] task={task.task_type} level={task.level} "
           f"metric={task.metric_name}",
@@ -420,9 +599,34 @@ def main():
         merw_feature_type=args.merw_feature_type,
         use_random_global=not args.no_random_global,
         random_global_prob=args.random_global_prob,
+        path_node_terms=args.path_node_terms,
         linear_head=args.linear_head,
         attn_dropout=args.attn_dropout,
+        one_linear=args.one_linear,
+        random_mask=args.random_mask,
+        one_linear_path=args.one_linear_path,
+        one_linear_crosshop=args.one_linear_crosshop,
+        head_dropout=args.head_dropout,
+        head_norm=args.head_norm,
+        final_norm=args.final_norm,
+        path_norm=args.path_norm,
+        path_ties=args.path_ties,
+        path_pool=args.path_pool,
+        path_attn_heads=args.path_attn_heads,
+        path_rebuild=args.path_rebuild,
     ).to(args.device)
+    return train_loader, val_loader, test_loader, dataset_info, task, model
+
+
+def main():
+    args = parse_args()
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+
+    os.makedirs(args.save_dir, exist_ok=True)
+    (train_loader, val_loader, test_loader, dataset_info, task,
+     model) = build_data_task_model(args)
+    dataset_name = dataset_info["name"]
 
     if args.multihop_attn:
         print(f"Multi-hop attention: H×K views, readout={args.multihop_readout}",
@@ -441,24 +645,11 @@ def main():
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"trainable params: {n_params/1e6:.3f}M", flush=True)
 
-    total_steps = max(args.max_epochs * len(train_loader), 1)
-    optimizer, scheduler = build_grouped_optimizer_and_scheduler(
-        named_parameters=list(model.named_parameters()),
-        lr_max=args.lr,
-        lr_min=args.lr_min,
-        weight_decay=args.weight_decay,
-        total_steps=total_steps,
-        warmup_ratio=args.warmup_ratio,
-    )
-
-    plateau_mode = "max" if task.higher_is_better else "min"
-    plateau_scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-        optimizer,
-        mode=plateau_mode,
-        factor=0.5,
-        patience=args.reduce_lr_patience,
-        min_lr=args.lr_min,
-    )
+    optimizer, scheduler, plateau_scheduler = build_optimizer_and_schedulers(
+        model, args, len(train_loader), task.higher_is_better)
+    print(f"lr scheduler: {args.lr_scheduler}"
+          + (f" (cosine over {cosine_horizon(args)} epochs, then lr_min)"
+             if args.lr_scheduler == "cosine" else ""), flush=True)
 
     best_val = -float("inf") if task.higher_is_better else float("inf")
     best_test = None
@@ -488,7 +679,7 @@ def main():
             print(f"  ✓ step-scheduler fast-forwarded ({completed_steps} steps)",
                   flush=True)
 
-        if "plateau_scheduler" in ckpt:
+        if plateau_scheduler is not None and ckpt.get("plateau_scheduler"):
             plateau_scheduler.load_state_dict(ckpt["plateau_scheduler"])
             print("  ✓ plateau-scheduler state loaded", flush=True)
 
@@ -517,7 +708,8 @@ def main():
         )
         va_loss, va_metric = run_epoch(model, val_loader, task, args.device,
                                        amp=args.amp)
-        plateau_scheduler.step(va_metric)
+        if plateau_scheduler is not None:
+            plateau_scheduler.step(va_metric)
         te_loss, te_metric = run_epoch(model, test_loader, task, args.device,
                                        amp=args.amp)
         dt = time.time() - t0
@@ -536,7 +728,8 @@ def main():
                     "model": model.state_dict(),
                     "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(),
-                    "plateau_scheduler": plateau_scheduler.state_dict(),
+                    "plateau_scheduler": (plateau_scheduler.state_dict()
+                                          if plateau_scheduler is not None else None),
                     "args": vars(args),
                     "epoch": epoch,
                     "best_val": best_val,
