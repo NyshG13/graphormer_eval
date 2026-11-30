@@ -29,9 +29,10 @@ warnings.filterwarnings("ignore", message="The given NumPy array is not writable
 
 # torch >= 2.6 loads with weights_only=True; OGB's processed files pickle PyG
 # Data classes, so allowlist them (files are produced locally by OGB/PyG).
-from torch_geometric.data.data import DataEdgeAttr, DataTensorAttr
-from torch_geometric.data.storage import GlobalStorage
-torch.serialization.add_safe_globals([DataEdgeAttr, DataTensorAttr, GlobalStorage])
+if hasattr(torch.serialization, "add_safe_globals"):
+    from torch_geometric.data.data import DataEdgeAttr, DataTensorAttr
+    from torch_geometric.data.storage import GlobalStorage
+    torch.serialization.add_safe_globals([DataEdgeAttr, DataTensorAttr, GlobalStorage])
 
 # OGB asks "Will you proceed? (y/N)" for downloads > 1 GB via input(), which
 # fails without a terminal (OSError: Bad file descriptor). Answer yes.
