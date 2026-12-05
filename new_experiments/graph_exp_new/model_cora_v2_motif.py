@@ -1309,11 +1309,18 @@ class HopMaskedTransformerModel(nn.Module):
         self.degree_emb = (nn.Embedding(self.max_degree + 1, hidden_dim)
                            if use_degree_emb else None)
         if self.degree_emb is not None:
-            nn.init.normal_(self.degree_emb.weight, std=0.02 * hidden_dim ** -0.5)
+            nn.init.normal_(self.degree_emb.weight, std=1.0)
+            self.degree_emb_scale = nn.Parameter(torch.zeros(1))
         self.struct_encoder = (
-            nn.Sequential(nn.Linear(struct_feat_dim, hidden_dim), nn.GELU())
+            nn.Sequential(
+                nn.Linear(struct_feat_dim, hidden_dim),
+                nn.GELU(),
+                nn.LayerNorm(hidden_dim),
+            )
             if struct_feat_dim > 0 else None
         )
+        if self.struct_encoder is not None:
+            self.struct_gate_scale = nn.Parameter(torch.zeros(1))
 
         # Edge bias
         if use_edge_bias:
@@ -1321,6 +1328,7 @@ class HopMaskedTransformerModel(nn.Module):
                 hidden_dim, dataset_name=dataset_name, edge_feat_dim=edge_feat_dim
             )
             self.edge_bias_proj = nn.Linear(hidden_dim, num_heads, bias=False)
+            self.edge_bias_scale = nn.Parameter(torch.zeros(num_heads))
             if self.use_alternating:
                 hop1_masks_per_layer = [
                     torch.tensor(
@@ -1546,7 +1554,9 @@ class HopMaskedTransformerModel(nn.Module):
             hop1_mask = self._hop1_head_masks_per_layer[layer_idx].to(device)
         else:
             hop1_mask = self._hop1_head_mask.to(device)
-        edge_bias = edge_bias * hop1_mask.view(1, H, 1, 1).to(edge_bias.dtype)
+        edge_bias = edge_bias * (
+            hop1_mask.to(edge_bias.dtype) * self.edge_bias_scale.to(edge_bias.dtype)
+        ).view(1, H, 1, 1)
 
         return edge_bias
 
@@ -1701,11 +1711,11 @@ class HopMaskedTransformerModel(nn.Module):
             deg = torch.zeros(h.size(0), dtype=torch.long, device=h.device)
             dst = batch.edge_index[1]
             deg.index_add_(0, dst, torch.ones_like(dst, dtype=torch.long))
-            h = h + self.degree_emb(deg.clamp(max=self.max_degree))
+            h = h + self.degree_emb_scale * self.degree_emb(deg.clamp(max=self.max_degree))
         if self.struct_encoder is not None:
             sx = getattr(batch, "struct_x", None)
             if sx is not None:
-                h = h + self.struct_encoder(sx.to(h.dtype))
+                h = h + self.struct_gate_scale * self.struct_encoder(sx.to(h.dtype))
         return to_dense_batch(h, batch.batch)
 
     def _layer_path_embedder(self, layer_idx: int) -> "PathEmbedder":
