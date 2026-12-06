@@ -48,7 +48,57 @@ CORA_ALIASES = {
 }
 
 
-def _find_cora_orig(tape_repo_dir: str) -> str:
+def _load_tape_cora(tape_repo_dir: str):
+    """Load TAPE's Cora features, labels, and raw texts from cora_orig (raw McCallum or .pt)."""
+    # 1. Raw McCallum directory layout shipped in TAPE's cora_orig.zip
+    raw_dirs = [
+        os.path.join(tape_repo_dir, "dataset", "cora_orig"),
+        os.path.join(tape_repo_dir, "cora_orig"),
+        tape_repo_dir,
+    ]
+    for base in raw_dirs:
+        content_path = os.path.join(base, "cora.content")
+        papers_path = os.path.join(base, "mccallum", "cora", "papers")
+        extr_dir = os.path.join(base, "mccallum", "cora", "extractions")
+        if os.path.isfile(content_path) and os.path.isfile(papers_path) and os.path.isdir(extr_dir):
+            rows = np.genfromtxt(content_path, dtype=np.dtype(str))
+            x = torch.from_numpy(rows[:, 1:-1].astype(np.float32))
+            class_map = {
+                name: i for i, name in enumerate([
+                    "Case_Based", "Genetic_Algorithms", "Neural_Networks",
+                    "Probabilistic_Methods", "Reinforcement_Learning",
+                    "Rule_Learning", "Theory",
+                ])
+            }
+            y = torch.tensor([class_map[lbl] for lbl in rows[:, -1]], dtype=torch.long)
+            cite_ids = rows[:, 0]
+
+            pid_to_fn = {}
+            with open(papers_path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    parts = line.rstrip("\r\n").split("\t")
+                    if len(parts) >= 2:
+                        pid_to_fn[parts[0]] = parts[1].strip()
+
+            raw_texts = []
+            for pid in cite_ids:
+                fn = pid_to_fn.get(str(pid), "")
+                fpath = os.path.join(extr_dir, fn) if fn else ""
+                ti, ab = "", ""
+                if fpath and os.path.isfile(fpath):
+                    with open(fpath, encoding="utf-8", errors="replace") as ef:
+                        for line in ef.read().splitlines():
+                            if "Title:" in line:
+                                ti = line
+                            if "Abstract:" in line:
+                                ab = line
+                raw_texts.append((ti + "\n" + ab).strip())
+
+            print(f"[load] Loaded raw TAPE cora_orig from {base} ({len(raw_texts)} nodes)", flush=True)
+            from types import SimpleNamespace
+            return SimpleNamespace(x=x, y=y, raw_texts=raw_texts)
+
+    # 2. Fallback: serialized PyG Data object
     candidates = [
         os.path.join(tape_repo_dir, "dataset", "cora_orig", "cora"),
         os.path.join(tape_repo_dir, "dataset", "cora_orig", "cora.pt"),
@@ -57,10 +107,17 @@ def _find_cora_orig(tape_repo_dir: str) -> str:
     ]
     for c in candidates:
         if os.path.isfile(c):
-            return c
+            data = torch.load(c, map_location="cpu", weights_only=False) \
+                if "weights_only" in torch.load.__code__.co_varnames else torch.load(c, map_location="cpu")
+            raw_attr = getattr(data, "raw_texts", None) or getattr(data, "raw_text", None)
+            if raw_attr is None:
+                raise RuntimeError(f"No raw_texts/raw_text field found in {c}")
+            from types import SimpleNamespace
+            return SimpleNamespace(x=getattr(data, "x", None), y=getattr(data, "y", None), raw_texts=raw_attr)
+
     raise FileNotFoundError(
-        f"Could not find TAPE cora_orig file under {tape_repo_dir}. "
-        f"Checked: {candidates}. Download TAPE's cora_orig dataset first."
+        f"Could not find TAPE cora_orig under {tape_repo_dir} "
+        "(expected cora.content + mccallum/cora/papers or serialized cora/.pt)."
     )
 
 
@@ -131,16 +188,18 @@ def _parse_top3_classes(text: str) -> list[int]:
 
 def _load_gpt_responses(tape_repo_dir: str, n_nodes: int) -> tuple[list[str], torch.Tensor]:
     candidates = [
+        os.path.join(tape_repo_dir, "gpt_responses", "Cora"),
         os.path.join(tape_repo_dir, "gpt_responses", "cora"),
         os.path.join(tape_repo_dir, "dataset", "cora_gpt"),
         os.path.join(tape_repo_dir, "cora_gpt"),
     ]
     gpt_dir = next((c for c in candidates if os.path.isdir(c)), None)
     if gpt_dir is None:
-        raise FileNotFoundError(f"Could not find TAPE gpt_responses/cora dir under {tape_repo_dir}")
+        raise FileNotFoundError(f"Could not find TAPE gpt_responses/Cora dir under {tape_repo_dir}")
 
     expl_texts = []
     top3_oh = torch.zeros(n_nodes, 3 * len(CORA_CLASSES), dtype=torch.float32)
+    found = 0
     for i in range(n_nodes):
         p = os.path.join(gpt_dir, f"{i}.json")
         if not os.path.exists(p):
@@ -148,6 +207,7 @@ def _load_gpt_responses(tape_repo_dir: str, n_nodes: int) -> tuple[list[str], to
         if not os.path.exists(p):
             expl_texts.append("")
             continue
+        found += 1
         raw = open(p, encoding="utf-8", errors="replace").read()
         try:
             obj = json.loads(raw)
@@ -158,6 +218,7 @@ def _load_gpt_responses(tape_repo_dir: str, n_nodes: int) -> tuple[list[str], to
         ranked = _parse_top3_classes(txt)
         for r, cls_idx in enumerate(ranked):
             top3_oh[i, r * len(CORA_CLASSES) + cls_idx] = 1.0
+    print(f"[gpt] Loaded {found}/{n_nodes} GPT response files from {gpt_dir}", flush=True)
     return expl_texts, top3_oh
 
 
@@ -175,15 +236,10 @@ def main():
 
     os.makedirs(args.out_dir, exist_ok=True)
     pyg_data = Planetoid(root="./data", name="Cora")[0]
-    cora_path = _find_cora_orig(args.tape_repo_dir)
-    tape_data = torch.load(cora_path, map_location="cpu", weights_only=False) \
-        if "weights_only" in torch.load.__code__.co_varnames else torch.load(cora_path, map_location="cpu")
+    tape_data = _load_tape_cora(args.tape_repo_dir)
 
     perm = _align_to_pyg(tape_data, pyg_data)
-    raw_attr = getattr(tape_data, "raw_texts", None) or getattr(tape_data, "raw_text", None)
-    if raw_attr is None:
-        raise RuntimeError(f"No raw_texts/raw_text field found in {cora_path}")
-    orig_texts = [str(raw_attr[int(idx)]) for idx in perm]
+    orig_texts = [str(tape_data.raw_texts[int(idx)]) for idx in perm]
 
     print(f"Encoding {len(orig_texts)} raw texts with frozen {args.encoder_name}...", flush=True)
     h_orig = _encode_texts(orig_texts, args.encoder_name, args.device, args.batch_size)
