@@ -1007,13 +1007,15 @@ def _apply_feature_view(args, train_ds, val_ds, test_ds, dataset_info) -> int:
             g.x = full_feats[nid].clone()
     elif view == "struct_motifs":
         for g in train_ds.graphs + val_ds.graphs + test_ds.graphs:
-            if not hasattr(g, "node_motifs") or g.node_motifs is None:
+            sx = getattr(g, "struct_x", None)
+            if sx is None:
                 rwse_k = args.rwse_steps if args.rwse_steps > 0 else 16
-                nm, _ = _compute_graph_motifs(
+                sx, _ = _compute_graph_motifs(
                     g, use_node_motifs=True, rwse_steps=rwse_k, use_edge_motifs=False
                 )
-                g.node_motifs = nm
-            g.x = g.node_motifs.float().clone()
+            else:
+                del g.struct_x
+            g.x = sx.float().clone()
     elif view in ("tape_orig", "tape_expl", "tape_llm_pred"):
         fname = {
             "tape_orig": "h_orig.pt",
@@ -1045,8 +1047,10 @@ def collect_split_predictions(model, loader, device, max_hops):
     logits_list, y_list = [], []
     for batch in loader:
         pyg_batch, dist_masks, node_masks, path_data = _move_batch_to_device(batch, device, max_hops)
-        logits = model(pyg_batch, dist_masks, node_masks, path_data)
-        logits_list.append(logits.detach().cpu())
+        if path_data is not None:
+            pyg_batch.path_data = path_data
+        logits, _, _, _ = model(pyg_batch, dist_masks, node_masks)
+        logits_list.append(logits.float().detach().cpu())
         y_list.append(pyg_batch.y.view(-1).long().cpu())
     logits_cat = torch.cat(logits_list, dim=0)
     probs_cat = F.softmax(logits_cat, dim=-1)
@@ -1093,7 +1097,10 @@ def build_data_task_model(args):
     new_feat_dim = _apply_feature_view(args, train_ds, val_ds, test_ds, dataset_info)
     dataset_info["node_feat_dim"] = new_feat_dim
     for ds in (train_ds, val_ds, test_ds):
-        ds.num_node_features = new_feat_dim
+        if hasattr(ds, "_num_node_features"):
+            ds._num_node_features = new_feat_dim
+        else:
+            ds.num_node_features = new_feat_dim
     if args.feature_view == "struct_motifs":
         struct_dim = 0
 
