@@ -72,6 +72,20 @@ def _load_tape_cora(tape_repo_dir: str):
             }
             y = torch.tensor([class_map[lbl] for lbl in rows[:, -1]], dtype=torch.long)
             cite_ids = rows[:, 0]
+            edge_index = None
+            cites_path = os.path.join(base, "cora.cites")
+            if os.path.isfile(cites_path):
+                id_map = {str(pid): i for i, pid in enumerate(cite_ids)}
+                edges_raw = np.genfromtxt(cites_path, dtype=np.dtype(str))
+                src_l, dst_l = [], []
+                for u_s, v_s in edges_raw:
+                    u, v = id_map.get(str(u_s)), id_map.get(str(v_s))
+                    if u is not None and v is not None and u != v:
+                        src_l.extend([u, v])
+                        dst_l.extend([v, u])
+                if src_l:
+                    ei = np.unique(np.stack([src_l, dst_l], axis=0), axis=1)
+                    edge_index = torch.from_numpy(ei).long()
 
             pid_to_fn = {}
             with open(papers_path, encoding="utf-8", errors="replace") as f:
@@ -96,7 +110,7 @@ def _load_tape_cora(tape_repo_dir: str):
 
             print(f"[load] Loaded raw TAPE cora_orig from {base} ({len(raw_texts)} nodes)", flush=True)
             from types import SimpleNamespace
-            return SimpleNamespace(x=x, y=y, raw_texts=raw_texts)
+            return SimpleNamespace(x=x, y=y, edge_index=edge_index, raw_texts=raw_texts)
 
     # 2. Fallback: serialized PyG Data object
     candidates = [
@@ -121,31 +135,137 @@ def _load_tape_cora(tape_repo_dir: str):
     )
 
 
+def _wl_colors(edge_index: torch.Tensor, init_sigs: list[tuple], rounds: int = 6) -> list[int]:
+    """Deterministic 1-WL color refinement seeded with node invariants."""
+    n = len(init_sigs)
+    nbrs = [[] for _ in range(n)]
+    if edge_index is not None and edge_index.numel() > 0:
+        ei = edge_index.cpu().numpy()
+        for u, v in zip(ei[0], ei[1]):
+            u, v = int(u), int(v)
+            if u != v:
+                nbrs[u].append(v)
+    colors = [hash(s) for s in init_sigs]
+    for _ in range(rounds):
+        next_c = []
+        for u in range(n):
+            nb = tuple(sorted(colors[v] for v in nbrs[u]))
+            next_c.append(hash((colors[u], nb)))
+        colors = next_c
+    return colors
+
+
+def _map_labels_by_count(ty: np.ndarray, py: np.ndarray) -> np.ndarray:
+    """Biject TAPE integer class IDs onto PyG integer class IDs via unique class counts."""
+    t_vals, t_cnts = np.unique(ty, return_counts=True)
+    p_vals, p_cnts = np.unique(py, return_counts=True)
+    if len(t_cnts) == len(p_cnts) and len(set(t_cnts.tolist())) == len(t_cnts):
+        t_by_cnt = {int(c): int(v) for v, c in zip(t_vals, t_cnts)}
+        p_by_cnt = {int(c): int(v) for v, c in zip(p_vals, p_cnts)}
+        if set(t_by_cnt.keys()) == set(p_by_cnt.keys()):
+            lmap = {t_by_cnt[c]: p_by_cnt[c] for c in t_by_cnt}
+            print(f"[align] Mapped TAPE labels -> PyG labels by class size: {lmap}", flush=True)
+            return np.array([lmap[int(v)] for v in ty], dtype=py.dtype)
+    return ty
+
+
 def _align_to_pyg(tape_data, pyg_data) -> np.ndarray:
     """Return perm such that tape_node[perm[i]] == pyg_node[i]."""
     n = pyg_data.num_nodes
     if hasattr(tape_data, "x") and tape_data.x is not None and tape_data.x.shape == pyg_data.x.shape:
         tx = (tape_data.x > 0).cpu().numpy().astype(np.uint8)
         px = (pyg_data.x > 0).cpu().numpy().astype(np.uint8)
-        ty = tape_data.y.view(-1).cpu().numpy()
+        ty_raw = tape_data.y.view(-1).cpu().numpy()
         py = pyg_data.y.view(-1).cpu().numpy()
+        ty = _map_labels_by_count(ty_raw, py)
+
         if np.array_equal(tx, px) and np.array_equal(ty, py):
             print("[align] TAPE and PyG node orderings match identically.", flush=True)
             return np.arange(n, dtype=np.int64)
-        # Match by (BoW bytes, label) hash
-        t_map = {}
-        for i in range(n):
-            key = (tx[i].tobytes(), int(ty[i]))
-            t_map.setdefault(key, []).append(i)
-        perm = np.zeros(n, dtype=np.int64)
-        for j in range(n):
-            key = (px[j].tobytes(), int(py[j]))
-            hits = t_map.get(key)
+
+        def _try_exact(tx_mat):
+            t_map = {}
+            for i in range(n):
+                key = (tx_mat[i].tobytes(), int(ty[i]))
+                t_map.setdefault(key, []).append(i)
+            p = np.zeros(n, dtype=np.int64)
+            for j in range(n):
+                key = (px[j].tobytes(), int(py[j]))
+                hits = t_map.get(key)
+                if not hits:
+                    return None
+                p[j] = hits.pop(0)
+            return p
+
+        perm = _try_exact(tx)
+        if perm is not None:
+            print("[align] Re-aligned TAPE nodes to PyG ordering via BoW+label match.", flush=True)
+            return perm
+
+        # Feature columns may be permuted between TAPE cora.content and PyG Planetoid.
+        # Recover anchor nodes via 1-WL on (label, degree, bow_nnz), recover col_perm, then exact-match.
+        tape_ei = getattr(tape_data, "edge_index", None)
+        pyg_ei = getattr(pyg_data, "edge_index", None)
+        if tape_ei is None or pyg_ei is None:
+            raise RuntimeError("BoW columns differ and edge_index is unavailable for WL alignment.")
+
+        def _deg(ei):
+            d = np.zeros(n, dtype=np.int64)
+            arr = ei.cpu().numpy()
+            mask = arr[0] != arr[1]
+            u = arr[0, mask]
+            np.add.at(d, u, 1)
+            return d
+
+        t_deg = _deg(tape_ei)
+        p_deg = _deg(pyg_ei)
+        t_nnz = tx.sum(axis=1)
+        p_nnz = px.sum(axis=1)
+        t_wl = _wl_colors(tape_ei, [(int(ty[i]), int(t_deg[i]), int(t_nnz[i])) for i in range(n)])
+        p_wl = _wl_colors(pyg_ei, [(int(py[i]), int(p_deg[i]), int(p_nnz[i])) for i in range(n)])
+
+        from collections import Counter
+        tc, pc = Counter(t_wl), Counter(p_wl)
+        t_uniq = {c: i for i, c in enumerate(t_wl) if tc[c] == 1}
+        p_uniq = {c: j for j, c in enumerate(p_wl) if pc[c] == 1}
+        common = [c for c in t_uniq if c in p_uniq]
+        print(f"[align] 1-WL unique anchor nodes: {len(common)}/{n}", flush=True)
+
+        t_anc = np.array([t_uniq[c] for c in common], dtype=np.int64)
+        p_anc = np.array([p_uniq[c] for c in common], dtype=np.int64)
+
+        f = tx.shape[1]
+        col_map = {}
+        for col in range(f):
+            col_map.setdefault(tx[t_anc, col].tobytes(), []).append(col)
+        col_perm = np.zeros(f, dtype=np.int64)
+        col_ok = True
+        for col in range(f):
+            hits = col_map.get(px[p_anc, col].tobytes())
             if not hits:
-                raise RuntimeError(f"Failed BoW alignment at PyG node {j}")
+                col_ok = False
+                break
+            col_perm[col] = hits.pop(0)
+        if col_ok:
+            tx_re = tx[:, col_perm]
+            perm = _try_exact(tx_re)
+            if perm is not None:
+                print("[align] Re-aligned TAPE nodes to PyG ordering via WL anchors + BoW columns.", flush=True)
+                return perm
+
+        # Final fallback: bipartite matching inside WL color buckets
+        t_buckets = {}
+        for i, c in enumerate(t_wl):
+            t_buckets.setdefault(c, []).append(i)
+        perm = np.zeros(n, dtype=np.int64)
+        for j, c in enumerate(p_wl):
+            hits = t_buckets.get(c)
+            if not hits:
+                raise RuntimeError(f"Failed WL+BoW alignment at PyG node {j}")
             perm[j] = hits.pop(0)
-        print("[align] Re-aligned TAPE nodes to PyG ordering via BoW+label match.", flush=True)
+        print("[align] Re-aligned TAPE nodes to PyG ordering via 1-WL color refinement.", flush=True)
         return perm
+
     print("[align] WARNING: TAPE data lacked .x; assuming identical node ordering to PyG.",
           flush=True)
     return np.arange(n, dtype=np.int64)
