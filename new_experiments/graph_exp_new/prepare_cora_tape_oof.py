@@ -258,6 +258,8 @@ def main():
     p.add_argument("--max_grad_norm", type=float, default=1.0)
     p.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
     p.add_argument("--overwrite", action="store_true", default=False)
+    p.add_argument("--split_dir", default=None,
+                   help="Use split_s{seed}.pt from make_tape_splits.py instead of the RandomState split")
     args = p.parse_args()
 
     from transformers import AutoTokenizer
@@ -293,7 +295,13 @@ def main():
             print(f"[skip seed {s}] cached OOF embeddings already exist in {args.out_dir}", flush=True)
             continue
 
-        idx_tr, idx_va, idx_te = _split_60_20_20(n, s)
+        if args.split_dir:
+            from cora_splits import load_split_file
+            m_tr, m_va, m_te = load_split_file(os.path.join(args.split_dir, f"split_s{s}.pt"), n)
+            idx_tr, idx_va, idx_te = (m.nonzero(as_tuple=False).view(-1) for m in (m_tr, m_va, m_te))
+            print(f"[split] seed {s}: loaded {args.split_dir}/split_s{s}.pt", flush=True)
+        else:
+            idx_tr, idx_va, idx_te = _split_60_20_20(n, s)
         h_orig, l_orig, pr_orig, ova, ote = _train_oof_stream(
             "TA", args.model_name, enc_orig["input_ids"], enc_orig["attention_mask"], y,
             idx_tr, idx_va, idx_te, num_classes, args.device, args.n_folds,

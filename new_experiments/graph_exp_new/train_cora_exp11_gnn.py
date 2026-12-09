@@ -86,6 +86,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--split_mode", default="60_20_20", choices=["planetoid", "60_20_20"])
     p.add_argument("--split_seed", type=int, default=-1)
+    p.add_argument("--split_file", default=None, help="Override split with a make_tape_splits.py file")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument(
         "--feature_view",
@@ -125,7 +126,11 @@ def main():
     num_classes = int(y.max().item()) + 1
 
     sp_seed = args.seed if args.split_seed < 0 else args.split_seed
-    m_tr, m_va, m_te = _build_split_masks(n, data, args.split_mode, sp_seed)
+    if args.split_file:
+        from cora_splits import load_split_file
+        m_tr, m_va, m_te = load_split_file(args.split_file, n)
+    else:
+        m_tr, m_va, m_te = _build_split_masks(n, data, args.split_mode, sp_seed)
 
     x = data.x.float()
     if args.normalize_features and args.feature_view in ("bow", "diffused_bow"):

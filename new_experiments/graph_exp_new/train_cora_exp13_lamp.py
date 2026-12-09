@@ -39,23 +39,11 @@ from torch_geometric.datasets import Planetoid
 from torch_geometric.nn import GCN2Conv, TransformerConv
 from torch_geometric.utils import to_undirected
 
+from cora_splits import get_split
 from correct_smooth import tune_cs
 from train_cora_tape import _load_tape_tensor, _norm_adj_sparse
 
 VIEW_CHOICES = ["bow", "orig", "expl", "lmpred", "gptpred"]
-
-
-def _split_60_20_20(n: int, seed: int):
-    """Identical to train_cora_tape._apply_split_60_20_20 and prepare_cora_tape_oof."""
-    rng = np.random.RandomState(seed)
-    perm = torch.from_numpy(rng.permutation(n)).long()
-    n_tr, n_va = int(0.6 * n), int(0.2 * n)
-    masks = []
-    for idx in (perm[:n_tr], perm[n_tr:n_tr + n_va], perm[n_tr + n_va:]):
-        m = torch.zeros(n, dtype=torch.bool)
-        m[idx] = True
-        masks.append(m)
-    return masks
 
 
 class LaMPNet(nn.Module):
@@ -273,6 +261,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--split_seed", type=int, default=-1)
+    p.add_argument("--split_file", default=None, help="Override split with a make_tape_splits.py file")
     p.add_argument("--views", nargs="+", default=["bow", "orig", "expl", "lmpred", "gptpred"], choices=VIEW_CHOICES)
     p.add_argument("--oof_dir", default="./data/Cora/tape_oof_cache",
                    help="Exp 12 cache: h_orig_s{s}.pt, h_expl_s{s}.pt, h_pred_s{s}.pt")
@@ -326,8 +315,8 @@ def main():
     n = int(y_cpu.numel())
     num_classes = int(y_cpu.max().item()) + 1
     sp_seed = args.seed if args.split_seed < 0 else args.split_seed
-    m_tr, m_va, m_te = _split_60_20_20(n, sp_seed)
-    print(f"[split 60/20/20 | seed={sp_seed}] train={int(m_tr.sum())} val={int(m_va.sum())} test={int(m_te.sum())}",
+    m_tr, m_va, m_te = get_split(n, sp_seed, args.split_file)
+    print(f"[split 60/20/20 | seed={sp_seed} | file={args.split_file}] train={int(m_tr.sum())} val={int(m_va.sum())} test={int(m_te.sum())}",
           flush=True)
 
     # ---- load views ----
