@@ -203,9 +203,13 @@ def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
         folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
         try:
             import gdown
-        except ModuleNotFoundError:
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+            if not hasattr(gdown, "download_folder"):
+                raise AttributeError("old gdown without download_folder")
+        except (ModuleNotFoundError, AttributeError):
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "gdown"], check=True)
+            import importlib
             import gdown
+            importlib.reload(gdown)
         os.makedirs(dest_dir, exist_ok=True)
         print(f"[download] folder {folder_url} -> {dest_dir}", flush=True)
         gdown.download_folder(folder_url, output=dest_dir, quiet=False)
@@ -219,17 +223,22 @@ def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
     else:
         print(f"[download] {url} -> {zip_path}", flush=True)
         try:
-            import gdown
-            out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
-            downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
-        except ModuleNotFoundError:
-            print("[download] gdown not installed; trying stdlib Google Drive downloader...", flush=True)
             downloaded = _urllib_gdrive_download(file_id, zip_path)
-            if not downloaded:
-                print("[download] stdlib download did not yield a zip; installing gdown...", flush=True)
-                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+        except Exception as exc:
+            print(f"[download] stdlib downloader failed ({exc}); trying gdown...", flush=True)
+            downloaded = False
+        if not downloaded:
+            try:
                 import gdown
-                out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
+                out = gdown.download(url, zip_path, quiet=False)
+                downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
+            except Exception as exc:
+                print(f"[download] gdown attempt failed ({exc}); upgrading/installing gdown...", flush=True)
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "gdown"], check=True)
+                import importlib
+                import gdown
+                importlib.reload(gdown)
+                out = gdown.download(url, zip_path, quiet=False)
                 downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
 
     if not downloaded:
