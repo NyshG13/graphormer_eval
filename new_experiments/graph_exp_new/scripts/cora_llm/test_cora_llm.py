@@ -14,6 +14,7 @@ import torch
 
 from cora_splits import split_60_20_20
 from scripts.cora_llm.align_cora import align_tape_to_pyg, parse_title_abstract
+from scripts.cora_llm.download_tape import _extract_drive_links, _gdown_and_unzip
 from scripts.cora_llm.build_features import (
     DEFAULT_TAPE_TO_PYG_LABEL,
     build_prediction_tensor,
@@ -93,6 +94,39 @@ class TestCoraAlignment(unittest.TestCase):
         t, a = parse_title_abstract("Title: Deep Graphs\nAbstract: Line one.\nLine two.")
         self.assertEqual(t, "Deep Graphs")
         self.assertEqual(a, "Line one. Line two.")
+
+    def test_download_tape_fallback_without_gdown(self):
+        import builtins
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = os.path.join(tmp, "README.md")
+            with open(readme, "w", encoding="utf-8") as f:
+                f.write("cora_orig: https://drive.google.com/file/d/ABC123/view\n")
+                f.write("gpt_responses: https://drive.google.com/file/d/DEF456/view\n")
+            links = _extract_drive_links(readme)
+            self.assertEqual(links, {"cora_orig": "ABC123", "gpt_responses": "DEF456"})
+
+            zip_path = os.path.join(tmp, "out.zip")
+            dest_dir = os.path.join(tmp, "dest")
+            real_import = builtins.__import__
+
+            def _no_gdown(name, *args, **kwargs):
+                if name == "gdown":
+                    raise ModuleNotFoundError("No module named 'gdown'")
+                return real_import(name, *args, **kwargs)
+
+            def _fake_dl(fid, dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with zipfile.ZipFile(dst, "w") as zf:
+                    zf.writestr("hello.txt", f"fid={fid}")
+                return True
+
+            with mock.patch("builtins.__import__", side_effect=_no_gdown):
+                with mock.patch("scripts.cora_llm.download_tape._urllib_gdrive_download", side_effect=_fake_dl):
+                    _gdown_and_unzip("ABC123", zip_path, dest_dir)
+            with open(os.path.join(dest_dir, "hello.txt"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "fid=ABC123")
 
 
 class TestCoraFeaturesAndParsing(unittest.TestCase):

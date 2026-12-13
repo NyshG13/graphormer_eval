@@ -11,10 +11,15 @@ If --tape_dir already contains both folders, exits cleanly without network calls
 from __future__ import annotations
 
 import argparse
+import html as _html
+import http.cookiejar
 import os
 import re
 import shutil
 import subprocess
+import sys
+import urllib.parse
+import urllib.request
 import zipfile
 
 
@@ -39,7 +44,8 @@ def _has_gpt_responses(tape_dir: str) -> bool:
 
 def _extract_drive_links(readme_path: str) -> dict[str, str]:
     """Extract Google Drive file IDs associated with cora_orig and gpt_responses."""
-    txt = open(readme_path, encoding="utf-8", errors="replace").read()
+    with open(readme_path, encoding="utf-8", errors="replace") as f:
+        txt = f.read()
     links: dict[str, str] = {}
     for line in txt.splitlines():
         urls = re.findall(r"https://drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]+)", line)
@@ -58,15 +64,60 @@ def _extract_drive_links(readme_path: str) -> dict[str, str]:
     return links
 
 
-def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
-    import gdown
+def _urllib_gdrive_download(file_id: str, dst_path: str) -> bool:
+    """Download a Google Drive file using Python stdlib only (handles virus-scan confirm form)."""
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    headers = {"User-Agent": "Mozilla/5.0"}
 
+    def _fetch_to_file(url: str) -> bytes | None:
+        req = urllib.request.Request(url, headers=headers)
+        with opener.open(req, timeout=120) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if "text/html" in ctype:
+                return resp.read()
+            os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+            with open(dst_path, "wb") as out:
+                shutil.copyfileobj(resp, out, length=1024 * 256)
+            return None
+
+    page = _fetch_to_file(f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t")
+    if page is not None:
+        html_txt = _html.unescape(page.decode("utf-8", errors="replace"))
+        m_act = re.search(r'<form[^>]+action="([^"]+)"', html_txt)
+        if m_act:
+            action = m_act.group(1)
+            params = dict(re.findall(r'<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"', html_txt))
+            if "confirm" not in params:
+                params["confirm"] = "t"
+            q = urllib.parse.urlencode(params)
+            sep = "&" if "?" in action else "?"
+            page = _fetch_to_file(f"{action}{sep}{q}")
+    return page is None and os.path.exists(dst_path) and zipfile.is_zipfile(dst_path)
+
+
+def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     url = f"https://drive.google.com/uc?id={file_id}"
     print(f"[download] {url} -> {zip_path}", flush=True)
-    out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
-    if not out or not os.path.exists(zip_path):
-        raise RuntimeError(f"gdown failed for Google Drive id={file_id}")
+
+    downloaded = False
+    try:
+        import gdown
+        out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
+        downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
+    except ModuleNotFoundError:
+        print("[download] gdown not installed; trying stdlib Google Drive downloader...", flush=True)
+        downloaded = _urllib_gdrive_download(file_id, zip_path)
+        if not downloaded:
+            print("[download] stdlib download did not yield a zip; installing gdown...", flush=True)
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+            import gdown
+            out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
+            downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
+
+    if not downloaded:
+        raise RuntimeError(f"Failed to download valid zip for Google Drive id={file_id}")
     os.makedirs(dest_dir, exist_ok=True)
     with zipfile.ZipFile(zip_path, "r") as zf:
         zf.extractall(dest_dir)
