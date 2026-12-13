@@ -16,6 +16,7 @@ from cora_splits import split_60_20_20
 from scripts.cora_llm.align_cora import align_tape_to_pyg, parse_title_abstract
 from scripts.cora_llm.download_tape import (
     _extract_drive_links,
+    _find_gpt_dir,
     _gdown_and_unzip,
     _has_gpt_responses,
     _normalize_extracted_dirs,
@@ -143,6 +144,21 @@ class TestCoraAlignment(unittest.TestCase):
             _normalize_extracted_dirs(tape_dir)
             self.assertTrue(_has_gpt_responses(tape_dir))
             self.assertTrue(os.path.isfile(os.path.join(tape_dir, "gpt_responses", "Cora", "0.json")))
+
+            # Verify TAPE README table with ogbn-arxiv listed BEFORE Cora selects Cora's link, not arxiv's
+            readme_tbl = os.path.join(tmp, "README_tbl.md")
+            with open(readme_tbl, "w", encoding="utf-8") as f:
+                f.write("| Dataset | Orig | GPT Responses |\n")
+                f.write("| ogbn-arxiv | [orig](https://drive.google.com/file/d/ARX_ORIG/view) | [gpt_responses](https://drive.google.com/file/d/ARX_GPT/view) |\n")
+                f.write("| Cora | [cora_orig](https://drive.google.com/file/d/CORA_ORIG/view) | [gpt_responses](https://drive.google.com/file/d/CORA_GPT/view) |\n")
+            tbl_links = _extract_drive_links(readme_tbl)
+            self.assertEqual(tbl_links, {"cora_orig": "CORA_ORIG", "gpt_responses": "CORA_GPT"})
+
+            # Verify ogbn-arxiv dir is never picked by _find_gpt_dir
+            os.makedirs(os.path.join(tape_dir, "ogbn-arxiv"), exist_ok=True)
+            with open(os.path.join(tape_dir, "ogbn-arxiv", "0.json"), "w", encoding="utf-8") as f:
+                f.write("{}")
+            self.assertNotIn("ogbn-arxiv", (_find_gpt_dir(tape_dir) or ""))
 
 
 class TestCoraFeaturesAndParsing(unittest.TestCase):

@@ -34,41 +34,38 @@ def _has_cora_orig(tape_dir: str) -> bool:
     return False
 
 
+_OTHER_DATASETS = (
+    "arxiv", "pubmed", "products", "wikics", "instagram",
+    "reddit", "history", "children", "computer", "photo",
+)
+_CORA_MAX_FILES = 5000
+
+
+def _dir_json_txt_count(d: str) -> int:
+    return sum(1 for fn in os.listdir(d) if fn.endswith((".json", ".txt")) or fn.isdigit())
+
+
+def _is_non_cora_path(path: str) -> bool:
+    low = path.replace("\\", "/").lower()
+    return any(tok in low for tok in _OTHER_DATASETS) or "cora_orig" in low
+
+
 def _find_gpt_dir(tape_dir: str) -> str | None:
     """Recursively locate the extracted Cora GPT response directory under tape_dir."""
-    # Fast-path expected directories first
-    preferred = [
-        os.path.join(tape_dir, "gpt_responses", "Cora"),
-        os.path.join(tape_dir, "gpt_responses", "cora"),
-        os.path.join(tape_dir, "dataset", "cora_gpt"),
-        os.path.join(tape_dir, "cora_gpt"),
-    ]
-    for d in preferred:
-        if os.path.isdir(d) and (
-            os.path.isfile(os.path.join(d, "0.json"))
-            or os.path.isfile(os.path.join(d, "0.txt"))
-        ):
-            return d
-
-    # Otherwise walk tape_dir (skipping .git, _downloads, cora_orig)
     cora_candidates = []
-    other_candidates = []
     for root, dirs, files in os.walk(tape_dir):
         dirs[:] = [x for x in dirs if x not in (".git", "_downloads")]
-        if "cora_orig" in root.replace("\\", "/").lower():
+        if _is_non_cora_path(root):
+            continue
+        if "gpt_responses" in root.replace("\\", "/").lower() and os.path.basename(root) in ("Cora", "cora"):
             continue
         fset = set(files)
-        if "0.json" in fset or "0.txt" in fset or "0" in fset:
+        if ("0.json" in fset or "0.txt" in fset or "0" in fset) and len(files) <= _CORA_MAX_FILES:
             if "cora" in root.lower():
                 cora_candidates.append(root)
-            else:
-                other_candidates.append(root)
     if cora_candidates:
         cora_candidates.sort(key=lambda p: (len(p), p))
         return cora_candidates[0]
-    if other_candidates:
-        other_candidates.sort(key=lambda p: (len(p), p))
-        return other_candidates[0]
     return None
 
 
@@ -79,29 +76,92 @@ def _has_gpt_responses(tape_dir: str) -> bool:
             os.path.isfile(os.path.join(d, "0.json"))
             or os.path.isfile(os.path.join(d, "0.txt"))
         ):
-            return True
+            n_files = _dir_json_txt_count(d)
+            if n_files <= _CORA_MAX_FILES:
+                return True
     return False
 
 
+def _purge_stale_non_cora_gpt(tape_dir: str) -> None:
+    """Remove mistakenly extracted non-Cora (e.g. ogbn-arxiv 169k) GPT files."""
+    for rel in ("gpt_responses/Cora", "gpt_responses/cora", "dataset/cora_gpt", "cora_gpt"):
+        d = os.path.join(tape_dir, rel)
+        if os.path.isdir(d) and _dir_json_txt_count(d) > _CORA_MAX_FILES:
+            print(f"[download] Removing stale non-Cora GPT dir {d} (> {_CORA_MAX_FILES} files)", flush=True)
+            shutil.rmtree(d)
+    bad_zip = os.path.join(tape_dir, "_downloads", "gpt_responses.zip")
+    if os.path.isfile(bad_zip) and zipfile.is_zipfile(bad_zip):
+        with zipfile.ZipFile(bad_zip, "r") as zf:
+            names = zf.namelist()[:20]
+            if any(any(tok in n.lower() for tok in _OTHER_DATASETS) for n in names) and not any("cora" in n.lower() for n in names):
+                print(f"[download] Removing cached non-Cora zip {bad_zip}", flush=True)
+                os.remove(bad_zip)
+
+
 def _extract_drive_links(readme_path: str) -> dict[str, str]:
-    """Extract Google Drive file IDs associated with cora_orig and gpt_responses."""
+    """Extract Google Drive IDs associated with Cora cora_orig and gpt_responses."""
     with open(readme_path, encoding="utf-8", errors="replace") as f:
         txt = f.read()
+
+    def _parse_url(url: str) -> tuple[str, str] | None:
+        m = re.search(r"drive\.google\.com/drive/folders/([A-Za-z0-9_-]+)", url)
+        if m:
+            return "folder", m.group(1)
+        m = re.search(r"drive\.google\.com/(?:file/d/|uc\?[^)\s]*id=|open\?id=)([A-Za-z0-9_-]+)", url)
+        if m:
+            return "file", m.group(1)
+        m = re.search(r"drive\.google\.com[^\s)\"']*id=([A-Za-z0-9_-]+)", url)
+        if m:
+            return "file", m.group(1)
+        return None
+
     links: dict[str, str] = {}
+    fallback_gpt: str | None = None
+    cur_section = ""
     for line in txt.splitlines():
-        urls = re.findall(r"https://drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]+)", line)
-        if not urls:
-            # Also match sharing links with ?id=
-            urls = re.findall(r"drive\.google\.com[^\s)\"']*id=([A-Za-z0-9_-]+)", line)
-        if not urls:
-            continue
-        low = line.lower()
-        if "cora_orig" in low or ("cora" in low and "orig" in low):
-            links.setdefault("cora_orig", urls[0])
-        elif "gpt_responses" in low or ("gpt" in low and "response" in low):
-            links.setdefault("gpt_responses", urls[0])
-        elif "cora" in low and "gpt" in low:
-            links.setdefault("gpt_responses", urls[0])
+        low = line.lower().strip()
+        if low.startswith("#"):
+            if "cora" in low:
+                cur_section = "cora"
+            elif any(tok in low for tok in _OTHER_DATASETS):
+                cur_section = "other"
+
+        mentions_other = any(tok in low for tok in _OTHER_DATASETS)
+        in_cora_scope = ("cora" in low and not mentions_other) or (cur_section == "cora" and not mentions_other)
+
+        # Collect (link_label, url) pairs: markdown links first, then bare URLs
+        items: list[tuple[str, str]] = []
+        covered_spans: list[tuple[int, int]] = []
+        for m in re.finditer(r"\[([^\]]*)\]\((https?://drive\.google\.com/[^)\s]+)\)", line):
+            items.append((m.group(1).lower(), m.group(2)))
+            covered_spans.append(m.span())
+        for m in re.finditer(r"https?://drive\.google\.com/[^\s)\"'>]+", line):
+            if any(a <= m.start() and m.end() <= b for a, b in covered_spans):
+                continue
+            items.append((low, m.group(0)))
+
+        for lbl, url in items:
+            parsed = _parse_url(url)
+            if not parsed:
+                continue
+            kind, fid = parsed
+            val = f"folder:{fid}" if kind == "folder" else fid
+            if "cora_orig" in lbl or (in_cora_scope and ("orig" in lbl or "raw" in lbl) and "gpt" not in lbl):
+                links.setdefault("cora_orig", val)
+            elif "gpt" in lbl or "response" in lbl or "expl" in lbl:
+                if in_cora_scope:
+                    links.setdefault("gpt_responses", val)
+                elif not mentions_other and fallback_gpt is None:
+                    fallback_gpt = val
+            elif "cora_orig" in low and "gpt" not in low:
+                links.setdefault("cora_orig", val)
+            elif ("gpt" in low or "response" in low) and in_cora_scope:
+                links.setdefault("gpt_responses", val)
+            elif in_cora_scope and ("orig" in low or "raw" in low):
+                links.setdefault("cora_orig", val)
+
+    if "gpt_responses" not in links and fallback_gpt is not None:
+        links["gpt_responses"] = fallback_gpt
     return links
 
 
@@ -138,6 +198,19 @@ def _urllib_gdrive_download(file_id: str, dst_path: str) -> bool:
 
 
 def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
+    if file_id.startswith("folder:"):
+        folder_id = file_id[len("folder:"):]
+        folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
+        try:
+            import gdown
+        except ModuleNotFoundError:
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+            import gdown
+        os.makedirs(dest_dir, exist_ok=True)
+        print(f"[download] folder {folder_url} -> {dest_dir}", flush=True)
+        gdown.download_folder(folder_url, output=dest_dir, quiet=False)
+        return
+
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     url = f"https://drive.google.com/uc?id={file_id}"
     downloaded = os.path.exists(zip_path) and zipfile.is_zipfile(zip_path)
@@ -221,6 +294,7 @@ def main() -> None:
         print(f"[download] cloning {TAPE_REPO_URL} -> {tape_dir}", flush=True)
         subprocess.run(["git", "clone", "--depth", "1", TAPE_REPO_URL, tape_dir], check=True)
 
+    _purge_stale_non_cora_gpt(tape_dir)
     _normalize_extracted_dirs(tape_dir)
     if _has_cora_orig(tape_dir) and _has_gpt_responses(tape_dir):
         print(f"[download] TAPE Cora raw text + GPT responses ready at {tape_dir}", flush=True)
@@ -246,9 +320,12 @@ def main() -> None:
     if not _has_gpt_responses(tape_dir):
         fid = os.environ.get("TAPE_GPT_RESPONSES_ID") or links.get("gpt_responses")
         if not fid:
+            with open(readme, encoding="utf-8", errors="replace") as rf:
+                drive_lines = [ln.strip() for ln in rf if "drive.google.com" in ln.lower()]
             raise RuntimeError(
-                f"Could not find gpt_responses Google Drive link in {readme}. "
-                "Set TAPE_GPT_RESPONSES_ID or download gpt_responses/Cora manually."
+                f"Could not find Cora gpt_responses Google Drive link in {readme}. "
+                f"Set TAPE_GPT_RESPONSES_ID or download gpt_responses/Cora manually. "
+                f"Drive lines in README: {drive_lines}"
             )
         _gdown_and_unzip(fid, os.path.join(tmp_zips, "gpt_responses.zip"), tape_dir)
         _normalize_extracted_dirs(tape_dir)

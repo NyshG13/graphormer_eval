@@ -31,6 +31,16 @@ else
     PY="python"
 fi
 
+if ! "${PY}" -c "import numpy, torch, torch_geometric, transformers" 2>/dev/null; then
+    echo "[ERROR] Active Python (${PY}) is missing required packages (numpy, torch, torch_geometric, transformers)." >&2
+    if command -v conda >/dev/null 2>&1; then
+        echo "Available conda environments:" >&2
+        conda env list >&2 || true
+        echo "Activate your PyTorch environment first (e.g. 'conda activate <env>') or set PYTHON_BIN=/path/to/python." >&2
+    fi
+    exit 1
+fi
+
 DEVICE_FLAG=()
 if [[ -n "${CORA_LLM_DEVICE:-}" ]]; then
     DEVICE_FLAG=(--device "${CORA_LLM_DEVICE}")
@@ -59,12 +69,8 @@ run_stage() {
     echo "" | tee -a "${SUMMARY_LOG}"
 }
 
-# 1. Download TAPE Cora raw text + GPT-3.5 responses
-if [[ -d "data/cora_llm/TAPE/dataset/cora_orig" && ( -d "data/cora_llm/TAPE/gpt_responses/Cora" || -d "data/cora_llm/TAPE/gpt_responses/cora" ) ]]; then
-    echo "[stage:download] SKIP (already present under data/cora_llm/TAPE)" | tee -a "${SUMMARY_LOG}"
-else
-    run_stage download "${PY}" -u -m scripts.cora_llm.download_tape --tape_dir ./data/cora_llm/TAPE
-fi
+# 1. Download TAPE Cora raw text + GPT-3.5 responses (idempotent; purges any wrong dataset dump)
+run_stage download "${PY}" -u -m scripts.cora_llm.download_tape --tape_dir ./data/cora_llm/TAPE
 
 # 2. Node alignment + strict bijection/label/edge assertions + fixed 60/20/20 splits
 if [[ -f "data/cora_llm/perm.pt" && -f "data/cora_llm/cora_text.jsonl" ]]; then
