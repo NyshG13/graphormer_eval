@@ -24,6 +24,7 @@ Features:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import time
 import numpy as np
@@ -31,6 +32,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from cora_splits import load_split_file
 from data import DATASET_CHOICES, get_loaders
 from metrics_hop_v2 import build_task, compute_pos_weight, compute_class_weights
 from model_cora_exp23 import HopMaskedTransformerModel
@@ -40,6 +42,7 @@ from optim_utils import (
     split_parameter_groups,
     WarmupOnlyScheduler,
 )
+from scripts.cora_llm.feat_loader import CORA_FEAT_CHOICES, load_cora_feat
 
 os.environ["PYTHON_HASH_SEED"] = "42"
 torch.manual_seed(42)
@@ -335,6 +338,15 @@ def build_parser():
                    help="Optional direct tensor/.emb file overriding tape_cache_dir for the view.")
     p.add_argument("--save_preds", action="store_true", default=False,
                    help="Save best-checkpoint val/test logits & probs to save_dir/best_preds.pt.")
+    p.add_argument("--cora_feat", type=str, default="bow",
+                   choices=list(CORA_FEAT_CHOICES),
+                   help="Cora LLM feature set (bow keeps original features; others load from --cora_llm_dir).")
+    p.add_argument("--cora_llm_dir", type=str, default="./features/cora_llm",
+                   help="Directory holding cached Cora LLM feature tensors.")
+    p.add_argument("--split_file", type=str, default=None,
+                   help="Optional saved 60/20/20 split .pt file overriding Planetoid/random split.")
+    p.add_argument("--save_result_json", type=str, default=None,
+                   help="Optional JSON output path for best val/test metrics and run metadata.")
     return p
 
 
@@ -820,29 +832,35 @@ def build_optimizer_and_schedulers(model, args, steps_per_epoch, higher_is_bette
     return optimizer, scheduler, plateau
 
 
-def _apply_split_60_20_20(train_ds, val_ds, test_ds, dataset_name: str, split_seed: int):
-    """Overwrite node label masks on train/val/test graphs using a random 60/20/20 split."""
+def _apply_split_60_20_20(train_ds, val_ds, test_ds, dataset_name: str, split_seed: int, split_file: str = None):
+    """Overwrite node label masks on train/val/test graphs using a 60/20/20 split or saved split_file."""
     if dataset_name != "Cora":
-        raise ValueError(f"--split_mode 60_20_20 currently expects Cora, got {dataset_name}")
+        raise ValueError(f"--split_mode 60_20_20 / --split_file expects Cora, got {dataset_name}")
     from torch_geometric.datasets import Planetoid
 
     full_data = Planetoid(root="./data", name="Cora")[0]
     y_full = full_data.y.view(-1).long()
     n = int(y_full.numel())
 
-    rng = np.random.RandomState(split_seed)
-    perm = torch.from_numpy(rng.permutation(n)).long()
-    n_tr = int(0.6 * n)
-    n_va = int(0.2 * n)
-    idx_tr = perm[:n_tr]
-    idx_va = perm[n_tr:n_tr + n_va]
-    idx_te = perm[n_tr + n_va:]
+    if split_file:
+        m_tr, m_va, m_te = load_split_file(split_file, n)
+        split_masks = {"train": m_tr, "val": m_va, "test": m_te}
+        tag = f"file={split_file}"
+    else:
+        rng = np.random.RandomState(split_seed)
+        perm = torch.from_numpy(rng.permutation(n)).long()
+        n_tr = int(0.6 * n)
+        n_va = int(0.2 * n)
+        idx_tr = perm[:n_tr]
+        idx_va = perm[n_tr:n_tr + n_va]
+        idx_te = perm[n_tr + n_va:]
 
-    split_masks = {}
-    for name, idx in [("train", idx_tr), ("val", idx_va), ("test", idx_te)]:
-        m = torch.zeros(n, dtype=torch.bool)
-        m[idx] = True
-        split_masks[name] = m
+        split_masks = {}
+        for name, idx in [("train", idx_tr), ("val", idx_va), ("test", idx_te)]:
+            m = torch.zeros(n, dtype=torch.bool)
+            m[idx] = True
+            split_masks[name] = m
+        tag = f"seed={split_seed}"
 
     for split_key, ds in [("train", train_ds), ("val", val_ds), ("test", test_ds)]:
         keep = split_masks[split_key]
@@ -853,8 +871,8 @@ def _apply_split_60_20_20(train_ds, val_ds, test_ds, dataset_name: str, split_se
             g.y = y_new
 
     print(
-        f"[split 60/20/20 | seed={split_seed}] total={n} "
-        f"train={len(idx_tr)} val={len(idx_va)} test={len(idx_te)}",
+        f"[split 60/20/20 | {tag}] total={n} "
+        f"train={int(split_masks['train'].sum())} val={int(split_masks['val'].sum())} test={int(split_masks['test'].sum())}",
         flush=True,
     )
 
@@ -975,8 +993,42 @@ def _normalize_feature_tensor(x: torch.Tensor, mode: str, train_mask: torch.Tens
     raise ValueError(f"Unknown feature_norm: {mode}")
 
 
+def _resolve_cora_llm_split_and_seed(args):
+    if args.split_file:
+        d = torch.load(args.split_file, map_location="cpu", weights_only=False)
+        sp_seed = args.split_seed if args.split_seed >= 0 else int(d.get("seed", args.seed))
+        return "random_602020", sp_seed
+    if args.split_mode == "60_20_20":
+        sp_seed = args.seed if args.split_seed < 0 else args.split_seed
+        return "random_602020", sp_seed
+    return "planetoid", args.seed
+
+
 def _apply_feature_view(args, train_ds, val_ds, test_ds, dataset_info) -> int:
-    """Transform g.x in-place across train/val/test according to args.feature_view. Returns new node_feat_dim."""
+    """Transform g.x in-place across train/val/test according to args.cora_feat or args.feature_view. Returns new node_feat_dim."""
+    cora_feat = getattr(args, "cora_feat", "bow")
+    if cora_feat != "bow":
+        split_tag, feat_seed = _resolve_cora_llm_split_and_seed(args)
+        n_total = sum(g.num_nodes for g in train_ds.graphs)
+        feat_t = load_cora_feat(
+            cora_feat,
+            cora_llm_dir=args.cora_llm_dir,
+            split_name=split_tag,
+            seed=feat_seed,
+            expected_nodes=n_total,
+        )
+        for g in train_ds.graphs + val_ds.graphs + test_ds.graphs:
+            nid = g.n_id.long() if hasattr(g, "n_id") and g.n_id is not None else torch.arange(g.num_nodes)
+            g.x = feat_t[nid].clone()
+        if args.feature_norm != "none":
+            tr_mask = train_ds.graphs[0].y >= 0 if len(train_ds.graphs) == 1 else None
+            for g in train_ds.graphs + val_ds.graphs + test_ds.graphs:
+                m = (g.y >= 0) if len(train_ds.graphs) == 1 and g is train_ds.graphs[0] else tr_mask
+                g.x = _normalize_feature_tensor(g.x, args.feature_norm, m)
+        new_dim = int(train_ds.graphs[0].x.size(-1))
+        print(f"[cora_feat={cora_feat}] node_feat_dim={new_dim} norm={args.feature_norm}", flush=True)
+        return new_dim
+
     view = args.feature_view
     if view == "bow" and args.feature_norm == "none":
         return int(train_ds.graphs[0].x.size(-1))
@@ -1060,7 +1112,7 @@ def collect_split_predictions(model, loader, device, max_hops):
 
 def build_data_task_model(args):
     """Loaders, task and model from parsed args (shared with the profiler)."""
-    loader_seed = 0 if args.split_mode == "60_20_20" else args.seed
+    loader_seed = 0 if (args.split_mode == "60_20_20" or args.split_file) else args.seed
     train_loader, val_loader, test_loader, train_ds, val_ds, test_ds, dataset_info = get_loaders(
         batch_size=args.batch_size,
         num_workers=args.num_workers,
@@ -1083,9 +1135,9 @@ def build_data_task_model(args):
     )
     dataset_name = dataset_info["name"]
 
-    if args.split_mode == "60_20_20":
+    if args.split_file or args.split_mode == "60_20_20":
         sp_seed = args.seed if args.split_seed < 0 else args.split_seed
-        _apply_split_60_20_20(train_ds, val_ds, test_ds, dataset_name, sp_seed)
+        _apply_split_60_20_20(train_ds, val_ds, test_ds, dataset_name, sp_seed, split_file=args.split_file)
 
     struct_dim, motif_edge_dim = enrich_datasets_with_motifs(
         train_ds, val_ds, test_ds,
@@ -1337,6 +1389,7 @@ def main():
           f"(epoch {best_epoch})", flush=True)
 
     best_path = os.path.join(args.save_dir, f"best_{dataset_name}.pt")
+    saved_preds_path = None
     if os.path.exists(best_path):
         model.load_state_dict(torch.load(best_path, map_location=args.device)["model"])
         attn_diagnostics(model, val_loader, args.device, tag=f"best (epoch {best_epoch})",
@@ -1353,11 +1406,37 @@ def main():
                 "test_probs": test_p["probs"],
                 "test_y": test_p["y"],
                 "feature_view": args.feature_view,
+                "cora_feat": args.cora_feat,
                 "split_mode": args.split_mode,
+                "split_file": args.split_file,
                 "seed": args.seed,
                 "best_epoch": best_epoch,
             }, preds_path)
+            saved_preds_path = preds_path
             print(f"[save_preds] Saved predictions -> {preds_path}", flush=True)
+
+    if args.save_result_json:
+        split_tag, feat_seed = _resolve_cora_llm_split_and_seed(args)
+        os.makedirs(os.path.dirname(os.path.abspath(args.save_result_json)), exist_ok=True)
+        res = {
+            "model": "HopMasked",
+            "cora_feat": args.cora_feat,
+            "split": split_tag,
+            "split_seed": int(feat_seed),
+            "seed": int(args.seed),
+            "feature_dim": int(dataset_info.get("node_feat_dim")),
+            "best_val": float(best_val),
+            "best_test": float(best_test) if best_test is not None else None,
+            "best_epoch": int(best_epoch),
+            "lr": float(args.lr),
+            "weight_decay": float(args.weight_decay),
+            "embed_dropout": float(args.embed_dropout),
+            "n_params": int(n_params),
+            "preds_path": saved_preds_path,
+        }
+        with open(args.save_result_json, "w", encoding="utf-8") as f:
+            json.dump(res, f, indent=2)
+        print(f"[save_result_json] Saved result -> {args.save_result_json}", flush=True)
 
 
 if __name__ == "__main__":

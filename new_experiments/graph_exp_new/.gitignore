@@ -1,0 +1,7 @@
+# joint/ and cora_llm/ training artefacts (large, machine-specific); results/ stays tracked
+features/
+checkpoints_joint/
+logs_joint/
+data/cora_llm/
+checkpoints_cora_llm/
+logs/cora_llm/*.log
