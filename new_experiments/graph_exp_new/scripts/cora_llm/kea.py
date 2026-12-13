@@ -60,16 +60,22 @@ def parse_kea_descriptions(response: str) -> List[str]:
     return entries if entries else [txt]
 
 
-def _generate_hf(prompts: List[str], model_id: str, batch_size: int) -> List[str]:
+def _generate_hf(
+    prompts: List[str],
+    model_id: str,
+    batch_size: int,
+    device: str = "cuda:0" if torch.cuda.is_available() else "cpu",
+) -> List[str]:
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(model_id, padding_side="left")
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
-        device_map="auto",
-    )
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    else:
+        dtype = torch.float32
+    model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=dtype).to(device)
     model.eval()
     outputs: List[str] = []
     for i in range(0, len(prompts), batch_size):
@@ -168,19 +174,23 @@ def main() -> None:
     todo = [r for r in rows if int(r["planetoid_idx"]) not in cached]
     print(f"[kea] backend={backend} model={model_id} | cached={len(cached)}/{len(rows)}", flush=True)
     if todo:
-        prompts = [build_kea_prompt(r["title"], r["abstract"]) for r in todo]
-        if backend == "hf":
-            resps = _generate_hf(prompts, model_id, args.gen_batch_size)
-        else:
-            base_url = os.environ.get("LLM_API_BASE") or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-            api_key = os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-            resps = _generate_api(prompts, model_id, base_url, api_key)
+        chunk_size = max(args.gen_batch_size * 4, args.gen_batch_size)
         with open(cache_path, "a", encoding="utf-8") as f:
-            for r, resp in zip(todo, resps):
-                idx = int(r["planetoid_idx"])
-                cached[idx] = resp
-                f.write(json.dumps({"planetoid_idx": idx, "kea_response": resp},
-                                   ensure_ascii=False) + "\n")
+            for start in range(0, len(todo), chunk_size):
+                sub = todo[start:start + chunk_size]
+                prompts = [build_kea_prompt(r["title"], r["abstract"]) for r in sub]
+                if backend == "hf":
+                    resps = _generate_hf(prompts, model_id, args.gen_batch_size, device=args.device)
+                else:
+                    base_url = os.environ.get("LLM_API_BASE") or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+                    api_key = os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
+                    resps = _generate_api(prompts, model_id, base_url, api_key)
+                for r, resp in zip(sub, resps):
+                    idx = int(r["planetoid_idx"])
+                    cached[idx] = resp
+                    f.write(json.dumps({"planetoid_idx": idx, "kea_response": resp},
+                                       ensure_ascii=False) + "\n")
+                f.flush()
 
     # KEA-S: encode each term description separately with e5, mean-pool per node, L2 normalize
     all_desc_texts = []
