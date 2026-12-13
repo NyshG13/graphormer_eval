@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "kea_e5",
+  "split": "random_602020",
+  "split_seed": 0,
+  "seed": 0,
+  "feature_dim": 2048,
+  "best_val": 0.911275415896488,
+  "best_test": 0.8821362799263351,
+  "best_epoch": 325,
+  "lr": 0.001,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.5,
+  "n_params": 528391,
+  "preds_path": null
+}

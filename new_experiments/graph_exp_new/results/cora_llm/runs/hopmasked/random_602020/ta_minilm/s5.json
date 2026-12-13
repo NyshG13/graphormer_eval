@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "ta_minilm",
+  "split": "random_602020",
+  "split_seed": 5,
+  "seed": 5,
+  "feature_dim": 384,
+  "best_val": 0.8983364140480592,
+  "best_test": 0.8968692449355433,
+  "best_epoch": 166,
+  "lr": 0.0005,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.5,
+  "n_params": 315399,
+  "preds_path": "checkpoints_cora_llm/runs/random_602020/ta_minilm/s5/best_preds.pt"
+}

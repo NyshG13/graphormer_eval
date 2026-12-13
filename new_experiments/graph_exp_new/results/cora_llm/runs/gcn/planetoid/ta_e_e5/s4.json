@@ -1,0 +1,16 @@
+{
+  "model": "GCN",
+  "cora_feat": "ta_e_e5",
+  "split": "planetoid",
+  "split_seed": 4,
+  "seed": 4,
+  "feature_dim": 2048,
+  "best_val": 0.8480000495910645,
+  "best_test": 0.8400000333786011,
+  "best_epoch": 116,
+  "lr": 0.01,
+  "weight_decay": 0.0005,
+  "dropout": 0.5,
+  "n_params": 131591,
+  "preds_path": "checkpoints_cora_llm/runs/gcn/planetoid/ta_e_e5/s4/best_preds.pt"
+}

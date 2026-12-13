@@ -1,0 +1,16 @@
+{
+  "model": "GCN",
+  "cora_feat": "ta_e_e5",
+  "split": "random_602020",
+  "split_seed": 4,
+  "seed": 4,
+  "feature_dim": 2048,
+  "best_val": 0.9223660230636597,
+  "best_test": 0.90055251121521,
+  "best_epoch": 181,
+  "lr": 0.01,
+  "weight_decay": 0.0005,
+  "dropout": 0.5,
+  "n_params": 131591,
+  "preds_path": "checkpoints_cora_llm/runs/gcn/random_602020/ta_e_e5/s4/best_preds.pt"
+}

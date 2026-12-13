@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "ta_e5",
+  "split": "planetoid",
+  "split_seed": 4,
+  "seed": 4,
+  "feature_dim": 1024,
+  "best_val": 0.83,
+  "best_test": 0.82,
+  "best_epoch": 78,
+  "lr": 0.001,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.2,
+  "n_params": 397319,
+  "preds_path": "checkpoints_cora_llm/runs/planetoid/ta_e5/s4/best_preds.pt"
+}

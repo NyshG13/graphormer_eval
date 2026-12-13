@@ -1,0 +1,16 @@
+{
+  "model": "GCN",
+  "cora_feat": "bow",
+  "split": "random_602020",
+  "split_seed": 7,
+  "seed": 7,
+  "feature_dim": 1433,
+  "best_val": 0.8835489749908447,
+  "best_test": 0.8839778900146484,
+  "best_epoch": 320,
+  "lr": 0.01,
+  "weight_decay": 0.0005,
+  "dropout": 0.5,
+  "n_params": 92231,
+  "preds_path": "checkpoints_cora_llm/runs/gcn/random_602020/bow/s7/best_preds.pt"
+}

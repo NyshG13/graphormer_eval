@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "tape_lm_ta",
+  "split": "random_602020",
+  "split_seed": 0,
+  "seed": 0,
+  "feature_dim": 768,
+  "best_val": 0.8761552680221811,
+  "best_test": 0.8397790055248618,
+  "best_epoch": 21,
+  "lr": 0.0005,
+  "weight_decay": 5e-05,
+  "embed_dropout": 0.5,
+  "n_params": 364551,
+  "preds_path": null
+}

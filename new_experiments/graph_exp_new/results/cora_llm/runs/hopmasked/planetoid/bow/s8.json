@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "bow",
+  "split": "planetoid",
+  "split_seed": 8,
+  "seed": 8,
+  "feature_dim": 1433,
+  "best_val": 0.818,
+  "best_test": 0.822,
+  "best_epoch": 49,
+  "lr": 0.001,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.2,
+  "n_params": 449671,
+  "preds_path": "checkpoints_cora_llm/runs/planetoid/bow/s8/best_preds.pt"
+}

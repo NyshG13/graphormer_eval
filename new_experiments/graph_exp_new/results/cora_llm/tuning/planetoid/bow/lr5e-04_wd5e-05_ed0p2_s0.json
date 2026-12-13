@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "bow",
+  "split": "planetoid",
+  "split_seed": 0,
+  "seed": 0,
+  "feature_dim": 1433,
+  "best_val": 0.808,
+  "best_test": 0.814,
+  "best_epoch": 187,
+  "lr": 0.0005,
+  "weight_decay": 5e-05,
+  "embed_dropout": 0.2,
+  "n_params": 449671,
+  "preds_path": null
+}

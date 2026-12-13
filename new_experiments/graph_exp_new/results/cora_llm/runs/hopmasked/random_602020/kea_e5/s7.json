@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "kea_e5",
+  "split": "random_602020",
+  "split_seed": 7,
+  "seed": 7,
+  "feature_dim": 2048,
+  "best_val": 0.8909426987060998,
+  "best_test": 0.8968692449355433,
+  "best_epoch": 209,
+  "lr": 0.0005,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.2,
+  "n_params": 528391,
+  "preds_path": "checkpoints_cora_llm/runs/random_602020/kea_e5/s7/best_preds.pt"
+}

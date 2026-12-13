@@ -1,0 +1,110 @@
+{
+  "planetoid:bow": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.818
+  },
+  "planetoid:ta_minilm": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.824
+  },
+  "planetoid:ta_e5": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.832
+  },
+  "planetoid:e_e5": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.82
+  },
+  "planetoid:ta_e_e5": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.846
+  },
+  "planetoid:kea_e5": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.5,
+    "val_acc": 0.82
+  },
+  "planetoid:p": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.766
+  },
+  "planetoid:tape_lm_ta": {
+    "lr": 0.001,
+    "weight_decay": 5e-05,
+    "embed_dropout": 0.2,
+    "val_acc": 0.632
+  },
+  "planetoid:tape_lm_e": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.732
+  },
+  "random_602020:bow": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.5,
+    "val_acc": 0.9001848428835489
+  },
+  "random_602020:ta_minilm": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.5,
+    "val_acc": 0.9020332717190388
+  },
+  "random_602020:ta_e5": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.9186691312384473
+  },
+  "random_602020:e_e5": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.9038817005545287
+  },
+  "random_602020:ta_e_e5": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.5,
+    "val_acc": 0.922365988909427
+  },
+  "random_602020:kea_e5": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.9149722735674677
+  },
+  "random_602020:p": {
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.8410351201478743
+  },
+  "random_602020:tape_lm_ta": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.878003696857671
+  },
+  "random_602020:tape_lm_e": {
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "val_acc": 0.878003696857671
+  }
+}

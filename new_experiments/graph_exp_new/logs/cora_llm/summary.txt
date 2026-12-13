@@ -1,0 +1,33 @@
+=== Cora LLM Pipeline ===
+WorkDir: /home/naysha_g/graphormer_eval/new_experiments/graph_exp_new
+LLM_BACKEND=hf LLM_MODEL=Qwen/Qwen2.5-7B-Instruct SKIP_LM_FINETUNE=0
+
+[stage:download] START 2026-12-13 14:47:57
+[stage:download] DONE in 1s
+
+[stage:align] SKIP (data/cora_llm/perm.pt and cora_text.jsonl exist)
+[stage:splits] START 2026-12-13 14:47:58
+[stage:splits] DONE in 2s
+
+[stage:features] START 2026-12-13 14:48:00
+[stage:features] DONE in 2s
+
+[stage:kea] START 2026-12-13 14:48:02
+[stage:kea] DONE in 3065s
+
+[stage:lm_finetune] START 2026-12-13 15:39:07
+[stage:lm_finetune] DONE in 5648s
+
+[stage:tuning] START 2026-12-13 17:13:15
+[stage:tuning] DONE in 8268s
+
+[stage:runs_10seeds] START 2026-12-13 19:31:03
+[stage:runs_10seeds] DONE in 11282s
+
+[stage:ensembles] START 2026-12-13 22:39:05
+[stage:ensembles] DONE in 1s
+
+[stage:report] START 2026-12-13 22:39:06
+[stage:report] DONE in 0s
+
+=== Total pipeline elapsed: 28269s ===

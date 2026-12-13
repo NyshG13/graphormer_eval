@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "tape_lm_e",
+  "split": "random_602020",
+  "split_seed": 8,
+  "seed": 8,
+  "feature_dim": 768,
+  "best_val": 0.8595194085027726,
+  "best_test": 0.8766114180478821,
+  "best_epoch": 28,
+  "lr": 0.0005,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.2,
+  "n_params": 364551,
+  "preds_path": "checkpoints_cora_llm/runs/random_602020/tape_lm_e/s8/best_preds.pt"
+}

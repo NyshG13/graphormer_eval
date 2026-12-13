@@ -1,0 +1,16 @@
+{
+  "model": "HopMasked",
+  "cora_feat": "bow",
+  "split": "random_602020",
+  "split_seed": 6,
+  "seed": 6,
+  "feature_dim": 1433,
+  "best_val": 0.9094269870609981,
+  "best_test": 0.8895027624309392,
+  "best_epoch": 140,
+  "lr": 0.0005,
+  "weight_decay": 0.0005,
+  "embed_dropout": 0.5,
+  "n_params": 449671,
+  "preds_path": "checkpoints_cora_llm/runs/random_602020/bow/s6/best_preds.pt"
+}

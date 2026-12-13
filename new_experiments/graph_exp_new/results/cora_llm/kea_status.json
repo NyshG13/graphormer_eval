@@ -1,0 +1,5 @@
+{
+  "status": "run",
+  "backend": "hf",
+  "model": "Qwen/Qwen2.5-7B-Instruct"
+}
