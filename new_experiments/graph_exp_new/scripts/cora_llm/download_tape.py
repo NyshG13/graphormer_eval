@@ -34,10 +34,51 @@ def _has_cora_orig(tape_dir: str) -> bool:
     return False
 
 
+def _find_gpt_dir(tape_dir: str) -> str | None:
+    """Recursively locate the extracted Cora GPT response directory under tape_dir."""
+    # Fast-path expected directories first
+    preferred = [
+        os.path.join(tape_dir, "gpt_responses", "Cora"),
+        os.path.join(tape_dir, "gpt_responses", "cora"),
+        os.path.join(tape_dir, "dataset", "cora_gpt"),
+        os.path.join(tape_dir, "cora_gpt"),
+    ]
+    for d in preferred:
+        if os.path.isdir(d) and (
+            os.path.isfile(os.path.join(d, "0.json"))
+            or os.path.isfile(os.path.join(d, "0.txt"))
+        ):
+            return d
+
+    # Otherwise walk tape_dir (skipping .git, _downloads, cora_orig)
+    cora_candidates = []
+    other_candidates = []
+    for root, dirs, files in os.walk(tape_dir):
+        dirs[:] = [x for x in dirs if x not in (".git", "_downloads")]
+        if "cora_orig" in root.replace("\\", "/").lower():
+            continue
+        fset = set(files)
+        if "0.json" in fset or "0.txt" in fset or "0" in fset:
+            if "cora" in root.lower():
+                cora_candidates.append(root)
+            else:
+                other_candidates.append(root)
+    if cora_candidates:
+        cora_candidates.sort(key=lambda p: (len(p), p))
+        return cora_candidates[0]
+    if other_candidates:
+        other_candidates.sort(key=lambda p: (len(p), p))
+        return other_candidates[0]
+    return None
+
+
 def _has_gpt_responses(tape_dir: str) -> bool:
     for rel in ("gpt_responses/Cora", "gpt_responses/cora", "dataset/cora_gpt", "cora_gpt"):
         d = os.path.join(tape_dir, rel)
-        if os.path.isdir(d) and any(f.endswith((".json", ".txt")) for f in os.listdir(d)):
+        if os.path.isdir(d) and (
+            os.path.isfile(os.path.join(d, "0.json"))
+            or os.path.isfile(os.path.join(d, "0.txt"))
+        ):
             return True
     return False
 
@@ -99,28 +140,42 @@ def _urllib_gdrive_download(file_id: str, dst_path: str) -> bool:
 def _gdown_and_unzip(file_id: str, zip_path: str, dest_dir: str) -> None:
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     url = f"https://drive.google.com/uc?id={file_id}"
-    print(f"[download] {url} -> {zip_path}", flush=True)
-
-    downloaded = False
-    try:
-        import gdown
-        out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
-        downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
-    except ModuleNotFoundError:
-        print("[download] gdown not installed; trying stdlib Google Drive downloader...", flush=True)
-        downloaded = _urllib_gdrive_download(file_id, zip_path)
-        if not downloaded:
-            print("[download] stdlib download did not yield a zip; installing gdown...", flush=True)
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+    downloaded = os.path.exists(zip_path) and zipfile.is_zipfile(zip_path)
+    if downloaded:
+        print(f"[download] reusing cached zip {zip_path}", flush=True)
+    else:
+        print(f"[download] {url} -> {zip_path}", flush=True)
+        try:
             import gdown
             out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
             downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
+        except ModuleNotFoundError:
+            print("[download] gdown not installed; trying stdlib Google Drive downloader...", flush=True)
+            downloaded = _urllib_gdrive_download(file_id, zip_path)
+            if not downloaded:
+                print("[download] stdlib download did not yield a zip; installing gdown...", flush=True)
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+                import gdown
+                out = gdown.download(url, zip_path, quiet=False, fuzzy=True)
+                downloaded = bool(out and os.path.exists(zip_path) and zipfile.is_zipfile(zip_path))
 
     if not downloaded:
         raise RuntimeError(f"Failed to download valid zip for Google Drive id={file_id}")
     os.makedirs(dest_dir, exist_ok=True)
     with zipfile.ZipFile(zip_path, "r") as zf:
         zf.extractall(dest_dir)
+    # Extract any nested .zip archives unpacked inside dest_dir (e.g., per-dataset zips)
+    for root, dirs, files in os.walk(dest_dir):
+        dirs[:] = [x for x in dirs if x not in (".git", "_downloads")]
+        for fn in files:
+            if fn.endswith(".zip"):
+                nested = os.path.join(root, fn)
+                if zipfile.is_zipfile(nested):
+                    stem = fn[:-4]
+                    target = os.path.join(root, stem)
+                    with zipfile.ZipFile(nested, "r") as nzf:
+                        nzf.extractall(target)
+                    print(f"[download] extracted nested {fn} -> {target}", flush=True)
     print(f"[download] extracted -> {dest_dir}", flush=True)
 
 
@@ -129,16 +184,30 @@ def _normalize_extracted_dirs(tape_dir: str) -> None:
     for src_rel, dst_rel in [
         ("cora_orig", "dataset/cora_orig"),
         ("dataset/cora_orig/cora_orig", "dataset/cora_orig"),
-        ("Cora", "gpt_responses/Cora"),
-        ("cora", "gpt_responses/cora"),
-        ("gpt_responses/gpt_responses/Cora", "gpt_responses/Cora"),
-        ("gpt_responses/gpt_responses/cora", "gpt_responses/cora"),
     ]:
         src = os.path.join(tape_dir, src_rel)
         dst = os.path.join(tape_dir, dst_rel)
         if os.path.isdir(src) and not os.path.exists(dst):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.move(src, dst)
+
+    if not _has_gpt_responses(tape_dir):
+        found_dir = _find_gpt_dir(tape_dir)
+        if found_dir is not None:
+            target = os.path.join(tape_dir, "gpt_responses", "Cora")
+            if os.path.abspath(found_dir) != os.path.abspath(target):
+                os.makedirs(target, exist_ok=True)
+                copied = 0
+                for fn in os.listdir(found_dir):
+                    sp = os.path.join(found_dir, fn)
+                    if not os.path.isfile(sp):
+                        continue
+                    out_name = f"{fn}.json" if fn.isdigit() else fn
+                    dp = os.path.join(target, out_name)
+                    if not os.path.exists(dp):
+                        shutil.copy2(sp, dp)
+                        copied += 1
+                print(f"[download] normalized {copied} GPT files from {found_dir} -> {target}", flush=True)
 
 
 def main() -> None:
@@ -185,9 +254,18 @@ def main() -> None:
         _normalize_extracted_dirs(tape_dir)
 
     if not (_has_cora_orig(tape_dir) and _has_gpt_responses(tape_dir)):
+        top_entries = sorted(os.listdir(tape_dir))
+        sample_tree = []
+        for root, dirs, files in os.walk(tape_dir):
+            dirs[:] = [x for x in sorted(dirs) if x not in (".git", "_downloads")]
+            rel = os.path.relpath(root, tape_dir)
+            sample_tree.append(f"{rel}: dirs={dirs[:6]}, files={sorted(files)[:5]}")
+            if len(sample_tree) >= 12:
+                break
         raise RuntimeError(
             f"TAPE download incomplete under {tape_dir}: "
-            f"cora_orig={_has_cora_orig(tape_dir)}, gpt_responses={_has_gpt_responses(tape_dir)}"
+            f"cora_orig={_has_cora_orig(tape_dir)}, gpt_responses={_has_gpt_responses(tape_dir)} | "
+            f"top={top_entries} | tree={sample_tree}"
         )
     print(f"[download] TAPE Cora raw text + GPT responses ready at {tape_dir}", flush=True)
 

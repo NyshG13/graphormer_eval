@@ -14,7 +14,12 @@ import torch
 
 from cora_splits import split_60_20_20
 from scripts.cora_llm.align_cora import align_tape_to_pyg, parse_title_abstract
-from scripts.cora_llm.download_tape import _extract_drive_links, _gdown_and_unzip
+from scripts.cora_llm.download_tape import (
+    _extract_drive_links,
+    _gdown_and_unzip,
+    _has_gpt_responses,
+    _normalize_extracted_dirs,
+)
 from scripts.cora_llm.build_features import (
     DEFAULT_TAPE_TO_PYG_LABEL,
     build_prediction_tensor,
@@ -127,6 +132,17 @@ class TestCoraAlignment(unittest.TestCase):
                     _gdown_and_unzip("ABC123", zip_path, dest_dir)
             with open(os.path.join(dest_dir, "hello.txt"), encoding="utf-8") as f:
                 self.assertEqual(f.read(), "fid=ABC123")
+
+            # Also verify _normalize_extracted_dirs locates nested / extensionless GPT responses
+            tape_dir = os.path.join(tmp, "tape")
+            nested_cora = os.path.join(tape_dir, "cora_gpt_dump", "cora")
+            os.makedirs(nested_cora, exist_ok=True)
+            with open(os.path.join(nested_cora, "0"), "w", encoding="utf-8") as f:
+                f.write('{"choices": [{"message": {"content": "Theory"}}]}')
+            self.assertFalse(_has_gpt_responses(tape_dir))
+            _normalize_extracted_dirs(tape_dir)
+            self.assertTrue(_has_gpt_responses(tape_dir))
+            self.assertTrue(os.path.isfile(os.path.join(tape_dir, "gpt_responses", "Cora", "0.json")))
 
 
 class TestCoraFeaturesAndParsing(unittest.TestCase):
