@@ -4,4 +4,11 @@ checkpoints_joint/
 logs_joint/
 data/cora_llm/
 checkpoints_cora_llm/
+checkpoints_cora_llm_v2/
+checkpoints_cora_llm_v2_quick/
 logs/cora_llm/*.log
+logs/cora_llm_v2/*.log
+logs/cora_llm_v2_quick/
+results/cora_llm_v2/optuna.db*
+results/cora_llm_v2_quick/
+configs/cora_llm_v2_quick/

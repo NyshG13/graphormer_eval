@@ -1158,6 +1158,59 @@ class PostGATv2Block(nn.Module):
 # ---------------------------------------------------------------------------
 # Top-level model.
 # ---------------------------------------------------------------------------
+class ProjConcatNodeEncoder(nn.Module):
+    """Split multi-part input features, project each part separately, and concatenate.
+
+    Replaces the single wide Linear(sum(part_dims) -> hidden_dim) in LinearNodeEncoder
+    with per-part Linear(part_dim_i -> hidden_dim // k) + GELU stored under
+    ``self.proj`` so ``in_weight_decay`` (prefix ``encoder.proj.``) applies to all parts.
+    """
+
+    def __init__(
+        self,
+        part_dims: Sequence[int],
+        hidden_dim: int,
+        lap_pe_dim: int = 0,
+        use_edge_features: bool = False,
+        edge_feat_dim: Optional[int] = None,
+        dataset_name: str = "Cora",
+    ):
+        super().__init__()
+        self.part_dims = [int(d) for d in part_dims]
+        self.in_dim = sum(self.part_dims)
+        self.hidden_dim = hidden_dim
+        k = len(self.part_dims)
+        out_dims = [hidden_dim // k + (1 if i < hidden_dim % k else 0) for i in range(k)]
+        self.proj = nn.ModuleList([
+            nn.Sequential(nn.Linear(in_d, out_d), nn.GELU())
+            for in_d, out_d in zip(self.part_dims, out_dims)
+        ])
+        self.lap_pe_dim = lap_pe_dim
+        if lap_pe_dim > 0:
+            self.lap_pe_encoder = nn.Linear(lap_pe_dim, hidden_dim)
+        self.use_edge_features = use_edge_features
+        if use_edge_features:
+            self.bond_encoder = build_bond_encoder(
+                hidden_dim, dataset_name=dataset_name, edge_feat_dim=edge_feat_dim,
+            )
+
+    def forward(self, x, edge_index, edge_attr, lap_pe=None):
+        x_float = x.float()
+        if x_float.size(-1) < self.in_dim:
+            x_float = F.pad(x_float, (0, self.in_dim - x_float.size(-1)))
+        elif x_float.size(-1) > self.in_dim:
+            x_float = x_float[..., :self.in_dim]
+        parts = torch.split(x_float, self.part_dims, dim=-1)
+        h = torch.cat([mod(part) for mod, part in zip(self.proj, parts)], dim=-1)
+        if self.use_edge_features and edge_attr is not None and edge_index is not None:
+            from models import aggregate_edges_to_nodes
+            edge_emb = self.bond_encoder(edge_attr)
+            h = aggregate_edges_to_nodes(h, edge_index, edge_emb)
+        if self.lap_pe_dim > 0 and lap_pe is not None:
+            h = h + self.lap_pe_encoder(lap_pe)
+        return h
+
+
 class HopMaskedTransformerModel(nn.Module):
     """Encoder -> hop-masked transformer layers -> task head."""
 
@@ -1228,6 +1281,8 @@ class HopMaskedTransformerModel(nn.Module):
         poly_gate: bool = False,
         poly_beta: float = 0.5,
         sgc_alpha: float = 0.0,
+        feat_fusion: str = "concat",
+        feat_part_dims: Optional[Sequence[int]] = None,
     ):
         super().__init__()
         if path_rebuild not in ("none", "shared", "per_layer"):
@@ -1336,14 +1391,29 @@ class HopMaskedTransformerModel(nn.Module):
         self._max_hop_index = max(used) if used else 0
 
         self.use_edge_features = use_edge_features
-        self.encoder = build_node_encoder(
-            hidden_dim=hidden_dim,
-            lap_pe_dim=self.lap_pe_dim,
-            dataset_name=dataset_name,
-            node_feat_dim=node_feat_dim,
-            use_edge_features=use_edge_features,
-            edge_feat_dim=edge_feat_dim,
-        )
+        self.feat_fusion = feat_fusion
+        if (
+            feat_fusion == "proj_concat"
+            and feat_part_dims is not None
+            and len(feat_part_dims) >= 2
+        ):
+            self.encoder = ProjConcatNodeEncoder(
+                part_dims=feat_part_dims,
+                hidden_dim=hidden_dim,
+                lap_pe_dim=self.lap_pe_dim,
+                use_edge_features=use_edge_features,
+                edge_feat_dim=edge_feat_dim,
+                dataset_name=dataset_name,
+            )
+        else:
+            self.encoder = build_node_encoder(
+                hidden_dim=hidden_dim,
+                lap_pe_dim=self.lap_pe_dim,
+                dataset_name=dataset_name,
+                node_feat_dim=node_feat_dim,
+                use_edge_features=use_edge_features,
+                edge_feat_dim=edge_feat_dim,
+            )
         self.degree_emb = (nn.Embedding(self.max_degree + 1, hidden_dim)
                            if use_degree_emb else None)
         if self.degree_emb is not None:

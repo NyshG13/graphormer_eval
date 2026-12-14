@@ -42,7 +42,7 @@ from optim_utils import (
     split_parameter_groups,
     WarmupOnlyScheduler,
 )
-from scripts.cora_llm.feat_loader import CORA_FEAT_CHOICES, load_cora_feat
+from scripts.cora_llm.feat_loader import CORA_FEAT_CHOICES, FEAT_FUSION_CHOICES, load_cora_feat
 
 os.environ["PYTHON_HASH_SEED"] = "42"
 torch.manual_seed(42)
@@ -341,6 +341,9 @@ def build_parser():
     p.add_argument("--cora_feat", type=str, default="bow",
                    choices=list(CORA_FEAT_CHOICES),
                    help="Cora LLM feature set (bow keeps original features; others load from --cora_llm_dir).")
+    p.add_argument("--feat_fusion", type=str, default="concat",
+                   choices=list(FEAT_FUSION_CHOICES),
+                   help="Multi-part feature fusion mode: concat | mean | sum | proj_concat.")
     p.add_argument("--cora_llm_dir", type=str, default="./features/cora_llm",
                    help="Directory holding cached Cora LLM feature tensors.")
     p.add_argument("--split_file", type=str, default=None,
@@ -1007,16 +1010,21 @@ def _resolve_cora_llm_split_and_seed(args):
 def _apply_feature_view(args, train_ds, val_ds, test_ds, dataset_info) -> int:
     """Transform g.x in-place across train/val/test according to args.cora_feat or args.feature_view. Returns new node_feat_dim."""
     cora_feat = getattr(args, "cora_feat", "bow")
+    dataset_info["feat_part_dims"] = None
     if cora_feat != "bow":
         split_tag, feat_seed = _resolve_cora_llm_split_and_seed(args)
         n_total = sum(g.num_nodes for g in train_ds.graphs)
-        feat_t = load_cora_feat(
+        fusion = getattr(args, "feat_fusion", "concat")
+        feat_t, part_dims = load_cora_feat(
             cora_feat,
             cora_llm_dir=args.cora_llm_dir,
             split_name=split_tag,
             seed=feat_seed,
             expected_nodes=n_total,
+            feat_fusion=fusion,
+            return_part_dims=True,
         )
+        dataset_info["feat_part_dims"] = part_dims
         for g in train_ds.graphs + val_ds.graphs + test_ds.graphs:
             nid = g.n_id.long() if hasattr(g, "n_id") and g.n_id is not None else torch.arange(g.num_nodes)
             g.x = feat_t[nid].clone()
@@ -1026,7 +1034,7 @@ def _apply_feature_view(args, train_ds, val_ds, test_ds, dataset_info) -> int:
                 m = (g.y >= 0) if len(train_ds.graphs) == 1 and g is train_ds.graphs[0] else tr_mask
                 g.x = _normalize_feature_tensor(g.x, args.feature_norm, m)
         new_dim = int(train_ds.graphs[0].x.size(-1))
-        print(f"[cora_feat={cora_feat}] node_feat_dim={new_dim} norm={args.feature_norm}", flush=True)
+        print(f"[cora_feat={cora_feat} fusion={fusion}] node_feat_dim={new_dim} part_dims={part_dims} norm={args.feature_norm}", flush=True)
         return new_dim
 
     view = args.feature_view
@@ -1245,6 +1253,8 @@ def build_data_task_model(args):
         path_pool=args.path_pool,
         path_attn_heads=args.path_attn_heads,
         path_rebuild=args.path_rebuild,
+        feat_fusion=args.feat_fusion,
+        feat_part_dims=dataset_info.get("feat_part_dims"),
     ).to(args.device)
     return train_loader, val_loader, test_loader, dataset_info, task, model
 
@@ -1407,6 +1417,7 @@ def main():
                 "test_y": test_p["y"],
                 "feature_view": args.feature_view,
                 "cora_feat": args.cora_feat,
+                "feat_fusion": args.feat_fusion,
                 "split_mode": args.split_mode,
                 "split_file": args.split_file,
                 "seed": args.seed,
@@ -1421,6 +1432,7 @@ def main():
         res = {
             "model": "HopMasked",
             "cora_feat": args.cora_feat,
+            "feat_fusion": args.feat_fusion,
             "split": split_tag,
             "split_seed": int(feat_seed),
             "seed": int(args.seed),
@@ -1431,6 +1443,13 @@ def main():
             "lr": float(args.lr),
             "weight_decay": float(args.weight_decay),
             "embed_dropout": float(args.embed_dropout),
+            "in_dropout": float(args.in_dropout),
+            "in_weight_decay": float(args.in_weight_decay) if args.in_weight_decay is not None else None,
+            "dropout": float(args.dropout),
+            "sgc_alpha": float(args.sgc_alpha),
+            "consistency_weight": float(args.consistency_weight),
+            "init_residual_alpha": float(args.init_residual_alpha),
+            "drop_mask_prob": float(args.drop_mask_prob),
             "n_params": int(n_params),
             "preds_path": saved_preds_path,
         }

@@ -21,7 +21,12 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from cora_splits import load_split_file, split_60_20_20
-from scripts.cora_llm.feat_loader import CORA_FEAT_CHOICES, load_cora_feat, normalize_split_tag
+from scripts.cora_llm.feat_loader import (
+    CORA_FEAT_CHOICES,
+    FEAT_FUSION_CHOICES,
+    load_cora_feat,
+    normalize_split_tag,
+)
 
 
 def build_norm_adj(edge_index: torch.Tensor, num_nodes: int) -> torch.Tensor:
@@ -43,17 +48,44 @@ def build_norm_adj(edge_index: torch.Tensor, num_nodes: int) -> torch.Tensor:
 
 
 class TwoLayerGCN(nn.Module):
-    """Standard 2-layer Kipf & Welling GCN."""
+    """Standard 2-layer Kipf & Welling GCN (supports optional split proj_concat first layer)."""
 
-    def __init__(self, in_dim: int, hidden_dim: int, num_classes: int, dropout: float = 0.5):
+    def __init__(
+        self,
+        in_dim: int,
+        hidden_dim: int,
+        num_classes: int,
+        dropout: float = 0.5,
+        in_dropout: float | None = None,
+        feat_fusion: str = "concat",
+        part_dims: list[int] | None = None,
+    ):
         super().__init__()
         self.dropout = float(dropout)
-        self.lin1 = nn.Linear(in_dim, hidden_dim)
+        self.in_dropout = self.dropout if in_dropout is None else float(in_dropout)
+        self.use_proj_concat = (
+            feat_fusion == "proj_concat" and part_dims is not None and len(part_dims) >= 2
+        )
+        if self.use_proj_concat:
+            self.part_dims = [int(d) for d in part_dims]
+            k = len(self.part_dims)
+            out_dims = [hidden_dim // k + (1 if i < hidden_dim % k else 0) for i in range(k)]
+            self.proj = nn.ModuleList([
+                nn.Linear(in_d, out_d) for in_d, out_d in zip(self.part_dims, out_dims)
+            ])
+        else:
+            self.part_dims = None
+            self.lin1 = nn.Linear(in_dim, hidden_dim)
         self.lin2 = nn.Linear(hidden_dim, num_classes)
 
     def forward(self, x: torch.Tensor, adj: torch.Tensor) -> torch.Tensor:
-        h = F.dropout(x, p=self.dropout, training=self.training)
-        h = torch.sparse.mm(adj, self.lin1(h))
+        h_in = F.dropout(x, p=self.in_dropout, training=self.training)
+        if self.use_proj_concat:
+            parts = torch.split(h_in, self.part_dims, dim=-1)
+            h_lin = torch.cat([layer(p) for layer, p in zip(self.proj, parts)], dim=-1)
+        else:
+            h_lin = self.lin1(h_in)
+        h = torch.sparse.mm(adj, h_lin)
         h = F.relu(h)
         h = F.dropout(h, p=self.dropout, training=self.training)
         return torch.sparse.mm(adj, self.lin2(h))
@@ -68,12 +100,15 @@ def train_eval_gcn(
     test_mask: torch.Tensor,
     hidden_dim: int = 64,
     dropout: float = 0.5,
+    in_dropout: float | None = None,
     lr: float = 0.01,
     weight_decay: float = 5e-4,
     epochs: int = 400,
     patience: int = 100,
     seed: int = 0,
     device: str = "cpu",
+    feat_fusion: str = "concat",
+    part_dims: list[int] | None = None,
 ) -> dict:
     """Train 2-layer GCN, pick epoch strictly by val accuracy, return metrics + logits."""
     torch.manual_seed(seed)
@@ -88,7 +123,11 @@ def train_eval_gcn(
     m_va = val_mask.bool().to(device)
     m_te = test_mask.bool().to(device)
 
-    model = TwoLayerGCN(x_dev.size(-1), hidden_dim, num_classes, dropout=dropout).to(device)
+    model = TwoLayerGCN(
+        x_dev.size(-1), hidden_dim, num_classes,
+        dropout=dropout, in_dropout=in_dropout,
+        feat_fusion=feat_fusion, part_dims=part_dims,
+    ).to(device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
 
@@ -149,6 +188,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data_root", default="./data")
     p.add_argument("--cora_feat", default="bow", choices=list(CORA_FEAT_CHOICES))
+    p.add_argument("--feat_fusion", default="concat", choices=list(FEAT_FUSION_CHOICES))
     p.add_argument("--cora_llm_dir", default="./features/cora_llm")
     p.add_argument("--split_mode", default="planetoid", choices=["planetoid", "60_20_20"])
     p.add_argument("--split_seed", type=int, default=-1)
@@ -156,6 +196,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--hidden_dim", type=int, default=64)
     p.add_argument("--dropout", type=float, default=0.5)
+    p.add_argument("--in_dropout", type=float, default=None)
     p.add_argument("--lr", type=float, default=0.01)
     p.add_argument("--weight_decay", type=float, default=5e-4)
     p.add_argument("--epochs", type=int, default=400)
@@ -186,15 +227,18 @@ def main() -> None:
         m_tr, m_va, m_te = data.train_mask.bool(), data.val_mask.bool(), data.test_mask.bool()
         split_tag = "planetoid"
 
+    part_dims = None
     if args.cora_feat == "bow":
         x = F.normalize(data.x.float(), p=1, dim=-1)
     else:
-        x = load_cora_feat(
+        x, part_dims = load_cora_feat(
             args.cora_feat,
             cora_llm_dir=args.cora_llm_dir,
             split_name=normalize_split_tag(split_tag),
             seed=sp_seed,
             expected_nodes=n,
+            feat_fusion=args.feat_fusion,
+            return_part_dims=True,
         )
 
     out = train_eval_gcn(
@@ -206,12 +250,15 @@ def main() -> None:
         test_mask=m_te,
         hidden_dim=args.hidden_dim,
         dropout=args.dropout,
+        in_dropout=args.in_dropout,
         lr=args.lr,
         weight_decay=args.weight_decay,
         epochs=args.epochs,
         patience=args.patience,
         seed=args.seed,
         device=args.device,
+        feat_fusion=args.feat_fusion,
+        part_dims=part_dims,
     )
 
     print(
@@ -235,6 +282,7 @@ def main() -> None:
                 "test_probs": probs,
                 "test_y": _masked_y(y_full, m_te),
                 "cora_feat": args.cora_feat,
+                "feat_fusion": args.feat_fusion,
                 "split_mode": args.split_mode,
                 "split_file": args.split_file,
                 "seed": args.seed,
@@ -248,6 +296,7 @@ def main() -> None:
         res = {
             "model": "GCN",
             "cora_feat": args.cora_feat,
+            "feat_fusion": args.feat_fusion,
             "split": split_tag,
             "split_seed": int(sp_seed),
             "seed": int(args.seed),
@@ -255,9 +304,11 @@ def main() -> None:
             "best_val": float(out["best_val"]),
             "best_test": float(out["best_test"]),
             "best_epoch": int(out["best_epoch"]),
+            "hidden_dim": int(args.hidden_dim),
             "lr": float(args.lr),
             "weight_decay": float(args.weight_decay),
             "dropout": float(args.dropout),
+            "in_dropout": float(args.in_dropout) if args.in_dropout is not None else float(args.dropout),
             "n_params": int(out["n_params"]),
             "preds_path": preds_path,
         }
