@@ -12,3 +12,9 @@ logs/cora_llm_v2_quick/
 results/cora_llm_v2/optuna.db*
 results/cora_llm_v2_quick/
 configs/cora_llm_v2_quick/
+# LLMNodeBed EXP1: third-party checkout, caches and smoke-test output
+external/
+results/llmnb_exp1/optuna.db*
+results/llmnb_exp1_quick/
+logs/llmnb_exp1/*.log
+logs/llmnb_exp1_quick/

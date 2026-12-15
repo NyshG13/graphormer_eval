@@ -1,0 +1,72 @@
+{
+  "llmnodebed": {
+    "repo": "https://github.com/WxxShirley/LLMNodeBed",
+    "commit": "c3d89a26864c6fd99d9acd78e99609ff00e11367",
+    "hf_base": "https://huggingface.co/datasets/xxwu/LLMNodeBed/resolve/bba716f5f464724c25faee0c833277ad933a8976",
+    "files": {
+      "datasets/cora.pt": {
+        "src": "cora.pt",
+        "sha256": "38e29c03bd0498e420e0267b4d59166e1453bc733c2e734c06cc71c0b22e0d14"
+      },
+      "results/TAPE/Mistral-7B/cora.json": {
+        "src": "TAPE/Mistral-7B/cora.json",
+        "sha256": "9b39fb7d729be45af02adf9aa0ade145dfe487357c50cbe88b696457407563a5"
+      }
+    }
+  },
+  "published_numbers": {
+    "semi/gnn_llmemb": [83.33, 0.75],
+    "semi/tape": [84.04, 0.24],
+    "sup/gnn_llmemb": [88.15, 1.79],
+    "sup/tape": [88.05, 1.76]
+  },
+  "lm_epochs": {"semi": 10, "sup": 10},
+  "protocol": {
+    "gnn_llmemb": {"epochs": 500, "patience": 100},
+    "tape": {"epochs": 200, "patience": 50}
+  },
+  "models": {
+    "gnn_llmemb": ["GCN", "GAT", "SAGE", "HopMasked"],
+    "tape": ["GCN", "HopMasked"]
+  },
+  "primary_baseline": "GCN",
+  "gnn_fixed": {
+    "gnn_llmemb": {"lr": 0.01, "weight_decay": 0.0005, "residual_conn": 0},
+    "tape": {"lr": 0.01, "weight_decay": 0.0, "residual_conn": 0, "dropout": 0.5}
+  },
+  "published_grid": {
+    "semi/gnn_llmemb": {"hidden_dim": [64, 128, 256], "n_layers": [2, 3], "dropout": [0.5, 0.7], "batch_norm": [0]},
+    "sup/gnn_llmemb": {"hidden_dim": [64, 128, 256], "n_layers": [2, 3], "dropout": [0.5, 0.7], "batch_norm": [1]},
+    "semi/tape": {"hidden_dim": [128, 256], "n_layers": [2, 3, 4], "batch_norm": [0, 1]},
+    "sup/tape": {"hidden_dim": [128, 256], "n_layers": [2, 3, 4], "batch_norm": [0, 1]}
+  },
+  "script_default": {
+    "semi/gnn_llmemb": {"hidden_dim": 128, "n_layers": 2, "dropout": 0.5, "batch_norm": 0},
+    "sup/gnn_llmemb": {"hidden_dim": 128, "n_layers": 2, "dropout": 0.5, "batch_norm": 1},
+    "semi/tape": {"hidden_dim": 256, "n_layers": 2, "batch_norm": 1},
+    "sup/tape": {"hidden_dim": 256, "n_layers": 2, "batch_norm": 1}
+  },
+  "search_space": {
+    "gnn/gnn_llmemb": {
+      "hidden_dim": [32, 64, 128, 256], "n_layers": [2, 3, 4], "dropout": [0.3, 0.5, 0.7],
+      "batch_norm": [0, 1], "residual_conn": [0, 1],
+      "lr": [0.01, 0.005], "weight_decay": [0.0005, 0.00005]
+    },
+    "gnn/tape": {
+      "hidden_dim": [128, 256], "n_layers": [2, 3, 4], "dropout": [0.3, 0.5, 0.7],
+      "batch_norm": [0, 1], "residual_conn": [0, 1],
+      "lr": [0.01, 0.005], "weight_decay": [0.0, 0.0005, 0.00005]
+    },
+    "hopmasked": {
+      "in_dropout": [0.2, 0.4, 0.6], "in_weight_decay": [0.0, 0.0005, 0.002],
+      "dropout": [0.2, 0.4], "sgc_alpha": [0.3, 0.5, 0.7],
+      "consistency_weight": [0.5, 1.0], "lr": [0.001, 0.0005],
+      "weight_decay": [0.0005, 0.00005], "embed_dropout": [0.2, 0.5]
+    }
+  },
+  "hopmasked_fixed": {"init_residual_alpha": 0.15, "drop_mask_prob": 0.2, "consistency_temp": 0.5},
+  "hopmasked_v2_config": {
+    "split": {"semi": "planetoid", "sup": "random_602020"},
+    "stream": {"LLM": "ta_e5", "TA": "ta_e5", "E": "e_e5"}
+  }
+}
