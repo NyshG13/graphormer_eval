@@ -1,0 +1,20 @@
+{
+  "model": "hopmasked",
+  "feat_spec": "kea_e5__proj_concat",
+  "split": "planetoid",
+  "val_acc": 0.8280000388622284,
+  "n_trials_complete": 60,
+  "hparams": {
+    "in_dropout": 0.6,
+    "in_weight_decay": 0.0005,
+    "dropout": 0.2,
+    "sgc_alpha": 0.5,
+    "consistency_weight": 0.5,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "model": "GCN",
+  "feat_spec": "ta_e_e5__concat",
+  "cora_feat": "ta_e_e5",
+  "feat_fusion": "concat",
+  "split": "random_602020",
+  "seed": 3,
+  "feature_dim": 2048,
+  "best_val": 0.8798521161079407,
+  "best_test": 0.8839778900146484,
+  "best_epoch": 176,
+  "n_params": 131591,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/gcn/random_602020/ta_e_e5__concat/s3/best_preds.pt",
+  "hparams": {
+    "hidden_dim": 64,
+    "dropout": 0.3,
+    "lr": 0.005,
+    "weight_decay": 5e-05,
+    "in_dropout": 0.0
+  }
+}

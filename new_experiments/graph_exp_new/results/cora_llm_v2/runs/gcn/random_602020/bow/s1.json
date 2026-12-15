@@ -1,0 +1,21 @@
+{
+  "model": "GCN",
+  "feat_spec": "bow",
+  "cora_feat": "bow",
+  "feat_fusion": "concat",
+  "split": "random_602020",
+  "seed": 1,
+  "feature_dim": 1433,
+  "best_val": 0.8595194220542908,
+  "best_test": 0.891344428062439,
+  "best_epoch": 326,
+  "n_params": 184455,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/gcn/random_602020/bow/s1/best_preds.pt",
+  "hparams": {
+    "hidden_dim": 128,
+    "dropout": 0.3,
+    "lr": 0.01,
+    "weight_decay": 0.0005,
+    "in_dropout": 0.2
+  }
+}

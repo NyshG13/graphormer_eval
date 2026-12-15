@@ -1,0 +1,498 @@
+{
+  "planetoid": {
+    "vs_tuned_bow": {
+      "hopmasked:bow": {
+        "n": 10,
+        "mean_diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "wins": 0,
+        "ties": 10,
+        "losses": 0,
+        "t_pvalue": 1.0,
+        "wilcoxon_pvalue": 1.0
+      },
+      "hopmasked:e_e5": {
+        "n": 10,
+        "mean_diff": -0.006599998474121094,
+        "ci_low": -0.01648471662495029,
+        "ci_high": 0.0032847196767080995,
+        "wins": 4,
+        "ties": 1,
+        "losses": 5,
+        "t_pvalue": 0.16521516684085993,
+        "wilcoxon_pvalue": 0.26039294361048326
+      },
+      "hopmasked:kea_e5__mean": {
+        "n": 10,
+        "mean_diff": 0.005999994277954101,
+        "ci_low": -0.0014265588561111,
+        "ci_high": 0.013426547412019303,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.10087579500579714,
+        "wilcoxon_pvalue": 0.130859375
+      },
+      "hopmasked:kea_e5__proj_concat": {
+        "n": 10,
+        "mean_diff": 0.002899998426437378,
+        "ci_low": -0.006829614187974032,
+        "ci_high": 0.012629611040848787,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.5170907447279356,
+        "wilcoxon_pvalue": 0.625
+      },
+      "hopmasked:ta_e5": {
+        "n": 10,
+        "mean_diff": 0.0026999950408935548,
+        "ci_low": -0.005791380689810562,
+        "ci_high": 0.01119137077159767,
+        "wins": 5,
+        "ties": 0,
+        "losses": 5,
+        "t_pvalue": 0.4902129013082851,
+        "wilcoxon_pvalue": 0.625
+      },
+      "hopmasked:ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": 0.013200002908706664,
+        "ci_low": 0.007390377118281845,
+        "ci_high": 0.019009628699131483,
+        "wins": 9,
+        "ties": 1,
+        "losses": 0,
+        "t_pvalue": 0.0006114374642916709,
+        "wilcoxon_pvalue": 0.0075792819433897285
+      },
+      "hopmasked:ta_e_e5__mean": {
+        "n": 10,
+        "mean_diff": 0.010200005769729615,
+        "ci_low": 0.0011526277992921635,
+        "ci_high": 0.019247383740167066,
+        "wins": 8,
+        "ties": 1,
+        "losses": 1,
+        "t_pvalue": 0.031176635455818853,
+        "wilcoxon_pvalue": 0.08528105891328074
+      },
+      "hopmasked:ta_e_e5__proj_concat": {
+        "n": 10,
+        "mean_diff": 0.009299999475479126,
+        "ci_low": 0.0033144203967353375,
+        "ci_high": 0.015285578554222915,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "t_pvalue": 0.006568975150496761,
+        "wilcoxon_pvalue": 0.01953125
+      },
+      "gcn:bow": {
+        "n": 10,
+        "mean_diff": 0.0004999995231628418,
+        "ci_low": -0.007395984807917609,
+        "ci_high": 0.008395983854243293,
+        "wins": 5,
+        "ties": 0,
+        "losses": 5,
+        "t_pvalue": 0.8892508988977224,
+        "wilcoxon_pvalue": 0.921875
+      },
+      "gcn:ta_e5": {
+        "n": 10,
+        "mean_diff": 0.0011999905109405518,
+        "ci_low": -0.008131996961435777,
+        "ci_high": 0.01053197798331688,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.7777287515151412,
+        "wilcoxon_pvalue": 0.76953125
+      },
+      "gcn:ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": 0.015900003910064697,
+        "ci_low": 0.009426998278032861,
+        "ci_high": 0.022373009542096534,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "t_pvalue": 0.0003533872158284989,
+        "wilcoxon_pvalue": 0.00390625
+      },
+      "ensemble:ens_bow_ta_e": {
+        "n": 10,
+        "mean_diff": 0.008299952745437622,
+        "ci_low": 0.002323875849934821,
+        "ci_high": 0.014276029640940425,
+        "wins": 8,
+        "ties": 0,
+        "losses": 2,
+        "t_pvalue": 0.01189299644648286,
+        "wilcoxon_pvalue": 0.01953125
+      },
+      "ensemble:ens_bow_ta_e_equal": {
+        "n": 10,
+        "mean_diff": 0.011199957132339478,
+        "ci_low": 0.006374023167553487,
+        "ci_high": 0.016025891097125468,
+        "wins": 10,
+        "ties": 0,
+        "losses": 0,
+        "t_pvalue": 0.0005277104008049752,
+        "wilcoxon_pvalue": 0.001953125
+      },
+      "ensemble:ens_bow_tae": {
+        "n": 10,
+        "mean_diff": 0.013199961185455323,
+        "ci_low": 0.00739032582797772,
+        "ci_high": 0.019009596542932924,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "t_pvalue": 0.000611457782623958,
+        "wilcoxon_pvalue": 0.00390625
+      },
+      "ensemble:ens_bow_tae_equal": {
+        "n": 10,
+        "mean_diff": 0.015999966859817506,
+        "ci_low": 0.01214027178437407,
+        "ci_high": 0.019859661935260942,
+        "wins": 10,
+        "ties": 0,
+        "losses": 0,
+        "t_pvalue": 6.093055988885516e-06,
+        "wilcoxon_pvalue": 0.001953125
+      },
+      "ensemble:ens_ta_e": {
+        "n": 10,
+        "mean_diff": 0.004399949312210083,
+        "ci_low": -0.004038708590976792,
+        "ci_high": 0.012838607215396957,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.2684383586940858,
+        "wilcoxon_pvalue": 0.375
+      },
+      "ensemble:ens_ta_e_equal": {
+        "n": 10,
+        "mean_diff": 0.008499950170516968,
+        "ci_low": 0.0025601307015565887,
+        "ci_high": 0.014439769639477348,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "t_pvalue": 0.010204742488017,
+        "wilcoxon_pvalue": 0.013671875
+      },
+      "ensemble:ens_bow_fused": {
+        "n": 10,
+        "mean_diff": 0.013199961185455323,
+        "ci_low": 0.00739032582797772,
+        "ci_high": 0.019009596542932924,
+        "wins": 9,
+        "ties": 0,
+        "losses": 1,
+        "t_pvalue": 0.000611457782623958,
+        "wilcoxon_pvalue": 0.00390625
+      },
+      "ensemble:ens_bow_fused_equal": {
+        "n": 10,
+        "mean_diff": 0.015999966859817506,
+        "ci_low": 0.01214027178437407,
+        "ci_high": 0.019859661935260942,
+        "wins": 10,
+        "ties": 0,
+        "losses": 0,
+        "t_pvalue": 6.093055988885516e-06,
+        "wilcoxon_pvalue": 0.001953125
+      }
+    },
+    "vs_gcn": {
+      "bow": {
+        "n": 10,
+        "mean_diff": -0.0004999995231628418,
+        "ci_low": -0.008395983854243293,
+        "ci_high": 0.007395984807917609,
+        "wins": 5,
+        "ties": 0,
+        "losses": 5,
+        "t_pvalue": 0.8892508988977224,
+        "wilcoxon_pvalue": 0.921875
+      },
+      "ta_e5": {
+        "n": 10,
+        "mean_diff": 0.001500004529953003,
+        "ci_low": -0.007256418609476902,
+        "ci_high": 0.010256427669382907,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.7073800823647172,
+        "wilcoxon_pvalue": 0.6953125
+      },
+      "ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": -0.0027000010013580322,
+        "ci_low": -0.00912537983377713,
+        "ci_high": 0.003725377831061065,
+        "wins": 3,
+        "ties": 0,
+        "losses": 7,
+        "t_pvalue": 0.3666456620137306,
+        "wilcoxon_pvalue": 0.232421875
+      }
+    }
+  },
+  "random_602020": {
+    "vs_tuned_bow": {
+      "hopmasked:bow": {
+        "n": 10,
+        "mean_diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "wins": 0,
+        "ties": 10,
+        "losses": 0,
+        "t_pvalue": 1.0,
+        "wilcoxon_pvalue": 1.0
+      },
+      "hopmasked:e_e5": {
+        "n": 10,
+        "mean_diff": -0.005893188714981079,
+        "ci_low": -0.016410540703709075,
+        "ci_high": 0.0046241632737469155,
+        "wins": 3,
+        "ties": 2,
+        "losses": 5,
+        "t_pvalue": 0.23676870078155074,
+        "wilcoxon_pvalue": 0.16091546335226525
+      },
+      "hopmasked:kea_e5__mean": {
+        "n": 10,
+        "mean_diff": 0.00036830902099609374,
+        "ci_low": -0.009046070234661861,
+        "ci_high": 0.00978268827665405,
+        "wins": 5,
+        "ties": 0,
+        "losses": 5,
+        "t_pvalue": 0.9314172563439387,
+        "wilcoxon_pvalue": 0.845703125
+      },
+      "hopmasked:kea_e5__proj_concat": {
+        "n": 10,
+        "mean_diff": 0.009392255544662475,
+        "ci_low": -9.65896079532097e-05,
+        "ci_high": 0.01888110069727816,
+        "wins": 7,
+        "ties": 1,
+        "losses": 2,
+        "t_pvalue": 0.05191697260220319,
+        "wilcoxon_pvalue": 0.05780400959318357
+      },
+      "hopmasked:ta_e5": {
+        "n": 10,
+        "mean_diff": 0.008287280797958374,
+        "ci_low": -0.0028091232384742995,
+        "ci_high": 0.019383684834391048,
+        "wins": 6,
+        "ties": 1,
+        "losses": 3,
+        "t_pvalue": 0.12539206068322817,
+        "wilcoxon_pvalue": 0.1386406338132186
+      },
+      "hopmasked:ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": 0.006998151540756226,
+        "ci_low": -0.004449805981616647,
+        "ci_high": 0.018446109063129098,
+        "wins": 8,
+        "ties": 0,
+        "losses": 2,
+        "t_pvalue": 0.20005006984501852,
+        "wilcoxon_pvalue": 0.193359375
+      },
+      "hopmasked:ta_e_e5__mean": {
+        "n": 10,
+        "mean_diff": 0.0029465854167938232,
+        "ci_low": -0.006718441886880621,
+        "ci_high": 0.012611612720468268,
+        "wins": 6,
+        "ties": 1,
+        "losses": 3,
+        "t_pvalue": 0.5077950187580835,
+        "wilcoxon_pvalue": 0.40652926629258523
+      },
+      "hopmasked:ta_e_e5__proj_concat": {
+        "n": 10,
+        "mean_diff": 0.004604053497314453,
+        "ci_low": -0.005220285353987014,
+        "ci_high": 0.014428392348615919,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.316705081591913,
+        "wilcoxon_pvalue": 0.232421875
+      },
+      "gcn:bow": {
+        "n": 10,
+        "mean_diff": -0.0020257890224456786,
+        "ci_low": -0.009818497767710812,
+        "ci_high": 0.005766919722819456,
+        "wins": 3,
+        "ties": 2,
+        "losses": 5,
+        "t_pvalue": 0.5709453068851682,
+        "wilcoxon_pvalue": 0.6232116743238449
+      },
+      "gcn:ta_e5": {
+        "n": 10,
+        "mean_diff": 0.0031307518482208254,
+        "ci_low": -0.005294524893025406,
+        "ci_high": 0.011556028589467058,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.42234406352686815,
+        "wilcoxon_pvalue": 0.431640625
+      },
+      "gcn:ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": 0.006998145580291748,
+        "ci_low": 0.0019604784246910574,
+        "ci_high": 0.012035812735892437,
+        "wins": 8,
+        "ties": 1,
+        "losses": 1,
+        "t_pvalue": 0.01187997273149621,
+        "wilcoxon_pvalue": 0.020767228881243147
+      },
+      "ensemble:ens_bow_ta_e": {
+        "n": 10,
+        "mean_diff": 0.008287268877029418,
+        "ci_low": -0.0028091345969322775,
+        "ci_high": 0.019383672350991116,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.12539251966809545,
+        "wilcoxon_pvalue": 0.193359375
+      },
+      "ensemble:ens_bow_ta_e_equal": {
+        "n": 10,
+        "mean_diff": 0.01104971170425415,
+        "ci_low": 0.004901768530208434,
+        "ci_high": 0.017197654878299867,
+        "wins": 8,
+        "ties": 1,
+        "losses": 1,
+        "t_pvalue": 0.002817414695916523,
+        "wilcoxon_pvalue": 0.010792782163388177
+      },
+      "ensemble:ens_bow_tae": {
+        "n": 10,
+        "mean_diff": 0.006998139619827271,
+        "ci_low": -0.004449825317253368,
+        "ci_high": 0.01844610455690791,
+        "wins": 8,
+        "ties": 0,
+        "losses": 2,
+        "t_pvalue": 0.20005103275718022,
+        "wilcoxon_pvalue": 0.232421875
+      },
+      "ensemble:ens_bow_tae_equal": {
+        "n": 10,
+        "mean_diff": 0.010681384801864624,
+        "ci_low": 0.002400394516955614,
+        "ci_high": 0.018962375086773633,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.017090552904108727,
+        "wilcoxon_pvalue": 0.02734375
+      },
+      "ensemble:ens_ta_e": {
+        "n": 10,
+        "mean_diff": 0.008287268877029418,
+        "ci_low": -0.0028091345969322775,
+        "ci_high": 0.019383672350991116,
+        "wins": 6,
+        "ties": 0,
+        "losses": 4,
+        "t_pvalue": 0.12539251966809545,
+        "wilcoxon_pvalue": 0.193359375
+      },
+      "ensemble:ens_ta_e_equal": {
+        "n": 10,
+        "mean_diff": 0.004604029655456543,
+        "ci_low": -0.003330901570186011,
+        "ci_high": 0.012538960881099098,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.2218161706807234,
+        "wilcoxon_pvalue": 0.431640625
+      },
+      "ensemble:ens_bow_fused": {
+        "n": 10,
+        "mean_diff": 0.006998139619827271,
+        "ci_low": -0.004449825317253368,
+        "ci_high": 0.01844610455690791,
+        "wins": 8,
+        "ties": 0,
+        "losses": 2,
+        "t_pvalue": 0.20005103275718022,
+        "wilcoxon_pvalue": 0.232421875
+      },
+      "ensemble:ens_bow_fused_equal": {
+        "n": 10,
+        "mean_diff": 0.010681384801864624,
+        "ci_low": 0.002400394516955614,
+        "ci_high": 0.018962375086773633,
+        "wins": 7,
+        "ties": 0,
+        "losses": 3,
+        "t_pvalue": 0.017090552904108727,
+        "wilcoxon_pvalue": 0.02734375
+      }
+    },
+    "vs_gcn": {
+      "bow": {
+        "n": 10,
+        "mean_diff": 0.0020257890224456786,
+        "ci_low": -0.005766919722819456,
+        "ci_high": 0.009818497767710812,
+        "wins": 5,
+        "ties": 2,
+        "losses": 3,
+        "t_pvalue": 0.5709453068851682,
+        "wilcoxon_pvalue": 0.6232116743238449
+      },
+      "ta_e5": {
+        "n": 10,
+        "mean_diff": 0.005156528949737549,
+        "ci_low": -0.0024190919756448747,
+        "ci_high": 0.012732149875119971,
+        "wins": 5,
+        "ties": 0,
+        "losses": 5,
+        "t_pvalue": 0.15799661199363305,
+        "wilcoxon_pvalue": 0.232421875
+      },
+      "ta_e_e5__concat": {
+        "n": 10,
+        "mean_diff": 5.960464477539063e-09,
+        "ci_low": -0.009438914614251162,
+        "ci_high": 0.009438926535180117,
+        "wins": 5,
+        "ties": 1,
+        "losses": 4,
+        "t_pvalue": 0.999998891383495,
+        "wilcoxon_pvalue": 0.9056129970352024
+      }
+    }
+  }
+}

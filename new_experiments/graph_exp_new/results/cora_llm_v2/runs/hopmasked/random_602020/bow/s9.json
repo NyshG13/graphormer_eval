@@ -1,0 +1,27 @@
+{
+  "model": "HopMasked",
+  "feat_spec": "bow",
+  "cora_feat": "bow",
+  "feat_fusion": "concat",
+  "split": "random_602020",
+  "seed": 9,
+  "feature_dim": 1433,
+  "best_val": 0.9001848697662354,
+  "best_test": 0.8618784546852112,
+  "best_epoch": 49,
+  "n_params": 449671,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/hopmasked/random_602020/bow/s9/best_preds.pt",
+  "hparams": {
+    "in_dropout": 0.6,
+    "in_weight_decay": 0.0005,
+    "dropout": 0.2,
+    "sgc_alpha": 0.3,
+    "consistency_weight": 1.0,
+    "lr": 0.0005,
+    "weight_decay": 5e-05,
+    "embed_dropout": 0.5,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}

@@ -1,0 +1,25 @@
+=== Cora LLM v2 Pipeline (quick=0, n_trials=60, n_seeds=10) ===
+WorkDir: /home/naysha_g/graphormer_eval/new_experiments/graph_exp_new
+
+[stage:check_caches] START 2026-12-14 14:33:19
+[stage:check_caches] DONE in 0s
+
+[stage:tune_hopmasked] START 2026-12-14 14:33:19
+[stage:tune_hopmasked] DONE in 79242s
+
+[stage:tune_gcn] START 2026-12-15 12:34:01
+[stage:tune_gcn] DONE in 1537s
+
+[stage:runs] START 2026-12-15 12:59:38
+[stage:runs] DONE in 6080s
+
+[stage:ensembles] START 2026-12-15 14:40:58
+[stage:ensembles] DONE in 5s
+
+[stage:significance] START 2026-12-15 14:41:03
+[stage:significance] DONE in 0s
+
+[stage:report] START 2026-12-15 14:41:03
+[stage:report] DONE in 2s
+
+=== Total pipeline elapsed: 86866s ===

@@ -1,0 +1,21 @@
+{
+  "model": "GCN",
+  "feat_spec": "bow",
+  "cora_feat": "bow",
+  "feat_fusion": "concat",
+  "split": "planetoid",
+  "seed": 1,
+  "feature_dim": 1433,
+  "best_val": 0.8140000104904175,
+  "best_test": 0.8290000557899475,
+  "best_epoch": 48,
+  "n_params": 184455,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/gcn/planetoid/bow/s1/best_preds.pt",
+  "hparams": {
+    "hidden_dim": 128,
+    "dropout": 0.7,
+    "lr": 0.01,
+    "weight_decay": 5e-05,
+    "in_dropout": 0.5
+  }
+}

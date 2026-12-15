@@ -1,0 +1,5 @@
+{
+  "split": "random_602020",
+  "best_fused": "ta_e_e5__concat",
+  "val_acc": 0.9103512167930603
+}

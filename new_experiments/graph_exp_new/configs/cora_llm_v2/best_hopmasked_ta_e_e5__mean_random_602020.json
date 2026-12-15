@@ -1,0 +1,20 @@
+{
+  "model": "hopmasked",
+  "feat_spec": "ta_e_e5__mean",
+  "split": "random_602020",
+  "val_acc": 0.9094269871711731,
+  "n_trials_complete": 60,
+  "hparams": {
+    "in_dropout": 0.2,
+    "in_weight_decay": 0.0005,
+    "dropout": 0.4,
+    "sgc_alpha": 0.7,
+    "consistency_weight": 0.5,
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.5,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}

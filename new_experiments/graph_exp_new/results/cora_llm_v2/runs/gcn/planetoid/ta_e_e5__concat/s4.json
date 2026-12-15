@@ -1,0 +1,21 @@
+{
+  "model": "GCN",
+  "feat_spec": "ta_e_e5__concat",
+  "cora_feat": "ta_e_e5",
+  "feat_fusion": "concat",
+  "split": "planetoid",
+  "seed": 4,
+  "feature_dim": 2048,
+  "best_val": 0.8500000238418579,
+  "best_test": 0.8380000591278076,
+  "best_epoch": 43,
+  "n_params": 526343,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/gcn/planetoid/ta_e_e5__concat/s4/best_preds.pt",
+  "hparams": {
+    "hidden_dim": 256,
+    "dropout": 0.5,
+    "lr": 0.01,
+    "weight_decay": 0.0005,
+    "in_dropout": 0.0
+  }
+}

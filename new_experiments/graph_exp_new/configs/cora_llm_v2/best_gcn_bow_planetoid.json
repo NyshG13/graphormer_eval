@@ -1,0 +1,14 @@
+{
+  "model": "gcn",
+  "feat_spec": "bow",
+  "split": "planetoid",
+  "val_acc": 0.812000036239624,
+  "n_trials_complete": 60,
+  "hparams": {
+    "hidden_dim": 128,
+    "dropout": 0.7,
+    "lr": 0.01,
+    "weight_decay": 5e-05,
+    "in_dropout": 0.5
+  }
+}

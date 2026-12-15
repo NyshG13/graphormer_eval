@@ -1,0 +1,5 @@
+{
+  "split": "planetoid",
+  "best_fused": "ta_e_e5__concat",
+  "val_acc": 0.8500000238418579
+}

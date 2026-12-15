@@ -1,0 +1,14 @@
+{
+  "model": "gcn",
+  "feat_spec": "ta_e5",
+  "split": "random_602020",
+  "val_acc": 0.903881698846817,
+  "n_trials_complete": 60,
+  "hparams": {
+    "hidden_dim": 256,
+    "dropout": 0.7,
+    "lr": 0.01,
+    "weight_decay": 5e-05,
+    "in_dropout": 0.5
+  }
+}

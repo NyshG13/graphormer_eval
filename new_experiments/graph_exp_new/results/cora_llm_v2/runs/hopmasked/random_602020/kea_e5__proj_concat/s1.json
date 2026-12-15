@@ -1,0 +1,27 @@
+{
+  "model": "HopMasked",
+  "feat_spec": "kea_e5__proj_concat",
+  "cora_feat": "kea_e5",
+  "feat_fusion": "proj_concat",
+  "split": "random_602020",
+  "seed": 1,
+  "feature_dim": 2048,
+  "best_val": 0.8964880108833313,
+  "best_test": 0.8968692421913147,
+  "best_epoch": 298,
+  "n_params": 397319,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/hopmasked/random_602020/kea_e5__proj_concat/s1/best_preds.pt",
+  "hparams": {
+    "in_dropout": 0.4,
+    "in_weight_decay": 0.0,
+    "dropout": 0.4,
+    "sgc_alpha": 0.5,
+    "consistency_weight": 1.0,
+    "lr": 0.0005,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}

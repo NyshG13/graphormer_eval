@@ -1,0 +1,27 @@
+{
+  "model": "HopMasked",
+  "feat_spec": "kea_e5__mean",
+  "cora_feat": "kea_e5",
+  "feat_fusion": "mean",
+  "split": "planetoid",
+  "seed": 3,
+  "feature_dim": 1024,
+  "best_val": 0.8300000429153442,
+  "best_test": 0.8400000333786011,
+  "best_epoch": 235,
+  "n_params": 397319,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/hopmasked/planetoid/kea_e5__mean/s3/best_preds.pt",
+  "hparams": {
+    "in_dropout": 0.2,
+    "in_weight_decay": 0.0,
+    "dropout": 0.4,
+    "sgc_alpha": 0.7,
+    "consistency_weight": 0.5,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}

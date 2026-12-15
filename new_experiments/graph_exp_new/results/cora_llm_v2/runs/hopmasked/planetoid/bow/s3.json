@@ -1,0 +1,27 @@
+{
+  "model": "HopMasked",
+  "feat_spec": "bow",
+  "cora_feat": "bow",
+  "feat_fusion": "concat",
+  "split": "planetoid",
+  "seed": 3,
+  "feature_dim": 1433,
+  "best_val": 0.8240000605583191,
+  "best_test": 0.8330000638961792,
+  "best_epoch": 90,
+  "n_params": 449671,
+  "preds_path": "./checkpoints_cora_llm_v2/runs/hopmasked/planetoid/bow/s3/best_preds.pt",
+  "hparams": {
+    "in_dropout": 0.6,
+    "in_weight_decay": 0.002,
+    "dropout": 0.4,
+    "sgc_alpha": 0.5,
+    "consistency_weight": 0.5,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2,
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5
+  }
+}
