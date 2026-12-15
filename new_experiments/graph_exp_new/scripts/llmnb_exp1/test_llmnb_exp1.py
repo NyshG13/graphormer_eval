@@ -341,6 +341,13 @@ def test_embedding_script_tiny_mistral(nb, tmp_path):
     shutil.copytree(nb, root)
     tiny_model(str(tmp_path / "llm"), root, "mistralai/Mistral-7B-Instruct-v0.2", MistralForCausalLM,
                lambda **kw: MistralConfig(hidden_size=8, num_hidden_layers=1, num_key_value_heads=2, **kw))
+    # torch 1.x has no half-precision matmul on CPU, so load the tiny model in full precision here.
+    lm_py = os.path.join(root, "common", "lm.py")
+    with open(lm_py, encoding="utf-8") as f:
+        src = f.read()
+    assert "torch_dtype=torch.float16" in src
+    with open(lm_py, "w", encoding="utf-8") as f:
+        f.write(src.replace("torch_dtype=torch.float16", "torch_dtype=torch.float32"))
     out = os.path.join(root, "datasets", "Mistral-7B", "cora.pt")
     os.remove(out)
     r = launch(root, "embedding")

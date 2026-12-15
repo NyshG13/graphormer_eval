@@ -17,7 +17,7 @@ No cached feature from my own pipeline is used. Text, graph, labels, masks and T
 7. **Restated training loop.** Their GNN loop sits inside a `__main__` script, so it is rewritten in `core.py`. It uses their dataloader, `GNNEncoder`, seeding and metric files. A unit test checks that it gives the same accuracies as their scripts.
 8. **LM fine-tuning arguments.** Their step-based evaluation and checkpointing would first trigger at step 1562, after training has ended, so `load_best_model_at_end` has no effect. We leave these arguments out, which also avoids an argument renamed in newer `transformers` versions. Data is loaded in the main process instead of one worker; the batches are the same.
 9. **LM batch size.** If batch 32 does not fit in GPU memory, gradient accumulation keeps the effective batch at 32. `lm_finetune.json` records the accumulation used.
-10. **Library versions.** They pin torch 2.0.0 and transformers 4.42.4. We use the versions installed on the VM, recorded in `lm_finetune.json`.
+10. **Library versions.** They pin torch 2.0.0 and transformers 4.42.4. We use their transformers version, installed in a private folder, with the torch version already on the VM (1.13.1). Both are recorded in `lm_finetune.json`.
 11. **`torch_sparse` stub.** Their package imports it for H2GCN, which is not used here. It is stubbed if it is not installed.
 
 ## HopMasked

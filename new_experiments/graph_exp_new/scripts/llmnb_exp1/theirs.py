@@ -16,6 +16,7 @@ import runpy
 import subprocess
 import sys
 import types
+from importlib.metadata import version
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -129,7 +130,8 @@ def lm_all(nb_root: str, settings: list[str], seeds: list[int], epochs: int | No
                 done = False
                 if os.path.exists(meta_path):
                     with open(meta_path, encoding="utf-8") as f:
-                        done = json.load(f)["epochs"] == n_ep
+                        old = json.load(f)
+                    done = old["epochs"] == n_ep and old["transformers"] == version("transformers")
                 for accum in (a for a in (1, 2, 4, 8) if a >= accum_ok):
                     if done:
                         break

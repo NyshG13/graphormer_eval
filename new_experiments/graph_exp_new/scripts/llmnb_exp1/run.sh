@@ -62,11 +62,26 @@ say "=== LLMNodeBed EXP1 start $(date '+%F %T') quick=${QUICK} seeds=${SEEDS[*]}
 say "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}"
 [[ "${CUDA_VISIBLE_DEVICES}" == 3 ]] || say "WARNING: this experiment is meant to run on physical GPU 3 only."
 
-# Packages their TAPE code needs go into a private folder, so your environment is not changed.
-export PYTHONPATH="${PWD}/external/pydeps${PYTHONPATH:+:${PYTHONPATH}}"
-for pkg in yacs pytz accelerate psutil; do
+# LLMNodeBed's transformers version and the packages its TAPE code needs go into a private folder,
+# so your environment is not changed. (tokenizers < 0.19 cannot read Mistral's tokenizer.json.)
+PINS=(transformers==4.42.4 tokenizers==0.19.1 accelerate==0.33.0 yacs==0.1.8)
+DEPS="external/pydeps_tf4.42.4"
+export PYTHONPATH="${PWD}/${DEPS}${PYTHONPATH:+:${PYTHONPATH}}"
+pins_ok() {
+    "${PY}" - "${PINS[@]}" 2>/dev/null <<'PYEOF'
+import sys
+from importlib.metadata import version
+sys.exit(any(version(p.split("==")[0]) != p.split("==")[1] for p in sys.argv[1:]))
+PYEOF
+}
+if ! pins_ok; then
+    rm -rf -- "${PWD:?}/${DEPS:?}"
+    "${PY}" -m pip install -q --no-deps --target "${DEPS}" "${PINS[@]}" 2>&1 | tee -a "${PROGRESS}"
+    pins_ok || say "ERROR: could not install ${PINS[*]}"
+fi
+for pkg in pytz psutil; do
     "${PY}" -c "import ${pkg}" 2>/dev/null \
-        || "${PY}" -m pip install -q --no-deps --target external/pydeps "${pkg}" 2>&1 | tee -a "${PROGRESS}"
+        || "${PY}" -m pip install -q --no-deps --target "${DEPS}" "${pkg}" 2>&1 | tee -a "${PROGRESS}"
 done
 for pkg in numpy scipy sklearn torch torch_geometric optuna transformers yacs pytz accelerate; do
     "${PY}" -c "import ${pkg}" 2>/dev/null || say "ERROR: Python package '${pkg}' is missing (using ${PY})"
