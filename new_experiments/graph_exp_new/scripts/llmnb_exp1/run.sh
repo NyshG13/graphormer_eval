@@ -5,6 +5,13 @@ set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 
+# The VM's shared /tmp is cleaned while jobs run, so every temporary file goes here instead.
+export TMPDIR="${PWD}/external/tmp"
+export TMP="${TMPDIR}" TEMP="${TMPDIR}"
+mkdir -p "${TMPDIR}" || exit 1
+DEPS="${PWD}/external/pydeps_tf4.42.4"
+export PYTHONPATH="${DEPS}${PYTHONPATH:+:${PYTHONPATH}}"
+
 QUICK=0
 for arg in "$@"; do
     case "$arg" in
@@ -64,25 +71,35 @@ say "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}"
 
 # LLMNodeBed's transformers version and the packages its TAPE code needs go into a private folder,
 # so your environment is not changed. (tokenizers < 0.19 cannot read Mistral's tokenizer.json.)
-PINS=(transformers==4.42.4 tokenizers==0.19.1 accelerate==0.33.0 yacs==0.1.8)
-DEPS="external/pydeps_tf4.42.4"
-export PYTHONPATH="${PWD}/${DEPS}${PYTHONPATH:+:${PYTHONPATH}}"
-pins_ok() {
-    "${PY}" - "${PINS[@]}" 2>/dev/null <<'PYEOF'
-import sys
+PINS=(transformers==4.42.4 tokenizers==0.19.1 accelerate==0.33.0 yacs==0.1.8
+      huggingface_hub==0.36.2 safetensors==0.4.3 pytz==2024.1 psutil==6.0.0)
+deps_ok() {
+    "${PY}" -c '
+import transformers, tokenizers, accelerate, yacs, huggingface_hub, safetensors, pytz, psutil
 from importlib.metadata import version
-sys.exit(any(version(p.split("==")[0]) != p.split("==")[1] for p in sys.argv[1:]))
-PYEOF
+from packaging.specifiers import SpecifierSet
+need = {"transformers": "==4.42.4", "tokenizers": "==0.19.1", "accelerate": "==0.33.0", "yacs": "==0.1.8",
+        "huggingface_hub": ">=0.23.2,<1.0", "safetensors": ">=0.4.1"}
+bad = [f"{k} {version(k)} (need {v})" for k, v in need.items() if version(k) not in SpecifierSet(v)]
+if bad:
+    raise SystemExit("wrong version: " + ", ".join(bad))
+print("packages ok:", ", ".join(f"{k} {version(k)}" for k in need))
+' 2>&1 | tail -n 1
+    return "${PIPESTATUS[0]}"
 }
-if ! pins_ok; then
-    rm -rf -- "${PWD:?}/${DEPS:?}"
+if DEPS_MSG="$(deps_ok)"; then
+    say "${DEPS_MSG}"
+else
+    say "Installing pinned packages into ${DEPS} (${DEPS_MSG})"
+    rm -rf -- "${DEPS:?}"
     "${PY}" -m pip install -q --no-deps --target "${DEPS}" "${PINS[@]}" 2>&1 | tee -a "${PROGRESS}"
-    pins_ok || say "ERROR: could not install ${PINS[*]}"
+    if DEPS_MSG="$(deps_ok)"; then
+        say "${DEPS_MSG}"
+    else
+        say "ABORT: package install failed: ${DEPS_MSG}"
+        exit 1
+    fi
 fi
-for pkg in pytz psutil; do
-    "${PY}" -c "import ${pkg}" 2>/dev/null \
-        || "${PY}" -m pip install -q --no-deps --target "${DEPS}" "${pkg}" 2>&1 | tee -a "${PROGRESS}"
-done
 for pkg in numpy scipy sklearn torch torch_geometric optuna transformers yacs pytz accelerate; do
     "${PY}" -c "import ${pkg}" 2>/dev/null || say "ERROR: Python package '${pkg}' is missing (using ${PY})"
 done
