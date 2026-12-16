@@ -1,0 +1,36 @@
+{
+  "setting": "semi",
+  "pipeline": "gnn_llmemb",
+  "model": "GCN",
+  "seed": 1,
+  "val_acc": 85.6,
+  "best_epoch": {
+    "LLM": 25
+  },
+  "epochs_run": {
+    "LLM": 125
+  },
+  "max_epochs": 500,
+  "stream_val_acc": {
+    "LLM": 85.6
+  },
+  "n_params": 1117447,
+  "train_time": 0.795,
+  "split_hash": "3bc568fcd92f2cd9",
+  "config": {
+    "hidden_dim": 256,
+    "n_layers": 3,
+    "dropout": 0.5,
+    "batch_norm": 0,
+    "residual_conn": 0,
+    "lr": 0.005,
+    "weight_decay": 0.0005
+  },
+  "test_acc": 83.7,
+  "test_macro_f1": 81.84,
+  "stream_test_acc": {
+    "LLM": 83.7
+  },
+  "tuning": "equal_budget",
+  "softmax_file": "s1.npz"
+}

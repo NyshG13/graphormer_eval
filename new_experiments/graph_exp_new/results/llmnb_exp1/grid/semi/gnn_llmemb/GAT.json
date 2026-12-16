@@ -1,0 +1,278 @@
+{
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 64, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 64,
+      "n_layers": 2,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 72.2,
+      "1": 74.0,
+      "2": 73.4,
+      "3": 69.4
+    },
+    "test": {
+      "0": 73.07,
+      "1": 72.15,
+      "2": 72.58,
+      "3": 70.94
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 64, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 64,
+      "n_layers": 2,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 75.6,
+      "1": 73.6,
+      "2": 73.6,
+      "3": 75.6
+    },
+    "test": {
+      "0": 73.65,
+      "1": 75.29,
+      "2": 70.74,
+      "3": 72.87
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 64, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 64,
+      "n_layers": 3,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 72.8,
+      "1": 70.4,
+      "2": 23.6,
+      "3": 38.2
+    },
+    "test": {
+      "0": 76.45,
+      "1": 67.89,
+      "2": 24.66,
+      "3": 29.16
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 64, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 64,
+      "n_layers": 3,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 13.0,
+      "1": 53.6,
+      "2": 21.8,
+      "3": 45.0
+    },
+    "test": {
+      "0": 12.81,
+      "1": 45.89,
+      "2": 27.27,
+      "3": 40.14
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 128, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 128,
+      "n_layers": 2,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 73.8,
+      "1": 73.6,
+      "2": 72.8,
+      "3": 75.0
+    },
+    "test": {
+      "0": 72.97,
+      "1": 72.58,
+      "2": 73.11,
+      "3": 73.45
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 128, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 128,
+      "n_layers": 2,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 80.6,
+      "1": 79.8,
+      "2": 75.6,
+      "3": 77.4
+    },
+    "test": {
+      "0": 78.58,
+      "1": 80.13,
+      "2": 75.77,
+      "3": 75.34
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 128, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 128,
+      "n_layers": 3,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 73.0,
+      "1": 71.4,
+      "2": 72.6,
+      "3": 26.4
+    },
+    "test": {
+      "0": 72.73,
+      "1": 71.86,
+      "2": 69.49,
+      "3": 25.87
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 128, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 128,
+      "n_layers": 3,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 40.0,
+      "1": 20.2,
+      "2": 38.8,
+      "3": 17.6
+    },
+    "test": {
+      "0": 30.95,
+      "1": 20.21,
+      "2": 29.64,
+      "3": 16.92
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 256, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 256,
+      "n_layers": 2,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 69.8,
+      "1": 69.6,
+      "2": 67.4,
+      "3": 77.0
+    },
+    "test": {
+      "0": 66.68,
+      "1": 69.49,
+      "2": 66.01,
+      "3": 74.95
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 256, \"lr\": 0.01, \"n_layers\": 2, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 256,
+      "n_layers": 2,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 70.2,
+      "1": 70.6,
+      "2": 80.0,
+      "3": 78.4
+    },
+    "test": {
+      "0": 68.81,
+      "1": 69.63,
+      "2": 79.55,
+      "3": 75.68
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.5, \"hidden_dim\": 256, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 256,
+      "n_layers": 3,
+      "dropout": 0.5,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 75.2,
+      "1": 58.6,
+      "2": 72.4,
+      "3": 60.0
+    },
+    "test": {
+      "0": 72.58,
+      "1": 56.33,
+      "2": 71.03,
+      "3": 56.67
+    }
+  },
+  "{\"batch_norm\": 0, \"dropout\": 0.7, \"hidden_dim\": 256, \"lr\": 0.01, \"n_layers\": 3, \"residual_conn\": 0, \"weight_decay\": 0.0005}": {
+    "config": {
+      "lr": 0.01,
+      "weight_decay": 0.0005,
+      "residual_conn": 0,
+      "hidden_dim": 256,
+      "n_layers": 3,
+      "dropout": 0.7,
+      "batch_norm": 0
+    },
+    "val": {
+      "0": 39.6,
+      "1": 27.6,
+      "2": 47.8,
+      "3": 38.6
+    },
+    "test": {
+      "0": 30.27,
+      "1": 27.32,
+      "2": 48.21,
+      "3": 33.75
+    }
+  }
+}

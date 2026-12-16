@@ -1,0 +1,17 @@
+{
+  "config": {
+    "hidden_dim": 128,
+    "n_layers": 3,
+    "dropout": 0.5,
+    "batch_norm": 0,
+    "residual_conn": 1,
+    "lr": 0.005,
+    "weight_decay": 0.0005
+  },
+  "val_acc": 83.9,
+  "n_trials": 30,
+  "tune_seeds": [
+    0,
+    1
+  ]
+}

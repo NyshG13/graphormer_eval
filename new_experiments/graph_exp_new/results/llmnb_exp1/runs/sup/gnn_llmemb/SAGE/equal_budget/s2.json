@@ -1,0 +1,36 @@
+{
+  "setting": "sup",
+  "pipeline": "gnn_llmemb",
+  "model": "SAGE",
+  "seed": 2,
+  "val_acc": 90.59,
+  "best_epoch": {
+    "LLM": 96
+  },
+  "epochs_run": {
+    "LLM": 196
+  },
+  "max_epochs": 500,
+  "stream_val_acc": {
+    "LLM": 90.59
+  },
+  "n_params": 262695,
+  "train_time": 1.205,
+  "split_hash": "f2968dc2ed3f7241",
+  "config": {
+    "hidden_dim": 32,
+    "n_layers": 2,
+    "dropout": 0.5,
+    "batch_norm": 1,
+    "residual_conn": 1,
+    "lr": 0.01,
+    "weight_decay": 5e-05
+  },
+  "test_acc": 88.56,
+  "test_macro_f1": 86.94,
+  "stream_test_acc": {
+    "LLM": 88.56
+  },
+  "tuning": "equal_budget",
+  "softmax_file": "s2.npz"
+}

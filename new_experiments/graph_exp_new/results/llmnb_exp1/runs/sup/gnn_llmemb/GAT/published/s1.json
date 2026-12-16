@@ -1,0 +1,36 @@
+{
+  "setting": "sup",
+  "pipeline": "gnn_llmemb",
+  "model": "GAT",
+  "seed": 1,
+  "val_acc": 88.01,
+  "best_epoch": {
+    "LLM": 38
+  },
+  "epochs_run": {
+    "LLM": 138
+  },
+  "max_epochs": 500,
+  "stream_val_acc": {
+    "LLM": 88.01
+  },
+  "n_params": 267349,
+  "train_time": 2.249,
+  "split_hash": "de8f85ad57d7d4ce",
+  "config": {
+    "lr": 0.01,
+    "weight_decay": 0.0005,
+    "residual_conn": 0,
+    "hidden_dim": 64,
+    "n_layers": 3,
+    "dropout": 0.5,
+    "batch_norm": 1
+  },
+  "test_acc": 86.53,
+  "test_macro_f1": 85.51,
+  "stream_test_acc": {
+    "LLM": 86.53
+  },
+  "tuning": "published",
+  "softmax_file": "s1.npz"
+}

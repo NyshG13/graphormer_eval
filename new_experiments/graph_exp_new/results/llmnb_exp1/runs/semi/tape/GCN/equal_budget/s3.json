@@ -1,0 +1,40 @@
+{
+  "setting": "semi",
+  "pipeline": "tape",
+  "model": "GCN",
+  "seed": 3,
+  "val_acc": 83.8,
+  "best_epoch": {
+    "TA": 13,
+    "E": 58
+  },
+  "epochs_run": {
+    "TA": 63,
+    "E": 108
+  },
+  "max_epochs": 200,
+  "stream_val_acc": {
+    "TA": 84.2,
+    "E": 83.4
+  },
+  "n_params": 298254,
+  "train_time": 1.403,
+  "split_hash": "3bc568fcd92f2cd9",
+  "config": {
+    "hidden_dim": 128,
+    "n_layers": 3,
+    "dropout": 0.5,
+    "batch_norm": 0,
+    "residual_conn": 1,
+    "lr": 0.005,
+    "weight_decay": 0.0005
+  },
+  "test_acc": 84.38,
+  "test_macro_f1": 82.82,
+  "stream_test_acc": {
+    "TA": 84.24,
+    "E": 82.21
+  },
+  "tuning": "equal_budget",
+  "softmax_file": "s3.npz"
+}

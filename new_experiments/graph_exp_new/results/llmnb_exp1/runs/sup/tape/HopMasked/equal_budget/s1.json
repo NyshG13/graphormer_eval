@@ -1,0 +1,44 @@
+{
+  "setting": "sup",
+  "pipeline": "tape",
+  "model": "HopMasked",
+  "seed": 1,
+  "val_acc": 89.3,
+  "best_epoch": {
+    "TA": 21,
+    "E": 18
+  },
+  "epochs_run": {
+    "TA": 71,
+    "E": 68
+  },
+  "max_epochs": 200,
+  "stream_val_acc": {
+    "TA": 89.11,
+    "E": 86.9
+  },
+  "n_params": 794638,
+  "train_time": 20.913,
+  "split_hash": "de8f85ad57d7d4ce",
+  "config": {
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5,
+    "in_dropout": 0.2,
+    "in_weight_decay": 0.0005,
+    "dropout": 0.4,
+    "sgc_alpha": 0.7,
+    "consistency_weight": 0.5,
+    "lr": 0.0005,
+    "weight_decay": 5e-05,
+    "embed_dropout": 0.5
+  },
+  "test_acc": 87.08,
+  "test_macro_f1": 85.41,
+  "stream_test_acc": {
+    "TA": 87.08,
+    "E": 83.95
+  },
+  "tuning": "equal_budget",
+  "softmax_file": "s1.npz"
+}

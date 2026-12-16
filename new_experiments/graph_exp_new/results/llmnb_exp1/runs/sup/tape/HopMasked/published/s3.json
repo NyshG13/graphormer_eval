@@ -1,0 +1,61 @@
+{
+  "setting": "sup",
+  "pipeline": "tape",
+  "model": "HopMasked",
+  "seed": 3,
+  "val_acc": 89.11,
+  "best_epoch": {
+    "TA": 11,
+    "E": 7
+  },
+  "epochs_run": {
+    "TA": 61,
+    "E": 57
+  },
+  "max_epochs": 200,
+  "stream_val_acc": {
+    "TA": 89.67,
+    "E": 85.79
+  },
+  "n_params": 794638,
+  "train_time": 17.496,
+  "split_hash": "d70cb1e2024e7384",
+  "config": {
+    "per_stream": {
+      "TA": {
+        "init_residual_alpha": 0.15,
+        "drop_mask_prob": 0.2,
+        "consistency_temp": 0.5,
+        "in_dropout": 0.4,
+        "in_weight_decay": 0.0005,
+        "dropout": 0.4,
+        "sgc_alpha": 0.7,
+        "consistency_weight": 1.0,
+        "lr": 0.001,
+        "weight_decay": 5e-05,
+        "embed_dropout": 0.5
+      },
+      "E": {
+        "init_residual_alpha": 0.15,
+        "drop_mask_prob": 0.2,
+        "consistency_temp": 0.5,
+        "in_dropout": 0.4,
+        "in_weight_decay": 0.0,
+        "dropout": 0.2,
+        "sgc_alpha": 0.7,
+        "consistency_weight": 1.0,
+        "lr": 0.001,
+        "weight_decay": 5e-05,
+        "embed_dropout": 0.2
+      }
+    }
+  },
+  "test_acc": 89.11,
+  "test_macro_f1": 87.58,
+  "stream_test_acc": {
+    "TA": 88.38,
+    "E": 86.16
+  },
+  "tuning": "published",
+  "softmax_file": "s3.npz"
+}

@@ -1,0 +1,40 @@
+{
+  "setting": "semi",
+  "pipeline": "gnn_llmemb",
+  "model": "HopMasked",
+  "seed": 0,
+  "val_acc": 84.0,
+  "best_epoch": {
+    "LLM": 9
+  },
+  "epochs_run": {
+    "LLM": 109
+  },
+  "max_epochs": 500,
+  "stream_val_acc": {
+    "LLM": 84.0
+  },
+  "n_params": 790535,
+  "train_time": 16.239,
+  "split_hash": "3bc568fcd92f2cd9",
+  "config": {
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5,
+    "in_dropout": 0.2,
+    "in_weight_decay": 0.002,
+    "dropout": 0.2,
+    "sgc_alpha": 0.7,
+    "consistency_weight": 1.0,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2
+  },
+  "test_acc": 83.75,
+  "test_macro_f1": 82.26,
+  "stream_test_acc": {
+    "LLM": 83.75
+  },
+  "tuning": "equal_budget",
+  "softmax_file": "s0.npz"
+}

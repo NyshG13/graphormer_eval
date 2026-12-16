@@ -1,0 +1,21 @@
+{
+  "config": {
+    "init_residual_alpha": 0.15,
+    "drop_mask_prob": 0.2,
+    "consistency_temp": 0.5,
+    "in_dropout": 0.2,
+    "in_weight_decay": 0.002,
+    "dropout": 0.2,
+    "sgc_alpha": 0.7,
+    "consistency_weight": 1.0,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "embed_dropout": 0.2
+  },
+  "val_acc": 83.6,
+  "n_trials": 30,
+  "tune_seeds": [
+    0,
+    1
+  ]
+}
