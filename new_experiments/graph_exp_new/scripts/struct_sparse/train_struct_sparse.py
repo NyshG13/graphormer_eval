@@ -41,11 +41,16 @@ _EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
 if _EXP_DIR not in _sys.path:
     _sys.path.insert(0, _EXP_DIR)
 
+# Keep every temporary file under $REPO/external/tmp: this VM's /tmp is
+# swept while jobs are still running.
+from scripts.struct_sparse import scratch as _scratch  # noqa: F401  (sets TMPDIR)
+
 
 from data import get_loaders
 from metrics import build_task
 from model_hop_masked_transformer import HopMaskedTransformerModel
 from optim_utils import build_grouped_optimizer_and_scheduler
+from torch_compat import version_banner
 from scripts.struct_sparse.sparse_attn import (
     SparseAttnConfig, collect_stats, ib_penalty, set_diagnostics, set_progress,
 )
@@ -240,11 +245,27 @@ def _save_resume(path, model, optimizer, scheduler, state: dict) -> None:
     os.replace(tmp, path)
 
 
+def _torch_load(path, device):
+    """``torch.load`` that works on both torch 1.13 (the VM) and torch 2.6+.
+
+    ``weights_only`` does not exist before torch 1.13's successors, and its
+    default flipped to ``True`` in torch 2.6 — which would reject the plain
+    python objects (ints, dicts, numpy RNG tuples) our resume blobs carry.
+    Pass it when supported, omit it when not.  These files are written by this
+    script itself, so full unpickling is safe here.
+    """
+    try:
+        return torch.load(path, map_location=device, weights_only=False)
+    except TypeError:
+        # torch < 2.0: no such keyword, and the old default already unpickles.
+        return torch.load(path, map_location=device)
+
+
 def _load_resume(path, model, optimizer, scheduler, device, fingerprint):
     """Restore a resume state. Returns the counters dict, or None."""
     if not os.path.exists(path):
         return None
-    blob = torch.load(path, map_location=device, weights_only=False)
+    blob = _torch_load(path, device)
     st = blob["state"]
     if st.get("fingerprint") != fingerprint:
         print(f"  [resume] ignoring {path}: it belongs to a different "
@@ -483,7 +504,7 @@ def train(args, cfg: SparseAttnConfig) -> dict:
 
     if args.eval_test:
         # Test is read once, from the best-val checkpoint — never during tuning.
-        state = torch.load(ckpt_path, map_location=device)
+        state = _torch_load(ckpt_path, device)
         model.load_state_dict(state["model"])
         te_loss, te_mae, te_stats = evaluate(model, test_loader, task, device,
                                              cfg, diagnostics=cfg.enabled)
@@ -516,7 +537,7 @@ def robustness(args, cfg: SparseAttnConfig) -> dict:
     )
     task = build_task(DATASET, dataset_info=info)
     model = build_model(cfg, task, device)
-    state = torch.load(args.robust_from, map_location=device)
+    state = _torch_load(args.robust_from, device)
     model.load_state_dict(state["model"])
 
     out = {"variant": args.variant, "seed": args.seed,
@@ -573,9 +594,33 @@ def _stats_line(stats: list) -> str:
 
 
 # ---------------------------------------------------------------------------
+def _progress_note(args, line: str) -> None:
+    """Append one line to the run's progress file, if run.sh gave us one.
+
+    run.sh exports STRUCT_SPARSE_PROGRESS so a run started by hand, or by a
+    different orchestrator, simply writes nothing.
+    """
+    path = os.environ.get("STRUCT_SPARSE_PROGRESS")
+    if not path:
+        return
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"[{time.strftime('%F %T')}] {line}  "
+                    f"({args.variant} seed {args.seed})\n")
+    except OSError:
+        pass            # a progress note must never take a training run down
+
+
 def main() -> int:
     args = build_parser().parse_args()
     cfg = config_from_args(args)
+
+    # Record the interpreter this run actually got. The VM targets torch
+    # 1.13.1 / python 3.10.12 / CUDA 11.7; anything else is worth noticing in
+    # the log before a 10-hour run rather than after it.
+    print(f"[env] {version_banner()}", flush=True)
+    _progress_note(args, f"ENV    {version_banner()}")
 
     if os.path.exists(args.out):
         print(f"[skip] {args.out} exists", flush=True)

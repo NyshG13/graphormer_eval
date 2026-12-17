@@ -30,6 +30,10 @@ _EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
 if _EXP_DIR not in _sys.path:
     _sys.path.insert(0, _EXP_DIR)
 
+# Keep every temporary file under $REPO/external/tmp: this VM's /tmp is
+# swept while jobs are still running.
+from scripts.struct_sparse import scratch as _scratch  # noqa: F401  (sets TMPDIR)
+
 
 REFERENCE_VAL_MAE = 0.244492
 REFERENCE_PARAMS = 850_059

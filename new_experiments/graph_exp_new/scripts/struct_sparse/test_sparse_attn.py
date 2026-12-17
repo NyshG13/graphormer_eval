@@ -32,6 +32,13 @@ _EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
 if _EXP_DIR not in _sys.path:
     _sys.path.insert(0, _EXP_DIR)
 
+# Keep every temporary file under $REPO/external/tmp: this VM's /tmp is
+# swept while jobs are still running.
+from scripts.struct_sparse import scratch as _scratch  # noqa: F401  (sets TMPDIR)
+# The dataset loader prints debug banners on every call; drop them so the
+# pass/fail lines stay readable (STRUCT_SPARSE_VERBOSE=1 shows them).
+from scripts.struct_sparse.quiet import install_loader_filter
+
 
 from scripts.struct_sparse.entmax import entmax_bisect, masked_entmax
 from scripts.struct_sparse.sparse_attn import (
@@ -373,6 +380,7 @@ def _toy_batch(B=2, N=9, K=40):
 
 
 def main() -> int:
+    install_loader_filter()
     torch.set_grad_enabled(True)
     print("CPU unit tests — sparse attention (entmax / IB)\n")
     for fn in (test_entmax_rows, test_alpha_one_is_softmax, test_masking,

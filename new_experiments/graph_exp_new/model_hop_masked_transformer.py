@@ -45,6 +45,7 @@ from torch_geometric.utils import to_dense_batch
 from torch_geometric.nn import global_add_pool, global_mean_pool, GATv2Conv
 
 from models import build_node_encoder, build_bond_encoder
+from torch_compat import any_dims
 
 
 _NEG_INF = float("-inf")
@@ -1256,7 +1257,9 @@ class HopMaskedTransformerModel(nn.Module):
             # For each sample, check whether the hop band contains any
             # off-diagonal edge.  A band that is all-identity (or all-zero)
             # means the graph diameter is smaller than every hop in this set.
-            has_off_diag = (stacked & ~eye.unsqueeze(0)).any(dim=(-2, -1))  # (B,)
+            # NOTE: torch 1.13 (the VM) rejects a tuple ``dim`` for .any(); the
+            # helper reduces one dim at a time and is bitwise-equivalent.
+            has_off_diag = any_dims(stacked & ~eye.unsqueeze(0), (-2, -1))  # (B,)
             # Start with the restricted mask for all samples …
             out[:, h] = stacked
             # … then promote samples whose hop band is trivially empty to global.

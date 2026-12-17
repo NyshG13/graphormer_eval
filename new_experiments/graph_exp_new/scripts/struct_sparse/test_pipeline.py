@@ -15,7 +15,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 
 # Make this repo importable however the file is invoked: as a module
 # (``python -m scripts.struct_sparse.<name>``) or as a script
@@ -27,6 +26,14 @@ _EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
     _os.path.abspath(__file__))))
 if _EXP_DIR not in _sys.path:
     _sys.path.insert(0, _EXP_DIR)
+
+# Scratch space under $REPO/external/tmp, never the shared /tmp,
+# which this VM sweeps while jobs are still running. Importing it
+# also redirects TMPDIR for this process and its subprocesses.
+from scripts.struct_sparse.scratch import scratch_dir
+# The dataset loader prints debug banners on every call; drop them so the
+# pass/fail lines stay readable (STRUCT_SPARSE_VERBOSE=1 shows them).
+from scripts.struct_sparse.quiet import install_loader_filter
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -117,6 +124,9 @@ def run_pipeline(workdir: str, extra_env: dict,
     env = dict(os.environ)
     env.update({
         "STRUCT_SPARSE_TRAIN_CMD": f"{sys.executable} {stub_path}",
+        # run.sh must use the interpreter under test, not whatever `python`
+        # resolves to on PATH: these tests also run in a torch-1.13 venv.
+        "STRUCT_SPARSE_PYTHON": sys.executable,
         "CUDA_VISIBLE_DEVICES": "3",
         **extra_env,
     })
@@ -139,8 +149,9 @@ def test_run_sh(workdir):
     logs = os.path.join(EXP_DIR, "logs", "struct_sparse_quick")
     check("quick mode writes to results/struct_sparse_quick",
           os.path.isdir(base))
-    check("PART A ran for 1 seed",
-          os.path.exists(os.path.join(base, "partA", "A_s0.json")))
+    partA = sorted(os.listdir(os.path.join(base, "partA")))
+    check("PART A ran for 1 seed, named as the report and robustness expect",
+          partA == ["A_s0.json"], ", ".join(partA) or "(empty)")
     tune = sorted(os.listdir(os.path.join(base, "tune")))
     check("one tuning config per variant, plus B3",
           len(tune) == 3 and any(t.startswith("B3") for t in tune),
@@ -148,19 +159,21 @@ def test_run_sh(workdir):
     final = sorted(os.listdir(os.path.join(base, "final")))
     check("final runs for B1, B2, B3", len(final) == 3, ", ".join(final))
     robust = sorted(os.listdir(os.path.join(base, "robust")))
-    check("robustness ran for A, B1, B2, B3", len(robust) == 4, ", ".join(robust))
+    check("robustness ran for A, B1, B2, B3",
+          robust == ["A_s0.json", "B1_s0.json", "B2_s0.json", "B3_s0.json"],
+          ", ".join(robust) or "(empty)")
     check("REPORT.md and results.csv exist",
           os.path.exists(os.path.join(base, "REPORT.md"))
           and os.path.exists(os.path.join(base, "results.csv")))
 
     prog = open(os.path.join(logs, "progress.txt"), encoding="utf-8").read()
     stages = [l.split("START  ")[1] for l in prog.splitlines() if "START  " in l]
-    expected = ["PART B tuning", "PART B finals", "Report (PART B only)",
-                "PART A", "Robustness", "Report"]
-    check("progress.txt records the stages in order",
+    expected = ["PART A", "PART B tuning", "PART B finals", "Robustness",
+                "Report"]
+    check("progress.txt records the stages in exactly the required order",
           len(stages) == len(expected)
           and all(s.startswith(e) for s, e in zip(stages, expected)),
-          " -> ".join(s[:24] for s in stages))
+          " -> ".join(s[:24] for s in stages) or "(no stages)")
     check("progress.txt records elapsed time per stage",
           prog.count("elapsed") == len(expected),
           f"{prog.count('elapsed')} END lines")
@@ -181,9 +194,20 @@ def test_run_sh(workdir):
     res2 = run_pipeline(workdir, {})
     after = {p: os.path.getmtime(os.path.join(dp, p))
              for dp, _, fs in os.walk(base) for p in fs if p.endswith(".json")}
-    check("PART B runs before PART A",
-          prog.index("PART B finals") < prog.index("PART A"),
-          "B first, as asked")
+    # PART A -> push -> PART B tuning: in quick mode the push is a no-op that
+    # still announces itself, so stdout shows where it sits in the sequence.
+    try:
+        a_end = res.stdout.index("=== END PART A")
+        pushed = res.stdout.index("quick mode: not pushing")
+        b_start = res.stdout.index("=== START PART B tuning")
+        order_ok = a_end < pushed < b_start
+    except ValueError:
+        order_ok = False
+    check("the baseline is pushed before PART B starts", order_ok,
+          "PART A -> push -> PART B tuning")
+    check("the environment banner reaches progress.txt",
+          "ENV    python" in prog and "torch" in prog,
+          next((l for l in prog.splitlines() if "ENV" in l), "(none)")[:90])
     check("re-running skips completed runs",
           res2.returncode == 0 and before == after
           and res2.stdout.count("skip") >= 10,
@@ -296,7 +320,8 @@ def test_select_best(workdir):
 
 
 def main() -> int:
-    workdir = tempfile.mkdtemp(prefix="struct_sparse_pipeline_")
+    install_loader_filter()
+    workdir = scratch_dir("struct_sparse_pipeline_")
     # Keep the quick-mode outputs out of the working tree.
     for d in ("results/struct_sparse_quick", "logs/struct_sparse_quick",
               "checkpoints_struct_sparse_quick"):

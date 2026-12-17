@@ -15,7 +15,6 @@ import json
 import os
 import shutil
 import sys
-import tempfile
 from functools import partial
 
 import numpy as np
@@ -34,6 +33,14 @@ _EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
     _os.path.abspath(__file__))))
 if _EXP_DIR not in _sys.path:
     _sys.path.insert(0, _EXP_DIR)
+
+# Scratch space under $REPO/external/tmp, never the shared /tmp,
+# which this VM sweeps while jobs are still running. Importing it
+# also redirects TMPDIR for this process and its subprocesses.
+from scripts.struct_sparse.scratch import scratch_dir
+# The dataset loader prints debug banners on every call; drop them so the
+# pass/fail lines stay readable (STRUCT_SPARSE_VERBOSE=1 shows them).
+from scripts.struct_sparse.quiet import install_loader_filter
 
 
 from data import DistMaskDataset, collate_with_dist_masks
@@ -302,8 +309,9 @@ def test_extra_edges(tmp, results):
 
 
 def main() -> int:
+    install_loader_filter()
     T.get_loaders = _loaders                      # inject the tiny dataset
-    tmp = tempfile.mkdtemp(prefix="struct_sparse_smoke_")
+    tmp = scratch_dir("struct_sparse_smoke_")
     print(f"CPU smoke test of the trainer (scratch dir {tmp})\n")
     try:
         results = test_variants(tmp)
