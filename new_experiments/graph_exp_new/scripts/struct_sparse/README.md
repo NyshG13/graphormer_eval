@@ -14,6 +14,10 @@ Seeds, epochs, optimizer, LR schedule, batch size, data, splits, evaluation and
 the checkpoint rule are shared by one code path, so the attention is the only
 thing that differs.
 
+PART B runs first and is pushed on its own, so its numbers and sparsity
+diagnostics can be read while the baseline is still training; the interim report
+says plainly that no verdict is possible until PART A lands.
+
 ## Commands
 
 Run from `new_experiments/graph_exp_new`. The runner pins itself to physical
@@ -24,15 +28,34 @@ under running jobs).
 # smoke test: 2 epochs, 1 seed, 1 tuning config per variant, not pushed
 bash scripts/struct_sparse/run.sh --quick
 
-# the real thing, one nohup call: PART A -> push -> tuning -> finals
-#                                 -> robustness -> report -> push
+# the real thing, one nohup call, on GPU 3 only:
+#   PART B tuning -> PART B finals -> report -> push
+#   -> PART A -> robustness -> report -> push
 mkdir -p logs/struct_sparse
-nohup bash scripts/struct_sparse/run.sh > logs/struct_sparse/nohup.out 2>&1 &
+CUDA_VISIBLE_DEVICES=3 nohup bash scripts/struct_sparse/run.sh \
+    > logs/struct_sparse/nohup.out 2>&1 &
 tail -f logs/struct_sparse/progress.txt
+
+# later, once more GPUs are free: stop it, then resume across three GPUs
+pkill -f scripts.struct_sparse.train_struct_sparse
+pkill -f scripts/struct_sparse/run.sh
+nohup bash scripts/struct_sparse/run.sh --gpus "0 1 3" \
+    >> logs/struct_sparse/nohup.out 2>&1 &
 ```
 
-Re-running the same command resumes: any run whose result JSON already exists is
-skipped.
+**Resumability.** Two levels, so stopping the runner is cheap: a run whose
+result JSON exists is skipped entirely, and a run killed mid-training restarts
+from its per-epoch resume state (`checkpoints_struct_sparse/<name>_resume.pt`)
+— weights, optimizer, scheduler, counters and the torch/numpy/CUDA RNG states,
+so the resumed trajectory is the one the uninterrupted run would have had. A
+finished run deletes its own resume state. `--stop_after_epochs N` stops a run
+cleanly after N epochs if you would rather not kill it.
+
+**Parallelism.** `--gpus "0 1 3"` spreads each stage's pending runs over those
+physical GPUs, one run per GPU at a time, and waits for the stage to finish
+before starting the next (B3's config depends on the B1/B2 tuning winners). The
+distance-mask cache is built once, up front, in a single process — concurrent
+workers would otherwise race to write the same memmap.
 
 CPU unit tests (no GPU, tiny tensors):
 
@@ -60,7 +83,7 @@ python -m scripts.struct_sparse.train_struct_sparse \
 | `--entmax_alpha_mode` | `fixed` | `learnable`: α = 1 + sigmoid(a), one per head per layer, range (1, 2) |
 | `--entmax_alpha` | `1.5` | target α when fixed; the init when learnable |
 | `--entmax_warmup_frac` | `0.2` | α anneals 1.0 → target over this fraction of training, so nothing is zeroed before the model has learned |
-| `--entmax_n_iter` | `20` | bisection steps (15 already recovers the exact support) |
+| `--entmax_n_iter` | `15` | bisection steps (15 recovers the exact support; max error 3e-5 vs an 80-step reference) |
 | `--attn_ib` | `off` | `on` enables the stochastic gate + IB penalty |
 | `--ib_temp` | `1.0` | binary-concrete temperature |
 | `--ib_beta` | `1.0` | weight of the KL penalty in the loss |
@@ -76,7 +99,7 @@ python -m scripts.struct_sparse.train_struct_sparse \
 | `extra_edges.py` | Test-time perturbation: extra random edges, hop masks recomputed. |
 | `select_best.py` | Picks a tuning winner by validation MAE and prints it as CLI flags. |
 | `report.py` | `REPORT.md` + `results.csv`. |
-| `run.sh` | The whole experiment from one nohup call; resumable; pushes after PART A and after PART B. |
+| `run.sh` | The whole experiment from one nohup call: PART B first, pushed, then PART A and the robustness check. Resumable, multi-GPU via `--gpus`. |
 | `test_*.py` | CPU tests (see above). |
 
 The model file `model_hop_masked_transformer.py` gained one optional argument,
@@ -105,8 +128,7 @@ evaluation adds `log p`. The diagonal is never gated. The penalty is
 again over layers (so β means the same thing at any depth) and added to the loss
 as `β · KL`.
 
-**Cost.** The bisection is the dominant elementwise work: ~20 passes over the
-`(B, H, N, N)` score tensor per layer. On CPU, the normalization step alone
-measures ~17× softmax at `n_iter=20`; on GPU the matmuls absorb much of that, but
-expect B1/B3 epochs to run noticeably slower than A and B2. Lower
-`--entmax_n_iter` if that matters.
+**Cost.** The bisection is the dominant elementwise work: ~15 passes over the
+`(B, H, N, N)` score tensor per layer. On CPU the normalization step alone
+measures ~11× softmax at `n_iter=15`; on GPU the matmuls absorb much of that,
+but expect B1/B3 epochs to run slower than A and B2.

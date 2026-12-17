@@ -97,7 +97,8 @@ print(f"[stub] wrote {out}")
 '''
 
 
-def run_pipeline(workdir: str, extra_env: dict) -> subprocess.CompletedProcess:
+def run_pipeline(workdir: str, extra_env: dict,
+                 extra_args=()) -> subprocess.CompletedProcess:
     stub_path = os.path.join(workdir, "stub_train.py")
     with open(stub_path, "w") as f:
         f.write(STUB)
@@ -108,8 +109,9 @@ def run_pipeline(workdir: str, extra_env: dict) -> subprocess.CompletedProcess:
         **extra_env,
     })
     return subprocess.run(
-        ["bash", os.path.join("scripts", "struct_sparse", "run.sh"), "--quick"],
-        cwd=EXP_DIR, env=env, capture_output=True, text=True, timeout=600)
+        ["bash", os.path.join("scripts", "struct_sparse", "run.sh"), "--quick",
+         *extra_args],
+        cwd=EXP_DIR, env=env, capture_output=True, text=True, timeout=900)
 
 
 def test_run_sh(workdir):
@@ -141,13 +143,17 @@ def test_run_sh(workdir):
 
     prog = open(os.path.join(logs, "progress.txt"), encoding="utf-8").read()
     stages = [l.split("START  ")[1] for l in prog.splitlines() if "START  " in l]
-    expected = ["PART A", "PART B tuning", "PART B final", "Robustness", "Report"]
+    expected = ["PART B tuning", "PART B finals", "Report (PART B only)",
+                "PART A", "Robustness", "Report"]
     check("progress.txt records the stages in order",
           len(stages) == len(expected)
           and all(s.startswith(e) for s, e in zip(stages, expected)),
           " -> ".join(s[:24] for s in stages))
     check("progress.txt records elapsed time per stage",
-          prog.count("elapsed") == 5, f"{prog.count('elapsed')} END lines")
+          prog.count("elapsed") == len(expected),
+          f"{prog.count('elapsed')} END lines")
+    check("the chosen tuning configs are recorded in progress.txt",
+          "SELECT B1:" in prog and "SELECT B2:" in prog)
     check("quick mode does not push", "not pushing" in res.stdout,
           "run.sh reported quick mode")
 
@@ -163,6 +169,9 @@ def test_run_sh(workdir):
     res2 = run_pipeline(workdir, {})
     after = {p: os.path.getmtime(os.path.join(dp, p))
              for dp, _, fs in os.walk(base) for p in fs if p.endswith(".json")}
+    check("PART B runs before PART A",
+          prog.index("PART B finals") < prog.index("PART A"),
+          "B first, as asked")
     check("re-running skips completed runs",
           res2.returncode == 0 and before == after
           and res2.stdout.count("skip") >= 10,
@@ -170,8 +179,27 @@ def test_run_sh(workdir):
     return base
 
 
+def test_multi_gpu(workdir):
+    print("2. --gpus spreads the pending runs over several GPUs")
+    for d in ("results/struct_sparse_quick", "logs/struct_sparse_quick",
+              "checkpoints_struct_sparse_quick"):
+        shutil.rmtree(os.path.join(EXP_DIR, d), ignore_errors=True)
+    res = run_pipeline(workdir, {}, extra_args=["--gpus", "0 1"])
+    check("run.sh exits 0 with --gpus", res.returncode == 0,
+          f"rc={res.returncode}")
+    check("both GPUs are used", "on GPU 0" in res.stdout and "on GPU 1" in res.stdout,
+          f"{res.stdout.count('on GPU 0')} run(s) on 0, "
+          f"{res.stdout.count('on GPU 1')} run(s) on 1")
+    base = os.path.join(EXP_DIR, "results", "struct_sparse_quick")
+    n = sum(len(fs) for _, _, fs in os.walk(base))
+    check("every run still produced a result", n >= 9, f"{n} files under {base}")
+    check("comma-separated --gpus is accepted too",
+          run_pipeline(workdir, {}, extra_args=["--gpus", "0,1"]).returncode == 0)
+    return base
+
+
 def test_report(base):
-    print("2. the generated report")
+    print("3. the generated report")
     md = open(os.path.join(base, "REPORT.md"), encoding="utf-8").read()
     for heading in ("PART A vs Optuna trial #103", "Decision rule",
                     "Final results", "Tuning (validation MAE only",
@@ -197,8 +225,39 @@ def test_report(base):
           all("attn_attn_activation" in r for r in rows if r["stage"] == "final"))
 
 
+def test_report_without_part_a(base, workdir):
+    print("4. the interim report, before PART A has run")
+    stash = os.path.join(workdir, "partA_stash")
+    shutil.move(os.path.join(base, "partA"), stash)
+    os.makedirs(os.path.join(base, "partA"), exist_ok=True)
+    try:
+        out = subprocess.run(
+            [sys.executable, "-m", "scripts.struct_sparse.report",
+             "--dir", os.path.relpath(base, EXP_DIR)],
+            cwd=EXP_DIR, capture_output=True, text=True)
+        check("the report still builds with no baseline", out.returncode == 0,
+              out.stderr.strip()[-300:])
+        md = open(os.path.join(base, "REPORT.md"), encoding="utf-8").read()
+        check("it says the baseline is pending",
+              "PART B only (baseline pending)" in md
+              and "has not run yet" in md)
+        check("it still shows PART B's own numbers",
+              "| B1 — entmax |" in md and "test MAE (mean ± std)" in md)
+        verdict = md[md.index("## 7. Verdict"):]
+        check("it gives no verdict yet",
+              "no verdict can be given" in verdict
+              and "**helps**" not in verdict and "**hurts**" not in verdict,
+              "the rule's own wording in section 2 is not a verdict")
+        check("it still shows the tuning table and the diagnostics",
+              "Tuning (validation MAE only" in md
+              and "Sparsity diagnostics" in md)
+    finally:
+        shutil.rmtree(os.path.join(base, "partA"), ignore_errors=True)
+        shutil.move(stash, os.path.join(base, "partA"))
+
+
 def test_select_best(workdir):
-    print("3. select_best picks the lowest validation MAE")
+    print("5. select_best picks the lowest validation MAE")
     d = os.path.join(workdir, "tune")
     os.makedirs(d, exist_ok=True)
     specs = [("B1_fixed_a1.5_w0.1", 0.250, {"entmax_warmup_frac": 0.1}),
@@ -234,7 +293,11 @@ def main() -> int:
     try:
         base = test_run_sh(workdir)
         print()
+        base = test_multi_gpu(workdir)
+        print()
         test_report(base)
+        print()
+        test_report_without_part_a(base, workdir)
         print()
         test_select_best(workdir)
         print()

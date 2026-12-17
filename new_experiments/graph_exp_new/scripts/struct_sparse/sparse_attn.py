@@ -48,7 +48,7 @@ class SparseAttnConfig:
     entmax_alpha_mode: str = "fixed"        # fixed | learnable
     entmax_alpha: float = 1.5               # target alpha when mode=fixed
     entmax_warmup_frac: float = 0.2         # anneal alpha 1 -> target over this
-    entmax_n_iter: int = 20                 # bisection steps (see entmax.py)
+    entmax_n_iter: int = 15                 # bisection steps (see entmax.py)
 
     attn_ib: str = "off"                    # off | on
     ib_temp: float = 1.0                    # concrete relaxation temperature

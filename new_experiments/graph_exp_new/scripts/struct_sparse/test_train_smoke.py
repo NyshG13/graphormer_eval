@@ -91,6 +91,12 @@ def _loaders(batch_size=8, **_):
     return (*out, *splits, info)
 
 
+def _resume_path(args) -> str:
+    """Where the trainer keeps this run's resume state."""
+    ckpt = args.ckpt or os.path.splitext(args.out)[0] + ".pt"
+    return os.path.splitext(ckpt)[0] + "_resume.pt"
+
+
 def _args(tmp, variant, tag=None, **over):
     argv = ["--variant", variant, "--seed", "0",
             "--out", os.path.join(tmp, f"{tag or variant}.json"),
@@ -176,8 +182,54 @@ def test_ib_in_loss(tmp):
               for x in g))
 
 
+def test_resume_equals_uninterrupted(tmp):
+    print("3. stopping and resuming reproduces the uninterrupted run exactly")
+    # Reference: four epochs in one go.
+    ref_args = _args(tmp, "B3", tag="resume_ref", max_epochs=4, patience=4,
+                     attn_activation="entmax", entmax_alpha_mode="learnable",
+                     attn_ib="on")
+    ref = T.train(ref_args, T.config_from_args(ref_args))
+
+    # Same run, stopped after 2 epochs, then resumed with the same command.
+    cut_args = _args(tmp, "B3", tag="resume_cut", max_epochs=4, patience=4,
+                     attn_activation="entmax", entmax_alpha_mode="learnable",
+                     attn_ib="on")
+    cut_args.stop_after_epochs = 2
+    first = T.train(cut_args, T.config_from_args(cut_args))
+    check("a stopped run writes no result", first is None)
+    resume_path = _resume_path(cut_args)
+    check("a stopped run leaves a resume state", os.path.exists(resume_path))
+
+    cut_args.stop_after_epochs = 0
+    got = T.train(cut_args, T.config_from_args(cut_args))
+    check("the resumed run finishes", got is not None and got["epochs_run"] == 4)
+    same = [abs(a["val_mae"] - b["val_mae"]) for a, b
+            in zip(ref["history"], got["history"])]
+    check("every epoch's validation MAE matches the uninterrupted run",
+          max(same) == 0.0,
+          "val MAE per epoch: "
+          + ", ".join(f"{h['val_mae']:.6f}" for h in got["history"]))
+    check("the same epoch is selected as best",
+          ref["best_epoch"] == got["best_epoch"]
+          and ref["best_val_mae"] == got["best_val_mae"],
+          f"epoch {got['best_epoch']}, val {got['best_val_mae']:.6f}")
+    check("the resume state is removed once the run completes",
+          not os.path.exists(resume_path))
+
+    # A resume state from a different config must be ignored, not applied.
+    other = _args(tmp, "A", tag="resume_other", max_epochs=4, patience=4)
+    other.stop_after_epochs = 2
+    T.train(other, T.config_from_args(other))
+    stolen = _args(tmp, "A", tag="resume_stolen", max_epochs=4, patience=4,
+                   batch_size=4)
+    shutil.copy(_resume_path(other), _resume_path(stolen))
+    res = T.train(stolen, T.config_from_args(stolen))
+    check("a resume state from another configuration is ignored",
+          res is not None and res["epochs_run"] == 4)
+
+
 def test_resume_skip(tmp):
-    print("3. an existing result JSON makes the run a no-op")
+    print("4. an existing result JSON makes the run a no-op")
     out = os.path.join(tmp, "skip.json")
     with open(out, "w") as f:
         json.dump({"variant": "A", "best_val_mae": 0.1}, f)
@@ -194,7 +246,7 @@ def test_resume_skip(tmp):
 
 
 def test_extra_edges(tmp, results):
-    print("4. extra random edges: counts, determinism, mask recomputation")
+    print("5. extra random edges: counts, determinism, mask recomputation")
     rng = np.random.RandomState(1)
     g = _random_graph(rng, 20, 21)
     e0 = g.edge_index.shape[1] // 2
@@ -245,6 +297,8 @@ def main() -> int:
         results = test_variants(tmp)
         print()
         test_ib_in_loss(tmp)
+        print()
+        test_resume_equals_uninterrupted(tmp)
         print()
         test_resume_skip(tmp)
         print()

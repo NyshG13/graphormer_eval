@@ -119,7 +119,7 @@ class _EntmaxBisect(torch.autograd.Function):
 def entmax_bisect(X: torch.Tensor,
                   alpha: Union[float, torch.Tensor] = 1.5,
                   dim: int = -1,
-                  n_iter: int = 20) -> torch.Tensor:
+                  n_iter: int = 15) -> torch.Tensor:
     """alpha-entmax of ``X`` along ``dim`` (no masking logic; see ``masked_entmax``).
 
     ``alpha`` is a float, a 0-dim tensor, or a tensor broadcastable to X's shape
@@ -140,7 +140,7 @@ def masked_entmax(
     allowed: torch.Tensor,
     alpha: Union[float, torch.Tensor] = 1.5,
     dim: int = -1,
-    n_iter: int = 20,
+    n_iter: int = 15,
 ) -> torch.Tensor:
     """Row-normalise ``scores`` with alpha-entmax, honouring ``allowed``.
 
@@ -156,8 +156,9 @@ def masked_entmax(
                  (4, 16, 150, 150) logits at alpha=1.5 against a 80-step
                  reference: 15 steps already recover the exact support
                  (max error 3e-5), 20 steps give max error 1.2e-6. The
-                 default is 20; the entmax package ships 50, which costs
-                 2.5x as much for no visible difference here.
+                 default is 15, chosen to keep the B1/B3 runs affordable;
+                 the entmax package ships 50, which costs over 3x as much
+                 for no visible difference here.
 
     Returns:
         Probabilities with the same shape as ``scores``.

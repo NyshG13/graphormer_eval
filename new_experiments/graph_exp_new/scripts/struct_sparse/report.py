@@ -145,13 +145,43 @@ def section_rule() -> List[str]:
     ]
 
 
+def _b_only_table(final: Dict[str, List[dict]]) -> List[str]:
+    """PART B's numbers on their own, for the interim report pushed before A."""
+    L = ["PART A (the softmax baseline) has not run yet, so there is nothing to "
+         "compare against and the decision rule cannot be applied. PART B's own "
+         "numbers so far:", "",
+         "| variant | test MAE (mean ± std) | val MAE (mean ± std) | seeds | "
+         "params | mean train time (h) |",
+         "|---|---|---|---|---|---|"]
+    any_rows = False
+    for key in ("B1", "B2", "B3"):
+        runs = final.get(key) or []
+        if not runs:
+            L.append(f"| {VARIANT_LABEL[key]} | _not run_ | | | | |")
+            continue
+        any_rows = True
+        t = [r["test_mae"] for r in runs if r.get("test_mae") is not None]
+        v = [r["best_val_mae"] for r in runs]
+        hours = sum(r.get("train_time_s", 0) for r in runs) / 3600 / len(runs)
+        L.append(f"| {VARIANT_LABEL[key]} | "
+                 f"{_fmt(mean(t) if t else None)} ± {_std(t):.4f} | "
+                 f"{_fmt(mean(v) if v else None)} ± {_std(v):.4f} | "
+                 f"{', '.join(str(r['seed']) for r in sorted(runs, key=lambda r: r['seed']))} | "
+                 f"{runs[0]['n_params']:,} | {hours:.2f} |")
+    L += ["", f"Reference point until PART A lands: trial #103's recorded "
+          f"validation MAE, **{REFERENCE_VAL_MAE:.4f}** — a validation number "
+          f"from a single run, not a test number and not a seed mean, so treat "
+          f"any comparison with it as indicative only.", ""]
+    return L if any_rows else L[:2] + ["_No PART B final runs yet._", ""]
+
+
 def section_final(A: List[dict], final: Dict[str, List[dict]]) -> List[str]:
     n_seeds = len({r["seed"] for r in A})
     L = [f"## 3. Final results ({n_seeds} seed{'s' if n_seeds != 1 else ''} each)", ""]
     a_test = _per_seed(A, "test_mae")
-    a_val = _per_seed(A, "best_val_mae")
     if not a_test:
-        return L + ["_PART A test results missing._", ""]
+        return ["## 3. Final results — PART B only (baseline pending)", ""] \
+            + _b_only_table(final)
     a_t = [a_test[s] for s in sorted(a_test)]
     a_std = _std(a_t)
 
@@ -345,7 +375,10 @@ def section_verdict(A, final) -> List[str]:
     L = ["## 7. Verdict", ""]
     a_test = _per_seed(A, "test_mae")
     if not a_test:
-        return L + ["_PART A test results missing._", ""]
+        return L + [
+            "PART A has not run yet. The decision rule compares each variant "
+            "with A on the same seeds, so no verdict can be given — this report "
+            "is the PART B half of the experiment.", ""]
     a_t = [a_test[s] for s in sorted(a_test)]
     a_std = _std(a_t)
     for key in ("B1", "B2", "B3"):

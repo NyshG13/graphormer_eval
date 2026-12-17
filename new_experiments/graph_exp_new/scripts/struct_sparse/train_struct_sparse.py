@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
                    choices=["fixed", "learnable"])
     p.add_argument("--entmax_alpha", type=float, default=1.5)
     p.add_argument("--entmax_warmup_frac", type=float, default=0.2)
-    p.add_argument("--entmax_n_iter", type=int, default=20)
+    p.add_argument("--entmax_n_iter", type=int, default=15)
     p.add_argument("--attn_ib", default="off", choices=["off", "on"])
     p.add_argument("--ib_temp", type=float, default=1.0)
     p.add_argument("--ib_beta", type=float, default=1.0)
@@ -106,6 +106,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--train_fraction", type=float, default=1.0,
                    help="<1 subsamples the train split (smoke test only).")
 
+    p.add_argument("--stop_after_epochs", type=int, default=0,
+                   help="Stop cleanly after this many epochs of THIS invocation, "
+                        "keeping the resume state, and write no result JSON. 0 "
+                        "means run to completion. Used by the resume test and "
+                        "for a planned interruption.")
     p.add_argument("--device", default=None)
     p.add_argument("--num_workers", type=int, default=4)
     p.add_argument("--dist_mask_workers", type=int, default=8)
@@ -185,6 +190,66 @@ def _subset_loader(loader, fraction, seed=0):
     return TorchDataLoader(Subset(ds, idx), batch_size=loader.batch_size,
                            shuffle=True, num_workers=loader.num_workers,
                            collate_fn=collate_fn)
+
+
+def _fingerprint(args, cfg: SparseAttnConfig) -> str:
+    """Identifies the run, so a resume state is never applied to another one."""
+    import hashlib
+
+    payload = json.dumps({"cfg": cfg.to_dict(), "seed": args.seed,
+                          "variant": args.variant,
+                          "max_epochs": args.max_epochs,
+                          "patience": args.patience,
+                          "batch_size": args.batch_size,
+                          "train_fraction": args.train_fraction,
+                          "config_103": CONFIG_103}, sort_keys=True)
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def _save_resume(path, model, optimizer, scheduler, state: dict) -> None:
+    """Per-epoch resume state: weights, optimizer, scheduler, counters, RNG.
+
+    The RNG states are included so that resuming reproduces the uninterrupted
+    trajectory exactly — otherwise the shuffling and dropout draws would differ
+    and a resumed B run would not be comparable to an uninterrupted A run.
+    """
+    blob = {
+        "model": model.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "scheduler": scheduler.state_dict(),
+        "state": state,
+        "rng_torch": torch.get_rng_state(),
+        "rng_numpy": np.random.get_state(),
+        "rng_cuda": (torch.cuda.get_rng_state_all()
+                     if torch.cuda.is_available() else None),
+    }
+    tmp = path + ".tmp"
+    torch.save(blob, tmp)
+    os.replace(tmp, path)
+
+
+def _load_resume(path, model, optimizer, scheduler, device, fingerprint):
+    """Restore a resume state. Returns the counters dict, or None."""
+    if not os.path.exists(path):
+        return None
+    blob = torch.load(path, map_location=device, weights_only=False)
+    st = blob["state"]
+    if st.get("fingerprint") != fingerprint:
+        print(f"  [resume] ignoring {path}: it belongs to a different "
+              f"configuration", flush=True)
+        return None
+    model.load_state_dict(blob["model"])
+    optimizer.load_state_dict(blob["optimizer"])
+    scheduler.load_state_dict(blob["scheduler"])
+    torch.set_rng_state(blob["rng_torch"].cpu().to(torch.uint8))
+    np.random.set_state(blob["rng_numpy"])
+    if blob.get("rng_cuda") is not None and torch.cuda.is_available():
+        try:
+            torch.cuda.set_rng_state_all([t.cpu().to(torch.uint8)
+                                          for t in blob["rng_cuda"]])
+        except Exception as e:      # different device count after a GPU change
+            print(f"  [resume] CUDA RNG not restored ({e})", flush=True)
+    return st
 
 
 def _move(batch, device):
@@ -287,6 +352,9 @@ def train(args, cfg: SparseAttnConfig) -> dict:
 
     ckpt_path = args.ckpt or os.path.splitext(args.out)[0] + ".pt"
     os.makedirs(os.path.dirname(os.path.abspath(ckpt_path)) or ".", exist_ok=True)
+    # "_resume.pt" so the repo's *.pt ignore rule covers it too.
+    resume_path = os.path.splitext(ckpt_path)[0] + "_resume.pt"
+    fingerprint = _fingerprint(args, cfg)
 
     best_val = float("inf")          # MAE: lower is better
     best_epoch = -1
@@ -294,13 +362,31 @@ def train(args, cfg: SparseAttnConfig) -> dict:
     epochs_since_improve = 0
     history = []
     step = {"n": 0}
+    start_epoch = 0
+
+    st = _load_resume(resume_path, model, optimizer, scheduler, device,
+                      fingerprint)
+    if st is not None:
+        best_val = st["best_val"]
+        best_epoch = st["best_epoch"]
+        best_stats = st["best_stats"]
+        epochs_since_improve = st["epochs_since_improve"]
+        history = st["history"]
+        step["n"] = st["step"]
+        start_epoch = st["next_epoch"]
+        print(f"  [resume] continuing from epoch {start_epoch} "
+              f"(best val {best_val:.4f} at epoch {best_epoch})", flush=True)
 
     def progress_fn():
         step["n"] += 1
         return min(1.0, step["n"] / total_steps)
 
     t_start = time.time()
-    for epoch in range(args.max_epochs):
+    prior_time = (st or {}).get("elapsed_s", 0.0)
+    stop_after = args.stop_after_epochs or 0
+    epochs_this_call = 0
+    interrupted = False
+    for epoch in range(start_epoch, args.max_epochs):
         t0 = time.time()
         tr_loss, tr_mae = run_epoch(
             model, train_loader, task, device, cfg, optimizer=optimizer,
@@ -330,11 +416,35 @@ def train(args, cfg: SparseAttnConfig) -> dict:
               f"best {best_val:.4f} (ep {best_epoch})"
               + _stats_line(stats), flush=True)
 
+        _save_resume(resume_path, model, optimizer, scheduler, {
+            "fingerprint": fingerprint, "next_epoch": epoch + 1,
+            "best_val": best_val, "best_epoch": best_epoch,
+            "best_stats": best_stats,
+            "epochs_since_improve": epochs_since_improve,
+            "history": history, "step": step["n"],
+            "elapsed_s": prior_time + (time.time() - t_start),
+        })
+
         if epochs_since_improve >= args.patience:
             print(f"  [{args.variant} s{args.seed}] early stop at epoch {epoch}",
                   flush=True)
             break
-    train_time = time.time() - t_start
+
+        epochs_this_call += 1
+        if stop_after and epochs_this_call >= stop_after:
+            print(f"  [{args.variant} s{args.seed}] stopping after "
+                  f"{epochs_this_call} epochs of this run as asked; resume "
+                  f"state kept at {resume_path}", flush=True)
+            interrupted = True
+            break
+    train_time = prior_time + (time.time() - t_start)
+
+    if interrupted:
+        return None
+
+    # The run finished: the best-val checkpoint stays, the resume state goes.
+    if os.path.exists(resume_path):
+        os.remove(resume_path)
 
     result = {
         "variant": args.variant,
@@ -460,6 +570,8 @@ def main() -> int:
         return 0
 
     result = (robustness(args, cfg) if args.robust_from else train(args, cfg))
+    if result is None:          # stopped early on purpose; resume state kept
+        return 0
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     tmp = args.out + ".tmp"

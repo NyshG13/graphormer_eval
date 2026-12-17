@@ -1,27 +1,36 @@
 #!/usr/bin/env bash
-# EXP 1 — Peptides-struct: PART A (softmax, trial #103) vs PART B (sparse attention).
+# EXP 1 — Peptides-struct: PART B (sparse attention) vs PART A (softmax, trial #103).
 #
-# One nohup call runs everything, in order:
-#   PART A (4 seeds) -> push -> PART B tuning (val only) -> PART B final (4 seeds)
-#   -> robustness (extra random edges) -> report -> push
+# One nohup call runs everything, in this order:
+#   PART B tuning (validation only) -> PART B finals -> report -> push
+#   -> PART A (4 seeds) -> robustness (extra random edges) -> report -> push
 #
 #   cd new_experiments/graph_exp_new
 #   mkdir -p logs/struct_sparse
-#   nohup bash scripts/struct_sparse/run.sh > logs/struct_sparse/nohup.out 2>&1 &
+#   CUDA_VISIBLE_DEVICES=3 nohup bash scripts/struct_sparse/run.sh \
+#       > logs/struct_sparse/nohup.out 2>&1 &
 #
-# Resumable: a stage whose result JSON already exists is skipped, so re-running
-# the same command after an interruption continues where it stopped.
+# Resumable at two levels: a run whose result JSON exists is skipped, and a run
+# killed mid-training resumes from its per-epoch resume state (same trajectory,
+# RNG included). Stopping this script and starting it again — on a different set
+# of GPUs if you like — therefore loses no finished epochs.
 #
-#   --quick   2 epochs, 1 seed, 1 tuning config per variant; writes to
-#             results/struct_sparse_quick/ and never pushes.
+#   --gpus "0 1 3"   spread the pending runs over these physical GPUs, one run
+#                    per GPU at a time (default: CUDA_VISIBLE_DEVICES, else 3).
+#   --quick          2 epochs, 1 seed, 1 tuning config per variant; writes to
+#                    results/struct_sparse_quick/ and never pushes.
 
 set -u -o pipefail
 
 QUICK=0
-for arg in "$@"; do
-  case "$arg" in
-    --quick) QUICK=1 ;;
-    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+GPUS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --quick) QUICK=1; shift ;;
+    --gpus)  shift; [ $# -gt 0 ] || { echo "--gpus needs a value" >&2; exit 2; }
+             # shellcheck disable=SC2206
+             GPUS=(${1//,/ }); shift ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
 
@@ -34,8 +43,13 @@ REPO="$(git rev-parse --show-toplevel)"
 export TMPDIR="$REPO/external/tmp"
 mkdir -p "$TMPDIR"
 
-# Only physical GPU 3 unless the caller already chose a device.
-export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-3}"
+if [ ${#GPUS[@]} -eq 0 ]; then
+  # shellcheck disable=SC2206
+  GPUS=(${CUDA_VISIBLE_DEVICES:-3})
+  # shellcheck disable=SC2206
+  GPUS=(${GPUS[*]//,/ })
+fi
+NUM_GPUS=${#GPUS[@]}
 export PYTHONPATH="$EXP_DIR${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
@@ -66,42 +80,104 @@ stage_end()   {
   log "=== END $1 (${el}s)"
 }
 
-log "EXP 1 struct sparse attention | quick=$QUICK"
+log "EXP 1 struct sparse attention | quick=$QUICK | GPUs: ${GPUS[*]}"
 log "repo $REPO | exp dir $EXP_DIR | TMPDIR $TMPDIR"
-log "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
-python - <<'PY'
-import torch
+for gpu in "${GPUS[@]}"; do
+  CUDA_VISIBLE_DEVICES="$gpu" python - "$gpu" <<'PY'
+import sys, torch
+gpu = sys.argv[1]
 if torch.cuda.is_available():
-    print(f"GPU: {torch.cuda.get_device_name(0)} "
-          f"({torch.cuda.get_device_properties(0).total_memory/1e9:.1f} GB), "
-          f"visible devices: {torch.cuda.device_count()}", flush=True)
+    p = torch.cuda.get_device_properties(0)
+    print(f"GPU {gpu}: {p.name} ({p.total_memory/1e9:.1f} GB)", flush=True)
 else:
-    print("GPU: none visible — running on CPU", flush=True)
+    print(f"GPU {gpu}: not visible — a run placed here would fall back to CPU",
+          flush=True)
 PY
-note "=== run.sh start (quick=$QUICK, CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES)"
+done
+note "=== run.sh start (quick=$QUICK, GPUs ${GPUS[*]})"
 
 # STRUCT_SPARSE_TRAIN_CMD exists so the pipeline test can substitute a stub
 # trainer; leave it unset for real runs.
 TRAIN="${STRUCT_SPARSE_TRAIN_CMD:-python -m scripts.struct_sparse.train_struct_sparse}"
 
-# run <result-json> <log-name> <extra args...>
-run() {
+# ------------------------------------------------------------- dataset cache
+# Build the distance-mask cache once, in one process: several workers starting
+# at the same time would otherwise all compute it and write the same files.
+ensure_cache() {
+  if [ -n "${STRUCT_SPARSE_TRAIN_CMD:-}" ]; then return 0; fi   # stubbed tests
+  stage_start "Dataset cache"
+  CUDA_VISIBLE_DEVICES="" python - >> "$LOGS/dataset_cache.log" 2>&1 <<'PY'
+from data import get_loaders
+get_loaders(batch_size=32, num_workers=0, use_dist_masks=True, max_hops=40,
+            dist_mask_workers=8, dataset_name="Peptides-struct",
+            return_info=True)
+print("distance-mask cache ready", flush=True)
+PY
+  local rc=$?
+  stage_end "Dataset cache"
+  if [ $rc -ne 0 ]; then
+    log "FATAL: could not build the distance-mask cache — see $LOGS/dataset_cache.log"
+    note "FAIL   dataset cache"
+    exit 1
+  fi
+}
+
+# ------------------------------------------------------------- job dispatch
+# queue <result-json> <name> <args...>   — add one run to the current stage.
+JOBS=()
+queue() {
   local out="$1"; shift
   local name="$1"; shift
-  if [ -f "$out" ]; then
-    log "skip $name (result exists)"
+  JOBS+=("$out"$'\t'"$name"$'\t'"$*")
+}
+
+# One GPU's share of a stage: every NUM_GPUS-th queued run, in order.
+worker() {
+  local jobfile="$1" offset="$2" gpu="$3"
+  local rc=0 lineno=0 out name jobargs
+  while IFS=$'\t' read -r out name jobargs; do
+    lineno=$((lineno + 1))
+    [ $(( (lineno - 1) % NUM_GPUS )) -eq "$offset" ] || continue
+    if [ -f "$out" ]; then
+      log "skip $name (result exists)"
+      continue
+    fi
+    log "run  $name on GPU $gpu"
+    # shellcheck disable=SC2086
+    if CUDA_VISIBLE_DEVICES="$gpu" $TRAIN --out "$out" \
+          --ckpt "$CKPTS/$name.pt" ${RUN_ARGS[@]+"${RUN_ARGS[@]}"} $jobargs \
+          >> "$LOGS/$name.log" 2>&1; then
+      log "done $name"
+    else
+      log "FAILED $name (GPU $gpu) — see $LOGS/$name.log"
+      note "FAIL   $name (gpu $gpu)"
+      rc=1
+    fi
+  done < "$jobfile"
+  return $rc
+}
+
+# Run everything queued, spread over the GPUs, and wait for all of it.
+dispatch() {
+  local n=${#JOBS[@]}
+  if [ "$n" -eq 0 ]; then
+    log "nothing queued"
     return 0
   fi
-  log "run  $name"
-  # shellcheck disable=SC2086
-  $TRAIN --out "$out" --ckpt "$CKPTS/$name.pt" \
-      ${RUN_ARGS[@]+"${RUN_ARGS[@]}"} "$@" \
-      >> "$LOGS/$name.log" 2>&1
-  local rc=$?
-  if [ $rc -ne 0 ]; then
-    log "FAILED $name (exit $rc) — see $LOGS/$name.log"
-    note "FAIL   $name (exit $rc)"
-  fi
+  local jobfile="$TMPDIR/struct_sparse_jobs.$$.$RANDOM"
+  printf '%s\n' "${JOBS[@]}" > "$jobfile"
+  JOBS=()
+  log "dispatching $n run(s) over $NUM_GPUS GPU(s): ${GPUS[*]}"
+  local pids=() offset=0 rc=0
+  for gpu in "${GPUS[@]}"; do
+    worker "$jobfile" "$offset" "$gpu" &
+    pids+=($!)
+    offset=$((offset + 1))
+  done
+  for pid in "${pids[@]}"; do
+    wait "$pid" || rc=1
+  done
+  rm -f "$jobfile"
   return $rc
 }
 
@@ -137,20 +213,15 @@ push() {
   return 1
 }
 
-# --------------------------------------------------------------- PART A
-stage_start "PART A — softmax baseline (#103), ${#SEEDS[@]} seed(s)"
-for s in "${SEEDS[@]}"; do
-  run "$RESULTS/partA/A_s$s.json" "A_s$s" \
-      --variant A --seed "$s" --eval_test
-done
-stage_end "PART A"
-python -m scripts.struct_sparse.report --dir "$RESULTS" >> "$LOGS/report.log" 2>&1
-push "EXP1 struct sparse: PART A (softmax baseline, #103 config) results"
+report() {
+  python -m scripts.struct_sparse.report --dir "$RESULTS" 2>&1 \
+    | tee -a "$LOGS/report.log"
+}
 
-# --------------------------------------------------------------- PART B tuning
+ensure_cache
+
+# ========================================================== PART B — tuning
 stage_start "PART B tuning — validation MAE only, seed 0"
-
-# B1: alpha mode x warmup fraction
 if [ "$QUICK" -eq 1 ]; then
   B1_GRID=("fixed 1.5 0.1")
   B2_GRID=("1.0 0.7")
@@ -160,21 +231,20 @@ else
 fi
 
 for spec in "${B1_GRID[@]}"; do
+  # shellcheck disable=SC2086
   set -- $spec
-  mode="$1"; alpha="$2"; warm="$3"
-  run "$RESULTS/tune/B1_${mode}_a${alpha}_w${warm}.json" "B1_tune_${mode}_a${alpha}_w${warm}" \
+  queue "$RESULTS/tune/B1_${1}_a${2}_w${3}.json" "B1_tune_${1}_a${2}_w${3}" \
       --variant B1 --seed 0 \
-      --attn_activation entmax --entmax_alpha_mode "$mode" \
-      --entmax_alpha "$alpha" --entmax_warmup_frac "$warm"
+      --attn_activation entmax --entmax_alpha_mode "$1" \
+      --entmax_alpha "$2" --entmax_warmup_frac "$3"
 done
-
 for spec in "${B2_GRID[@]}"; do
+  # shellcheck disable=SC2086
   set -- $spec
-  beta="$1"; rfin="$2"
-  run "$RESULTS/tune/B2_b${beta}_r${rfin}.json" "B2_tune_b${beta}_r${rfin}" \
-      --variant B2 --seed 0 \
-      --attn_ib on --ib_beta "$beta" --ib_r_final "$rfin"
+  queue "$RESULTS/tune/B2_b${1}_r${2}.json" "B2_tune_b${1}_r${2}" \
+      --variant B2 --seed 0 --attn_ib on --ib_beta "$1" --ib_r_final "$2"
 done
+dispatch || log "some tuning runs failed — continuing with what finished"
 
 # B3 = best B1 x best B2, chosen on validation MAE alone.
 B1_FLAGS="$(python -m scripts.struct_sparse.select_best --dir "$RESULTS/tune" --prefix B1 --show 2>>"$LOGS/select.log")"
@@ -182,31 +252,48 @@ B2_FLAGS="$(python -m scripts.struct_sparse.select_best --dir "$RESULTS/tune" --
 log "best B1: $B1_FLAGS"
 log "best B2: $B2_FLAGS"
 if [ -z "$B1_FLAGS" ] || [ -z "$B2_FLAGS" ]; then
-  log "FATAL: could not select the best B1/B2 config — stopping before the final runs"
+  log "FATAL: could not select the best B1/B2 config — stopping before the finals"
   note "FAIL   tuning selection"
   exit 1
 fi
+note "SELECT B1: $B1_FLAGS"
+note "SELECT B2: $B2_FLAGS"
 # shellcheck disable=SC2086
-run "$RESULTS/tune/B3_best.json" "B3_tune_best" \
+queue "$RESULTS/tune/B3_best.json" "B3_tune_best" \
     --variant B3 --seed 0 $B1_FLAGS $B2_FLAGS
+dispatch || log "the B3 tuning run failed — continuing"
 stage_end "PART B tuning"
 
-# --------------------------------------------------------------- PART B final
-stage_start "PART B final — ${#SEEDS[@]} seed(s) per variant"
+# ========================================================== PART B — finals
+stage_start "PART B finals — ${#SEEDS[@]} seed(s) per variant"
 for s in "${SEEDS[@]}"; do
   # shellcheck disable=SC2086
-  run "$RESULTS/final/B1_s$s.json" "B1_s$s" \
+  queue "$RESULTS/final/B1_s$s.json" "B1_s$s" \
       --variant B1 --seed "$s" --eval_test $B1_FLAGS
   # shellcheck disable=SC2086
-  run "$RESULTS/final/B2_s$s.json" "B2_s$s" \
+  queue "$RESULTS/final/B2_s$s.json" "B2_s$s" \
       --variant B2 --seed "$s" --eval_test $B2_FLAGS
   # shellcheck disable=SC2086
-  run "$RESULTS/final/B3_s$s.json" "B3_s$s" \
+  queue "$RESULTS/final/B3_s$s.json" "B3_s$s" \
       --variant B3 --seed "$s" --eval_test $B1_FLAGS $B2_FLAGS
 done
-stage_end "PART B final"
+dispatch || log "some final B runs failed — continuing"
+stage_end "PART B finals"
 
-# --------------------------------------------------------------- robustness
+stage_start "Report (PART B only)"
+report
+stage_end "Report (PART B only)"
+push "EXP1 struct sparse: PART B (entmax / IB attention) results, before the baseline"
+
+# ========================================================== PART A
+stage_start "PART A — softmax baseline (#103), ${#SEEDS[@]} seed(s)"
+for s in "${SEEDS[@]}"; do
+  queue "$RESULTS/partA/A_s$s.json" "A_s$s" --variant A --seed "$s" --eval_test
+done
+dispatch || log "some PART A runs failed — continuing"
+stage_end "PART A"
+
+# ========================================================== robustness
 stage_start "Robustness — extra random edges on test (no retraining)"
 for s in "${SEEDS[@]}"; do
   for v in A B1 B2 B3; do
@@ -221,26 +308,20 @@ for s in "${SEEDS[@]}"; do
       log "skip robustness $v seed $s (no checkpoint at $ckpt)"
       continue
     fi
-    out="$RESULTS/robust/${v}_s$s.json"
-    if [ -f "$out" ]; then
-      log "skip robustness $v seed $s (result exists)"
-      continue
-    fi
     # shellcheck disable=SC2086
-    $TRAIN --variant "$v" --seed "$s" --out "$out" \
-        --robust_from "$ckpt" --extra_edge_frac 0.05 0.10 $flags \
-        >> "$LOGS/robust_${v}_s$s.log" 2>&1 \
-      || { log "FAILED robustness $v seed $s"; note "FAIL   robust ${v}_s$s"; }
+    queue "$RESULTS/robust/${v}_s$s.json" "robust_${v}_s$s" \
+        --variant "$v" --seed "$s" --robust_from "$ckpt" \
+        --extra_edge_frac 0.05 0.10 $flags
   done
 done
+dispatch || log "some robustness runs failed — continuing"
 stage_end "Robustness"
 
-# --------------------------------------------------------------- report
+# ========================================================== report
 stage_start "Report"
-python -m scripts.struct_sparse.report --dir "$RESULTS" 2>&1 | tee -a "$LOGS/report.log"
+report
 stage_end "Report"
-
-push "EXP1 struct sparse: PART B (entmax / IB attention) results and report"
+push "EXP1 struct sparse: PART A baseline, robustness and the full report"
 
 note "=== run.sh done"
 log "done. Report: $EXP_DIR/$RESULTS/REPORT.md"
