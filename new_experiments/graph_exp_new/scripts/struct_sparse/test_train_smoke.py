@@ -24,6 +24,18 @@ import torch_geometric
 from scipy.sparse.csgraph import floyd_warshall
 from torch.utils.data import DataLoader as TorchDataLoader
 
+# Make this repo importable however the file is invoked: as a module
+# (``python -m scripts.struct_sparse.<name>``) or as a script
+# (``python scripts/struct_sparse/<name>.py``), from any working directory.
+import os as _os
+import sys as _sys
+
+_EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
+    _os.path.abspath(__file__))))
+if _EXP_DIR not in _sys.path:
+    _sys.path.insert(0, _EXP_DIR)
+
+
 from data import DistMaskDataset, collate_with_dist_masks
 from scripts.struct_sparse import train_struct_sparse as T
 from scripts.struct_sparse.extra_edges import add_random_edges, extra_edge_test_loader

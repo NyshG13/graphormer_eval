@@ -30,6 +30,18 @@ from typing import Optional
 import numpy as np
 import torch
 
+# Make this repo importable however the file is invoked: as a module
+# (``python -m scripts.struct_sparse.<name>``) or as a script
+# (``python scripts/struct_sparse/<name>.py``), from any working directory.
+import os as _os
+import sys as _sys
+
+_EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
+    _os.path.abspath(__file__))))
+if _EXP_DIR not in _sys.path:
+    _sys.path.insert(0, _EXP_DIR)
+
+
 from data import get_loaders
 from metrics import build_task
 from model_hop_masked_transformer import HopMaskedTransformerModel

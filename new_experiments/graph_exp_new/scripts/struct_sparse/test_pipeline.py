@@ -17,6 +17,18 @@ import subprocess
 import sys
 import tempfile
 
+# Make this repo importable however the file is invoked: as a module
+# (``python -m scripts.struct_sparse.<name>``) or as a script
+# (``python scripts/struct_sparse/<name>.py``), from any working directory.
+import os as _os
+import sys as _sys
+
+_EXP_DIR = _os.path.dirname(_os.path.dirname(_os.path.dirname(
+    _os.path.abspath(__file__))))
+if _EXP_DIR not in _sys.path:
+    _sys.path.insert(0, _EXP_DIR)
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP_DIR = os.path.abspath(os.path.join(HERE, "..", ".."))
 

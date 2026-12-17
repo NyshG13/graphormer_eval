@@ -98,7 +98,7 @@ note "=== run.sh start (quick=$QUICK, GPUs ${GPUS[*]})"
 
 # STRUCT_SPARSE_TRAIN_CMD exists so the pipeline test can substitute a stub
 # trainer; leave it unset for real runs.
-TRAIN="${STRUCT_SPARSE_TRAIN_CMD:-python -m scripts.struct_sparse.train_struct_sparse}"
+TRAIN="${STRUCT_SPARSE_TRAIN_CMD:-python scripts/struct_sparse/train_struct_sparse.py}"
 
 # ------------------------------------------------------------- dataset cache
 # Build the distance-mask cache once, in one process: several workers starting
@@ -214,10 +214,23 @@ push() {
 }
 
 report() {
-  python -m scripts.struct_sparse.report --dir "$RESULTS" 2>&1 \
+  python scripts/struct_sparse/report.py --dir "$RESULTS" 2>&1 \
     | tee -a "$LOGS/report.log"
 }
 
+preflight() {
+  if python -c "import scripts.struct_sparse.sparse_attn" 2>/dev/null; then
+    return 0
+  fi
+  log "FATAL: cannot import scripts.struct_sparse from $EXP_DIR."
+  log "  Check that the branch is checked out and up to date:"
+  log "    git -C \"$REPO\" status --short --branch | head -1"
+  log "    ls $EXP_DIR/scripts/struct_sparse"
+  note "FAIL   preflight: scripts.struct_sparse not importable"
+  exit 1
+}
+
+preflight
 ensure_cache
 
 # ========================================================== PART B — tuning
@@ -247,8 +260,8 @@ done
 dispatch || log "some tuning runs failed — continuing with what finished"
 
 # B3 = best B1 x best B2, chosen on validation MAE alone.
-B1_FLAGS="$(python -m scripts.struct_sparse.select_best --dir "$RESULTS/tune" --prefix B1 --show 2>>"$LOGS/select.log")"
-B2_FLAGS="$(python -m scripts.struct_sparse.select_best --dir "$RESULTS/tune" --prefix B2 --show 2>>"$LOGS/select.log")"
+B1_FLAGS="$(python scripts/struct_sparse/select_best.py --dir "$RESULTS/tune" --prefix B1 --show 2>>"$LOGS/select.log")"
+B2_FLAGS="$(python scripts/struct_sparse/select_best.py --dir "$RESULTS/tune" --prefix B2 --show 2>>"$LOGS/select.log")"
 log "best B1: $B1_FLAGS"
 log "best B2: $B2_FLAGS"
 if [ -z "$B1_FLAGS" ] || [ -z "$B2_FLAGS" ]; then

@@ -60,20 +60,29 @@ workers would otherwise race to write the same memmap.
 CPU unit tests (no GPU, tiny tensors):
 
 ```bash
-python -m scripts.struct_sparse.test_sparse_attn    # entmax + gate maths
-python -m scripts.struct_sparse.test_train_smoke    # trainer wiring, synthetic data
-python -m scripts.struct_sparse.test_pipeline       # run.sh stages + report
+python scripts/struct_sparse/test_sparse_attn.py    # entmax + gate maths
+python scripts/struct_sparse/test_train_smoke.py    # trainer wiring, synthetic data
+python scripts/struct_sparse/test_pipeline.py       # run.sh stages + report
 ```
 
 One run on its own:
 
 ```bash
-python -m scripts.struct_sparse.train_struct_sparse \
+python scripts/struct_sparse/train_struct_sparse.py \
     --variant B3 --seed 0 --eval_test \
     --attn_activation entmax --entmax_alpha_mode learnable \
     --attn_ib on --ib_beta 1.0 --ib_r_final 0.7 \
     --out results/struct_sparse/final/B3_s0.json
 ```
+
+Every entry point is invoked by **file path**, not `python -m`. Both work, but
+the path form is immune to an installed distribution that ships its own
+top-level `scripts` package: such a package shadows this directory, because a
+regular package on `sys.path` beats a namespace directory whatever the order,
+and `python -m scripts.struct_sparse.<name>` then fails with
+`No module named 'scripts.struct_sparse'`. `scripts/__init__.py` and a small
+`sys.path` bootstrap in each entry point close that hole; `run.sh` additionally
+checks the import before it starts anything.
 
 ## Flags (defaults reproduce PART A exactly)
 
