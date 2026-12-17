@@ -463,7 +463,8 @@ class HopMaskedMHA(nn.Module):
     """
 
     def __init__(self, hidden_dim: int, num_heads: int, dropout: float = 0.0,
-                 block_diag_out: bool = False, v_head_dim: Optional[int] = None):
+                 block_diag_out: bool = False, v_head_dim: Optional[int] = None,
+                 sparse_attn_cfg=None):
         super().__init__()
         if hidden_dim % num_heads != 0:
             raise ValueError(
@@ -487,6 +488,13 @@ class HopMaskedMHA(nn.Module):
             self.out_proj = nn.Linear(self.v_dim, hidden_dim)
         self.attn_drop = nn.Dropout(dropout)
 
+        # Sparse-attention add-ons (entmax / IB gate). ``None`` -> plain softmax,
+        # i.e. exactly the behaviour this class had before the flags existed.
+        self.sparse = None
+        if sparse_attn_cfg is not None and sparse_attn_cfg.enabled:
+            from scripts.struct_sparse.sparse_attn import SparseAttn
+            self.sparse = SparseAttn(sparse_attn_cfg, num_heads)
+
     def forward(
         self,
         x: torch.Tensor,              # (B, N, d)
@@ -508,13 +516,24 @@ class HopMaskedMHA(nn.Module):
         # Padding masks (real-node check).
         key_pad = (~node_mask).unsqueeze(1).unsqueeze(2)      # (B, 1, 1, N)
         query_pad = (~node_mask).unsqueeze(1).unsqueeze(-1)   # (B, 1, N, 1)
-        scores = scores.masked_fill(key_pad, _NEG_INF)
-        scores = scores.masked_fill(query_pad, _NEG_INF)
 
-        attn = F.softmax(scores, dim=-1)
-        # Rows with no valid keys produce NaN — replace with zeros so the
-        # node simply gets a zero contribution from this head.
-        attn = torch.nan_to_num(attn, nan=0.0)
+        if self.sparse is None:
+            scores = scores.masked_fill(key_pad, _NEG_INF)
+            scores = scores.masked_fill(query_pad, _NEG_INF)
+
+            attn = F.softmax(scores, dim=-1)
+            # Rows with no valid keys produce NaN — replace with zeros so the
+            # node simply gets a zero contribution from this head.
+            attn = torch.nan_to_num(attn, nan=0.0)
+        else:
+            # Same set of permitted (query, key) pairs, as a mask rather than
+            # -inf fills, so entmax can zero them exactly and the IB gate can
+            # skip them. ``scores`` still carries the hop mask's -inf entries;
+            # the sparse path re-applies ``allowed`` over them.
+            allowed = (per_head_mask
+                       & node_mask.unsqueeze(1).unsqueeze(2)
+                       & node_mask.unsqueeze(1).unsqueeze(-1))
+            attn = self.sparse.probs(scores, allowed)
         attn = self.attn_drop(attn)
 
         out = torch.matmul(attn, v)                       # (B, H, N, Dv)
@@ -747,6 +766,7 @@ class HopMaskedTransformerLayer(nn.Module):
         gate_noise: float = 0.1,
         cross_hop_hop_embedding: bool = False,
         cross_hop_membership: Optional[torch.Tensor] = None,
+        sparse_attn_cfg=None,
     ):
         super().__init__()
         self.use_moe_gating = use_moe_gating
@@ -758,7 +778,7 @@ class HopMaskedTransformerLayer(nn.Module):
         else:
             self.attn = HopMaskedMHA(
                 hidden_dim, num_heads, dropout, block_diag_out=block_diag_out,
-                v_head_dim=v_head_dim,
+                v_head_dim=v_head_dim, sparse_attn_cfg=sparse_attn_cfg,
             )
         self.drop1 = nn.Dropout(dropout)
 
@@ -944,6 +964,7 @@ class HopMaskedTransformerModel(nn.Module):
         edge_feat_dim: Optional[int] = None,
         hop_offset_aug_prob: float = 0.2,
         hop_offset_max: int = 0,
+        sparse_attn_cfg=None,
     ):
         super().__init__()
         if hidden_dim % num_heads != 0:
@@ -1039,6 +1060,7 @@ class HopMaskedTransformerModel(nn.Module):
                     gate_noise=gate_noise,
                     cross_hop_hop_embedding=cross_hop_hop_embedding,
                     cross_hop_membership=membership,
+                    sparse_attn_cfg=sparse_attn_cfg,
                 )
             )
         self.layers = nn.ModuleList(layers)

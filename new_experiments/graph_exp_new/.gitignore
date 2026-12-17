@@ -12,3 +12,10 @@ logs/cora_llm_v2_quick/
 results/cora_llm_v2/optuna.db*
 results/cora_llm_v2_quick/
 configs/cora_llm_v2_quick/
+
+# struct_sparse (EXP 1) training artefacts; results/struct_sparse stays tracked
+checkpoints_struct_sparse/
+checkpoints_struct_sparse_quick/
+logs/struct_sparse/
+logs/struct_sparse_quick/
+results/struct_sparse_quick/

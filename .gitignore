@@ -186,3 +186,6 @@ data/
 datasets/
 temp_experiments/
 citeceer_experiments
+
+# Private TMPDIR used by the VM runners (never /tmp, which is cleaned mid-run)
+external/
