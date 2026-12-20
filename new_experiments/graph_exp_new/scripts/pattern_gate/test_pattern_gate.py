@@ -16,6 +16,8 @@ import sys
 import threading
 import time
 
+os.environ["CUDA_VISIBLE_DEVICES"] = "-1"      # before torch: these are CPU tests
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
 
@@ -197,6 +199,14 @@ def test_queue(tmp):
     except SystemExit:
         ok = time.time() - t0 < 30 and q.status("sleeper") is None
     check("stopping a worker stops its training run and leaves the job open", ok)
+
+    seen = f"{tmp}/r/env.json"
+    J._write(q.stage_file(1), [dict(mk("env", cmd=[
+        sys.executable, "-c", "import json, os; json.dump({k: os.environ[k] for k in "
+        f"('PATTERN_GATE_GPU', 'CUDA_VISIBLE_DEVICES')}}, open({seen!r}, 'w'))"]), out=seen)])
+    q.worker(1, "3")
+    check("the tests never use a GPU, and neither do the jobs they start",
+          list(J._read(seen).values()) == ["3", "-1"] and not torch.cuda.is_available())
 
     a = argparse.Namespace(results="r", ckpts="c", max_hops=40, quick=False)
     jobs = J.plan_stage1(a)

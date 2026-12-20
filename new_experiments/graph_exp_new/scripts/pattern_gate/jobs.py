@@ -166,8 +166,11 @@ class Queue:
             f.write(f"\n=== {name} | physical GPU {gpu} | "
                     f"{time.strftime('%Y-%m-%d %H:%M:%S')}\n{' '.join(job['cmd'])}\n")
             f.flush()
+            env = dict(os.environ, PATTERN_GATE_GPU=gpu)
+            if env.get("PATTERN_GATE_SYNTHETIC"):      # CPU tests: hide the GPUs
+                env["CUDA_VISIBLE_DEVICES"] = "-1"
             child = subprocess.Popen(job["cmd"], stdout=f, stderr=subprocess.STDOUT,
-                                     cwd=EXP_DIR)
+                                     cwd=EXP_DIR, env=env)
 
             def stop(signum, frame):
                 raise SystemExit(128 + signum)

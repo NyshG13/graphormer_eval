@@ -167,4 +167,5 @@ def read_json(path: str):
 
 def physical_gpu() -> str:
     """The physical GPU this process was given (inside it is always cuda:0)."""
-    return os.environ.get("CUDA_VISIBLE_DEVICES", "") or "cpu"
+    return (os.environ.get("PATTERN_GATE_GPU")
+            or os.environ.get("CUDA_VISIBLE_DEVICES") or "cpu")
