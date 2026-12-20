@@ -55,6 +55,10 @@ class SparseAttnConfig:
     ib_beta: float = 1.0                    # KL penalty weight
     ib_r: float = 0.9                       # prior keep-rate at step 0
     ib_r_final: float = 0.7                 # prior keep-rate after half training
+    # 0: r anneals over the first half of ``progress`` (the original EXP 1
+    # behaviour). >0: r anneals over this many EPOCHS, then stays fixed, however
+    # long the run is; the trainer calls ``set_ib_epoch`` once per epoch.
+    ib_r_epochs: int = 0
 
     def __post_init__(self):
         if self.attn_activation not in ("softmax", "entmax"):
@@ -69,6 +73,8 @@ class SparseAttnConfig:
             raise ValueError("entmax_alpha must lie in [1, 2]")
         if not 0.0 <= self.entmax_warmup_frac <= 1.0:
             raise ValueError("entmax_warmup_frac must lie in [0, 1]")
+        if self.ib_r_epochs < 0:
+            raise ValueError("ib_r_epochs must be >= 0")
 
     @property
     def use_entmax(self) -> bool:
@@ -85,6 +91,18 @@ class SparseAttnConfig:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def rate_at_epoch(cfg: SparseAttnConfig, epoch: int) -> float:
+    """Target keep-rate r for a 0-based epoch under the epoch-based schedule.
+
+    Linear from ``ib_r`` at epoch 0 to ``ib_r_final`` at epoch ``ib_r_epochs``,
+    constant from then on.
+    """
+    if cfg.ib_r_epochs <= 0:
+        raise ValueError("rate_at_epoch needs ib_r_epochs > 0")
+    w = min(1.0, max(0.0, epoch / float(cfg.ib_r_epochs)))
+    return cfg.ib_r + w * (cfg.ib_r_final - cfg.ib_r)
 
 
 def _logit(p: float) -> float:
@@ -128,6 +146,10 @@ class SparseAttn(nn.Module):
             self.ib_scale = None
             self.ib_bias = None
 
+        # Current epoch for the epoch-based r schedule. A plain attribute, not a
+        # buffer, so EXP 1 checkpoints keep loading with strict=True.
+        self.ib_epoch = 0
+
         # Last forward's IB penalty (scalar tensor), read by the layer/model.
         self.ib_penalty: Optional[torch.Tensor] = None
         # Diagnostics are off during training and switched on for eval passes.
@@ -156,10 +178,25 @@ class SparseAttn(nn.Module):
 
     # ---------------- IB prior ----------------
     def current_r(self) -> float:
-        """Prior keep-rate: ib_r -> ib_r_final linearly over the first half."""
+        """Prior keep-rate: ib_r -> ib_r_final, linearly over the first
+        ``ib_r_epochs`` epochs if that is set, else over the first half."""
+        if self.cfg.ib_r_epochs > 0:
+            return rate_at_epoch(self.cfg, self.ib_epoch)
         p = float(min(1.0, max(0.0, self.progress.item())))
         w = min(1.0, p / 0.5) if p < 0.5 else 1.0
         return self.cfg.ib_r + w * (self.cfg.ib_r_final - self.cfg.ib_r)
+
+    def gate_logits(self, scores: torch.Tensor,
+                    allowed: torch.Tensor) -> torch.Tensor:
+        """g_ij, with keep-probability p_ij = sigmoid(g_ij).
+
+        Hop-masked pairs arrive as -inf; zero them before the gate so no
+        inf/nan arithmetic (0 * -inf = nan) leaks into p or the penalty.
+        """
+        H = scores.shape[1]
+        gate_in = torch.where(allowed, scores, torch.zeros_like(scores))
+        return (self.ib_scale.view(1, H, 1, 1) * gate_in
+                + self.ib_bias.view(1, H, 1, 1))
 
     # ---------------- main entry ----------------
     def probs(self, scores: torch.Tensor, allowed: torch.Tensor) -> torch.Tensor:
@@ -178,11 +215,7 @@ class SparseAttn(nn.Module):
         diag = diag.view(1, 1, N, N)
 
         if self.cfg.use_ib:
-            # Hop-masked pairs arrive as -inf; zero them before the gate so no
-            # inf/nan arithmetic (0 * -inf = nan) leaks into p or the penalty.
-            gate_in = torch.where(allowed, scores, torch.zeros_like(scores))
-            logit_p = (self.ib_scale.view(1, H, 1, 1) * gate_in
-                       + self.ib_bias.view(1, H, 1, 1))
+            logit_p = self.gate_logits(scores, allowed)
             p_keep = torch.sigmoid(logit_p)
             if self.training:
                 # Binary concrete / relaxed Bernoulli sample.
@@ -301,6 +334,12 @@ def set_progress(model: nn.Module, progress: float) -> None:
     p = float(min(1.0, max(0.0, progress)))
     for s in _sparse_modules(model):
         s.progress.fill_(p)
+
+
+def set_ib_epoch(model: nn.Module, epoch: int) -> None:
+    """Tell every gate which (0-based) epoch it is, for ``ib_r_epochs``."""
+    for s in _sparse_modules(model):
+        s.ib_epoch = int(epoch)
 
 
 def ib_penalty(model: nn.Module) -> Optional[torch.Tensor]:

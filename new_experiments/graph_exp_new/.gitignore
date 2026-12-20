@@ -19,3 +19,9 @@ checkpoints_struct_sparse_quick/
 logs/struct_sparse/
 logs/struct_sparse_quick/
 results/struct_sparse_quick/
+checkpoints_pattern_gate*/
+results/pattern_gate*/queue/
+results/pattern_gate*/.run_lock/
+results/pattern_gate*_quick/
+logs/pattern_gate*_quick/
+logs/pattern_gate*/nohup.out
