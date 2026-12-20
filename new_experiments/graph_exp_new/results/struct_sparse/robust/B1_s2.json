@@ -1,0 +1,23 @@
+{
+  "variant": "B1",
+  "seed": 2,
+  "checkpoint": "checkpoints_struct_sparse/B1_s2.pt",
+  "edge_seed": 12345,
+  "attention": {
+    "attn_activation": "entmax",
+    "entmax_alpha_mode": "fixed",
+    "entmax_alpha": 1.5,
+    "entmax_warmup_frac": 0.1,
+    "entmax_n_iter": 15,
+    "attn_ib": "off",
+    "ib_temp": 1.0,
+    "ib_beta": 1.0,
+    "ib_r": 0.9,
+    "ib_r_final": 0.7
+  },
+  "by_extra_edge_frac": {
+    "0.0": 0.25243498199494313,
+    "0.05": 0.6914999014604117,
+    "0.1": 0.8182777173989537
+  }
+}

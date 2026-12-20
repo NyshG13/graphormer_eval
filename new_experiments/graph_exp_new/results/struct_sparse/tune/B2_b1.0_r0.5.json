@@ -1,0 +1,2710 @@
+{
+  "variant": "B2",
+  "seed": 0,
+  "dataset": "Peptides-struct",
+  "config_103": {
+    "hidden_dim": 128,
+    "num_heads": 16,
+    "ffn_ratio": 4,
+    "num_layers": 4,
+    "dropout": 0.05,
+    "hop_mode": "contiguous",
+    "hop_window": 1,
+    "num_global_heads": 0,
+    "graph_pool": "sum",
+    "lr": 0.0004334229665743819,
+    "weight_decay": 0.003434054497411511,
+    "max_hops": 40,
+    "batch_size": 32,
+    "warmup_ratio": 0.05,
+    "lr_min": 1e-06,
+    "grad_clip": 1.0,
+    "max_epochs": 200,
+    "patience": 10
+  },
+  "attention": {
+    "attn_activation": "softmax",
+    "entmax_alpha_mode": "fixed",
+    "entmax_alpha": 1.5,
+    "entmax_warmup_frac": 0.2,
+    "entmax_n_iter": 15,
+    "attn_ib": "on",
+    "ib_temp": 1.0,
+    "ib_beta": 1.0,
+    "ib_r": 0.9,
+    "ib_r_final": 0.5
+  },
+  "n_params": 850187,
+  "n_params_vs_103": 128,
+  "best_val_mae": 0.24562729699059774,
+  "best_epoch": 51,
+  "epochs_run": 62,
+  "train_time_s": 19024.5,
+  "reference_val_mae_103": 0.244492,
+  "max_epochs": 200,
+  "patience": 10,
+  "batch_size": 32,
+  "train_fraction": 1.0,
+  "test_mae": null,
+  "val_diagnostics_at_best": [
+    {
+      "zero_frac": [
+        0.0,
+        3.0213059289962985e-06,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "entropy": [
+        1.2579888105392456,
+        0.40672537684440613,
+        2.6061534881591797,
+        0.5159091353416443,
+        0.7055484056472778,
+        0.4426468014717102,
+        0.5800146460533142,
+        0.22660516202449799,
+        0.6129943132400513,
+        0.2934386134147644,
+        1.1298551559448242,
+        1.1785293817520142,
+        0.3603045344352722,
+        1.7155978679656982,
+        0.3025928735733032,
+        0.2744704484939575
+      ],
+      "p_mean": [
+        0.7042983174324036,
+        0.6915010809898376,
+        0.7068828344345093,
+        0.6937379837036133,
+        0.6951231956481934,
+        0.6956695914268494,
+        0.6949585676193237,
+        0.6933398246765137,
+        0.6937452554702759,
+        0.6946037411689758,
+        0.696468710899353,
+        0.6979038715362549,
+        0.6971759796142578,
+        0.7040568590164185,
+        0.6947946548461914,
+        0.6947926878929138
+      ],
+      "p_low_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ib_penalty": 0.0001321192248724401
+    },
+    {
+      "zero_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "entropy": [
+        0.6611491441726685,
+        0.9411640763282776,
+        0.992502748966217,
+        0.9927000999450684,
+        1.098197102546692,
+        1.0808714628219604,
+        0.8687824010848999,
+        0.6828156113624573,
+        0.692274272441864,
+        0.7708258032798767,
+        0.7658562660217285,
+        0.7904636263847351,
+        0.8271958231925964,
+        0.6831291913986206,
+        0.9330520629882812,
+        0.874713122844696
+      ],
+      "p_mean": [
+        0.6958125233650208,
+        0.6962428092956543,
+        0.6934575438499451,
+        0.6943885684013367,
+        0.6933327913284302,
+        0.6963454484939575,
+        0.6958929300308228,
+        0.6952046751976013,
+        0.694919228553772,
+        0.6947138905525208,
+        0.6963019371032715,
+        0.6934639811515808,
+        0.6969394087791443,
+        0.6949117183685303,
+        0.6965137124061584,
+        0.6966482400894165
+      ],
+      "p_low_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ib_penalty": 3.781010673264973e-05
+    },
+    {
+      "zero_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "entropy": [
+        0.6614392995834351,
+        0.6677628755569458,
+        0.9892147183418274,
+        0.9352835416793823,
+        0.9685001373291016,
+        0.9335349202156067,
+        1.1234393119812012,
+        0.7752947211265564,
+        0.7937182784080505,
+        0.9807510375976562,
+        0.7748943567276001,
+        0.7516947984695435,
+        0.7659417986869812,
+        0.7152326107025146,
+        0.7898094654083252,
+        0.8189224600791931
+      ],
+      "p_mean": [
+        0.6937097907066345,
+        0.6929313540458679,
+        0.6941243410110474,
+        0.6919835805892944,
+        0.6936137676239014,
+        0.6935755014419556,
+        0.6939002871513367,
+        0.6931992769241333,
+        0.6931917071342468,
+        0.6937488913536072,
+        0.6941502094268799,
+        0.6953343749046326,
+        0.6946758031845093,
+        0.6943711042404175,
+        0.6933257579803467,
+        0.6970775723457336
+      ],
+      "p_low_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ib_penalty": 1.539254662930034e-05
+    },
+    {
+      "zero_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        8.079800295490713e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "entropy": [
+        0.7821399569511414,
+        0.8745667338371277,
+        0.7432772517204285,
+        0.7812573313713074,
+        1.1258924007415771,
+        0.795769214630127,
+        0.919863224029541,
+        0.9312636256217957,
+        0.8141631484031677,
+        0.7420849800109863,
+        0.829323947429657,
+        0.8352262377738953,
+        0.7701318264007568,
+        0.8261658549308777,
+        0.7925414443016052,
+        0.6856139898300171
+      ],
+      "p_mean": [
+        0.6912140250205994,
+        0.6923261284828186,
+        0.6934703588485718,
+        0.693057119846344,
+        0.6921526193618774,
+        0.6929467916488647,
+        0.693648099899292,
+        0.6938252449035645,
+        0.6925563812255859,
+        0.6922532916069031,
+        0.692970335483551,
+        0.6926531195640564,
+        0.6927431225776672,
+        0.6943374276161194,
+        0.692344605922699,
+        0.6924325823783875
+      ],
+      "p_low_frac": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ib_penalty": 5.615394911728799e-06
+    }
+  ],
+  "history": [
+    {
+      "epoch": 0,
+      "train_mae": 0.6426413024444749,
+      "val_mae": 0.5641272576520238,
+      "train_loss": 0.642605138789205,
+      "val_loss": 0.5645104136369,
+      "seconds": 305.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.136,
+          "p_mean": 0.8989,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.177,
+          "p_mean": 0.8988,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.1827,
+          "p_mean": 0.8989,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.1786,
+          "p_mean": 0.8989,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        }
+      ]
+    },
+    {
+      "epoch": 1,
+      "train_mae": 0.48521709765636584,
+      "val_mae": 0.387782687825077,
+      "train_loss": 0.48514472070862263,
+      "val_loss": 0.38812604546546936,
+      "seconds": 306.7,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.8064,
+          "p_mean": 0.8982,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00021
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.9837,
+          "p_mean": 0.8966,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.1252,
+          "p_mean": 0.8974,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00017
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.1639,
+          "p_mean": 0.8979,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00018
+        }
+      ]
+    },
+    {
+      "epoch": 2,
+      "train_mae": 0.3843730943528406,
+      "val_mae": 0.32997277796167923,
+      "train_loss": 0.38434903976671836,
+      "val_loss": 0.3301933242441857,
+      "seconds": 308.6,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.6321,
+          "p_mean": 0.8965,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00039
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.8404,
+          "p_mean": 0.894,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00025
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.0799,
+          "p_mean": 0.8946,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00025
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.1471,
+          "p_mean": 0.8951,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00027
+        }
+      ]
+    },
+    {
+      "epoch": 3,
+      "train_mae": 0.34129758173707087,
+      "val_mae": 0.3257000289012247,
+      "train_loss": 0.3412857972523745,
+      "val_loss": 0.32604975039011813,
+      "seconds": 309.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.486,
+          "p_mean": 0.8925,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00042
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.6262,
+          "p_mean": 0.8887,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00019
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.8309,
+          "p_mean": 0.888,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00016
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 2.0236,
+          "p_mean": 0.8884,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00015
+        }
+      ]
+    },
+    {
+      "epoch": 4,
+      "train_mae": 0.32885566064676125,
+      "val_mae": 0.3032449053552604,
+      "train_loss": 0.32887193652636865,
+      "val_loss": 0.3034989127557572,
+      "seconds": 308.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.4111,
+          "p_mean": 0.8872,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00035
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.5253,
+          "p_mean": 0.8833,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.755,
+          "p_mean": 0.8825,
+          "p_low_frac": 0.0,
+          "ib_penalty": 6e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.955,
+          "p_mean": 0.8825,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        }
+      ]
+    },
+    {
+      "epoch": 5,
+      "train_mae": 0.3161340006632245,
+      "val_mae": 0.2909463679229962,
+      "train_loss": 0.31609538600725284,
+      "val_loss": 0.2911759706800931,
+      "seconds": 310.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.305,
+          "p_mean": 0.882,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00028
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.3955,
+          "p_mean": 0.8777,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.6109,
+          "p_mean": 0.8772,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.7948,
+          "p_mean": 0.8771,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 6,
+      "train_mae": 0.3049505618740522,
+      "val_mae": 0.2876663510349631,
+      "train_loss": 0.3049483652062276,
+      "val_loss": 0.287856057898639,
+      "seconds": 307.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2659,
+          "p_mean": 0.8768,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0002
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.349,
+          "p_mean": 0.8735,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.4665,
+          "p_mean": 0.8728,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.6879,
+          "p_mean": 0.8726,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 7,
+      "train_mae": 0.29829685433209085,
+      "val_mae": 0.28113027743535995,
+      "train_loss": 0.2982920439366032,
+      "val_loss": 0.2813437276915328,
+      "seconds": 308.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2379,
+          "p_mean": 0.8725,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00017
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2914,
+          "p_mean": 0.8692,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.3959,
+          "p_mean": 0.8686,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.5982,
+          "p_mean": 0.8684,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 8,
+      "train_mae": 0.29471599102905877,
+      "val_mae": 0.28253653419093516,
+      "train_loss": 0.2946932771626641,
+      "val_loss": 0.28269325380455956,
+      "seconds": 302.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2025,
+          "p_mean": 0.868,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1619,
+          "p_mean": 0.8651,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2518,
+          "p_mean": 0.8645,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.4821,
+          "p_mean": 0.8643,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 9,
+      "train_mae": 0.2896870172753996,
+      "val_mae": 0.2865588422630741,
+      "train_loss": 0.28964589255697587,
+      "val_loss": 0.28674690956122256,
+      "seconds": 305.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1719,
+          "p_mean": 0.8634,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2328,
+          "p_mean": 0.8611,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2435,
+          "p_mean": 0.8603,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.4664,
+          "p_mean": 0.8602,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 10,
+      "train_mae": 0.2889063963495041,
+      "val_mae": 0.2797190043912268,
+      "train_loss": 0.28889612892971317,
+      "val_loss": 0.279949570763601,
+      "seconds": 302.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1189,
+          "p_mean": 0.8592,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1346,
+          "p_mean": 0.8569,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1757,
+          "p_mean": 0.8564,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.3962,
+          "p_mean": 0.8562,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 11,
+      "train_mae": 0.2855666273123958,
+      "val_mae": 0.2726443022664949,
+      "train_loss": 0.28558532192426567,
+      "val_loss": 0.2728251665830612,
+      "seconds": 302.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0602,
+          "p_mean": 0.8554,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0692,
+          "p_mean": 0.8532,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1266,
+          "p_mean": 0.8525,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.3055,
+          "p_mean": 0.8522,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 12,
+      "train_mae": 0.27933624043402894,
+      "val_mae": 0.26723252824143445,
+      "train_loss": 0.27931718861355503,
+      "val_loss": 0.26738743361544937,
+      "seconds": 307.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0493,
+          "p_mean": 0.8513,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9856,
+          "p_mean": 0.8492,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0719,
+          "p_mean": 0.8482,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.3107,
+          "p_mean": 0.8482,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 13,
+      "train_mae": 0.2759960022321125,
+      "val_mae": 0.26492543568991467,
+      "train_loss": 0.2760175385895897,
+      "val_loss": 0.26506945266299053,
+      "seconds": 304.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0134,
+          "p_mean": 0.8474,
+          "p_low_frac": 0.0,
+          "ib_penalty": 7e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0029,
+          "p_mean": 0.8451,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0511,
+          "p_mean": 0.8444,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.2274,
+          "p_mean": 0.8442,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 14,
+      "train_mae": 0.2740640520852811,
+      "val_mae": 0.2634173096029951,
+      "train_loss": 0.27405208301018263,
+      "val_loss": 0.2635689618652814,
+      "seconds": 306.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0015,
+          "p_mean": 0.8435,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0766,
+          "p_mean": 0.8414,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.031,
+          "p_mean": 0.8405,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1955,
+          "p_mean": 0.8403,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 15,
+      "train_mae": 0.2715608074986974,
+      "val_mae": 0.26844295475242225,
+      "train_loss": 0.27157429943189904,
+      "val_loss": 0.26867396006845445,
+      "seconds": 314.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.002,
+          "p_mean": 0.8393,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0392,
+          "p_mean": 0.8372,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0064,
+          "p_mean": 0.8364,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1318,
+          "p_mean": 0.8362,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 16,
+      "train_mae": 0.2717280850018645,
+      "val_mae": 0.26537401204168964,
+      "train_loss": 0.27173340171575544,
+      "val_loss": 0.2655571693018691,
+      "seconds": 301.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9684,
+          "p_mean": 0.8352,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0161,
+          "p_mean": 0.8332,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.01,
+          "p_mean": 0.8325,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1401,
+          "p_mean": 0.8322,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 17,
+      "train_mae": 0.2699072483877113,
+      "val_mae": 0.26339791882611935,
+      "train_loss": 0.26989741483155416,
+      "val_loss": 0.26362191630552895,
+      "seconds": 307.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9336,
+          "p_mean": 0.8314,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9969,
+          "p_mean": 0.8294,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9638,
+          "p_mean": 0.8286,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.1265,
+          "p_mean": 0.8282,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 18,
+      "train_mae": 0.26570503959678893,
+      "val_mae": 0.2697039404617913,
+      "train_loss": 0.2656711056828499,
+      "val_loss": 0.26991180626496875,
+      "seconds": 304.7,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.96,
+          "p_mean": 0.8276,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0098,
+          "p_mean": 0.8255,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9592,
+          "p_mean": 0.8246,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.078,
+          "p_mean": 0.8243,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 19,
+      "train_mae": 0.2654742337183042,
+      "val_mae": 0.2588646315239945,
+      "train_loss": 0.2655158698558807,
+      "val_loss": 0.25903463139109417,
+      "seconds": 303.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9417,
+          "p_mean": 0.8232,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9388,
+          "p_mean": 0.8216,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9505,
+          "p_mean": 0.8206,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0703,
+          "p_mean": 0.8204,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 20,
+      "train_mae": 0.2626712866354112,
+      "val_mae": 0.2584180148795832,
+      "train_loss": 0.2626723045373664,
+      "val_loss": 0.25861641825878456,
+      "seconds": 304.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9185,
+          "p_mean": 0.8194,
+          "p_low_frac": 0.0,
+          "ib_penalty": 7e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9777,
+          "p_mean": 0.8176,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9536,
+          "p_mean": 0.8165,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0638,
+          "p_mean": 0.8163,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 21,
+      "train_mae": 0.2606900132301777,
+      "val_mae": 0.2628072306386281,
+      "train_loss": 0.2606910311123904,
+      "val_loss": 0.2630157323732768,
+      "seconds": 305.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9152,
+          "p_mean": 0.8153,
+          "p_low_frac": 0.0,
+          "ib_penalty": 7e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9483,
+          "p_mean": 0.8134,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9168,
+          "p_mean": 0.8126,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0367,
+          "p_mean": 0.8123,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 22,
+      "train_mae": 0.25944493155539666,
+      "val_mae": 0.2652685211943859,
+      "train_loss": 0.25942354202270507,
+      "val_loss": 0.2655183652492419,
+      "seconds": 308.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9095,
+          "p_mean": 0.8112,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9079,
+          "p_mean": 0.8095,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9176,
+          "p_mean": 0.8087,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 1.0049,
+          "p_mean": 0.8082,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 23,
+      "train_mae": 0.2599661965377116,
+      "val_mae": 0.26501279577990433,
+      "train_loss": 0.26000899321892684,
+      "val_loss": 0.26524474400363557,
+      "seconds": 306.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8904,
+          "p_mean": 0.8075,
+          "p_low_frac": 0.0,
+          "ib_penalty": 8e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9387,
+          "p_mean": 0.8056,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9509,
+          "p_mean": 0.8044,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.996,
+          "p_mean": 0.8042,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 24,
+      "train_mae": 0.257695723234996,
+      "val_mae": 0.2582811819444083,
+      "train_loss": 0.2576870832811384,
+      "val_loss": 0.258480188781268,
+      "seconds": 301.7,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9041,
+          "p_mean": 0.8038,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8763,
+          "p_mean": 0.8016,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9,
+          "p_mean": 0.8008,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9802,
+          "p_mean": 0.8003,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 25,
+      "train_mae": 0.25430014426751035,
+      "val_mae": 0.25765418982765503,
+      "train_loss": 0.25427841460880113,
+      "val_loss": 0.2577607799066256,
+      "seconds": 307.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.898,
+          "p_mean": 0.7998,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.919,
+          "p_mean": 0.7979,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9138,
+          "p_mean": 0.7967,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9755,
+          "p_mean": 0.7962,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 26,
+      "train_mae": 0.25125746920161135,
+      "val_mae": 0.2592495600973115,
+      "train_loss": 0.25131545553312584,
+      "val_loss": 0.2593755209690904,
+      "seconds": 305.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8753,
+          "p_mean": 0.7957,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9001,
+          "p_mean": 0.7938,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8925,
+          "p_mean": 0.7927,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9585,
+          "p_mean": 0.7923,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 27,
+      "train_mae": 0.25293143474059365,
+      "val_mae": 0.2639104887560797,
+      "train_loss": 0.25294686091296814,
+      "val_loss": 0.26402658775244675,
+      "seconds": 308.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8832,
+          "p_mean": 0.7915,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9085,
+          "p_mean": 0.7899,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8672,
+          "p_mean": 0.7888,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.929,
+          "p_mean": 0.7884,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 28,
+      "train_mae": 0.250451841571435,
+      "val_mae": 0.25557245066162987,
+      "train_loss": 0.25046901098069024,
+      "val_loss": 0.2557466460825646,
+      "seconds": 306.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8704,
+          "p_mean": 0.7875,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00011
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9367,
+          "p_mean": 0.7857,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8969,
+          "p_mean": 0.7848,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9219,
+          "p_mean": 0.7843,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 29,
+      "train_mae": 0.24881628139958398,
+      "val_mae": 0.2562132813452381,
+      "train_loss": 0.24880860053441103,
+      "val_loss": 0.256328844248432,
+      "seconds": 306.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8691,
+          "p_mean": 0.7837,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9271,
+          "p_mean": 0.782,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8769,
+          "p_mean": 0.7809,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9209,
+          "p_mean": 0.7803,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 30,
+      "train_mae": 0.24974202864109848,
+      "val_mae": 0.2559176114182436,
+      "train_loss": 0.24974580556154252,
+      "val_loss": 0.25612114696470023,
+      "seconds": 302.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8533,
+          "p_mean": 0.7801,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9561,
+          "p_mean": 0.7781,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9118,
+          "p_mean": 0.7769,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9302,
+          "p_mean": 0.7764,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 31,
+      "train_mae": 0.2455585187661001,
+      "val_mae": 0.25579270358570216,
+      "train_loss": 0.24551866856568,
+      "val_loss": 0.2559715092998661,
+      "seconds": 311.6,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8274,
+          "p_mean": 0.7758,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9127,
+          "p_mean": 0.7743,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8903,
+          "p_mean": 0.7727,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9051,
+          "p_mean": 0.7725,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 32,
+      "train_mae": 0.24456916560402026,
+      "val_mae": 0.260171397633624,
+      "train_loss": 0.24457913794938255,
+      "val_loss": 0.260269868455521,
+      "seconds": 304.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8367,
+          "p_mean": 0.7722,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8897,
+          "p_mean": 0.7702,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8774,
+          "p_mean": 0.7691,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8939,
+          "p_mean": 0.7685,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 33,
+      "train_mae": 0.24243879878480393,
+      "val_mae": 0.25105150722746955,
+      "train_loss": 0.2424561855109299,
+      "val_loss": 0.2512503962402474,
+      "seconds": 306.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8239,
+          "p_mean": 0.768,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9022,
+          "p_mean": 0.7663,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8729,
+          "p_mean": 0.7649,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8776,
+          "p_mean": 0.7643,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 34,
+      "train_mae": 0.24135778292478874,
+      "val_mae": 0.25651869598759613,
+      "train_loss": 0.24133233283372485,
+      "val_loss": 0.2567422100125927,
+      "seconds": 311.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8492,
+          "p_mean": 0.7644,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8867,
+          "p_mean": 0.7622,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8787,
+          "p_mean": 0.7611,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8943,
+          "p_mean": 0.7604,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 35,
+      "train_mae": 0.2401836704330086,
+      "val_mae": 0.2589372541401186,
+      "train_loss": 0.24017567345324684,
+      "val_loss": 0.2590462922641676,
+      "seconds": 307.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8317,
+          "p_mean": 0.7601,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00011
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8492,
+          "p_mean": 0.7584,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8506,
+          "p_mean": 0.757,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8712,
+          "p_mean": 0.7565,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 36,
+      "train_mae": 0.2390637453710212,
+      "val_mae": 0.2498560169520659,
+      "train_loss": 0.2390560520484167,
+      "val_loss": 0.2500008912119147,
+      "seconds": 305.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8294,
+          "p_mean": 0.7561,
+          "p_low_frac": 0.0,
+          "ib_penalty": 9e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8836,
+          "p_mean": 0.7542,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8498,
+          "p_mean": 0.7531,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8593,
+          "p_mean": 0.7525,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 37,
+      "train_mae": 0.23798011874202193,
+      "val_mae": 0.2577045286776942,
+      "train_loss": 0.2379841783467461,
+      "val_loss": 0.25779605993669324,
+      "seconds": 305.6,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8442,
+          "p_mean": 0.7529,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00015
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.906,
+          "p_mean": 0.7503,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8741,
+          "p_mean": 0.7489,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8602,
+          "p_mean": 0.7487,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 38,
+      "train_mae": 0.23591574598877765,
+      "val_mae": 0.2541186917349856,
+      "train_loss": 0.23593076550785233,
+      "val_loss": 0.25416774966128886,
+      "seconds": 308.5,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8254,
+          "p_mean": 0.7479,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9115,
+          "p_mean": 0.7463,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.865,
+          "p_mean": 0.7451,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8759,
+          "p_mean": 0.7445,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 39,
+      "train_mae": 0.23653982944499705,
+      "val_mae": 0.25698882668040735,
+      "train_loss": 0.23651399520390173,
+      "val_loss": 0.25708192239885463,
+      "seconds": 308.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.821,
+          "p_mean": 0.7447,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8687,
+          "p_mean": 0.742,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8587,
+          "p_mean": 0.7414,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8763,
+          "p_mean": 0.7406,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 40,
+      "train_mae": 0.23431848464346958,
+      "val_mae": 0.25055175246184425,
+      "train_loss": 0.2344170106246191,
+      "val_loss": 0.2506409469124389,
+      "seconds": 307.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8026,
+          "p_mean": 0.7403,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8781,
+          "p_mean": 0.7384,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8603,
+          "p_mean": 0.7372,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8645,
+          "p_mean": 0.7365,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 41,
+      "train_mae": 0.23255605348159608,
+      "val_mae": 0.2479827529724851,
+      "train_loss": 0.23253819754018504,
+      "val_loss": 0.24802192882315754,
+      "seconds": 304.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8039,
+          "p_mean": 0.7362,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00011
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8601,
+          "p_mean": 0.7343,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.858,
+          "p_mean": 0.7334,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8479,
+          "p_mean": 0.7326,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 42,
+      "train_mae": 0.2311117827984726,
+      "val_mae": 0.24660118358598263,
+      "train_loss": 0.23109079542405464,
+      "val_loss": 0.24671457932419974,
+      "seconds": 304.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8026,
+          "p_mean": 0.7322,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8333,
+          "p_mean": 0.7306,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8551,
+          "p_mean": 0.7294,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8385,
+          "p_mean": 0.7287,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 43,
+      "train_mae": 0.2291314210289038,
+      "val_mae": 0.2557813837542945,
+      "train_loss": 0.22912586068405824,
+      "val_loss": 0.2559042415798527,
+      "seconds": 307.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8071,
+          "p_mean": 0.728,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0001
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8471,
+          "p_mean": 0.7266,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8522,
+          "p_mean": 0.7254,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8542,
+          "p_mean": 0.7247,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 44,
+      "train_mae": 0.22822960334452994,
+      "val_mae": 0.2537060794200079,
+      "train_loss": 0.22821874754393803,
+      "val_loss": 0.25390552657924287,
+      "seconds": 310.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8239,
+          "p_mean": 0.7247,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00011
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8385,
+          "p_mean": 0.7223,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8416,
+          "p_mean": 0.7214,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.841,
+          "p_mean": 0.7207,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 45,
+      "train_mae": 0.22652551917619784,
+      "val_mae": 0.2498660661737646,
+      "train_loss": 0.22653481885790824,
+      "val_loss": 0.2500004096798701,
+      "seconds": 305.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.817,
+          "p_mean": 0.7213,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8225,
+          "p_mean": 0.7185,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8357,
+          "p_mean": 0.7176,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8453,
+          "p_mean": 0.7166,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 46,
+      "train_mae": 0.22463646376644375,
+      "val_mae": 0.2532711434708406,
+      "train_loss": 0.2246182044639307,
+      "val_loss": 0.25338888801124,
+      "seconds": 304.9,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8107,
+          "p_mean": 0.7168,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8448,
+          "p_mean": 0.7146,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8491,
+          "p_mean": 0.7136,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8394,
+          "p_mean": 0.7128,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 47,
+      "train_mae": 0.22497432961057987,
+      "val_mae": 0.2501885125352328,
+      "train_loss": 0.22497332744738635,
+      "val_loss": 0.25026416758151904,
+      "seconds": 309.7,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.802,
+          "p_mean": 0.7124,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8981,
+          "p_mean": 0.7112,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8649,
+          "p_mean": 0.7096,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8379,
+          "p_mean": 0.7086,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 48,
+      "train_mae": 0.22231791164115525,
+      "val_mae": 0.24748381790183285,
+      "train_loss": 0.22232178690678933,
+      "val_loss": 0.24766876048421207,
+      "seconds": 309.7,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8009,
+          "p_mean": 0.7092,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8694,
+          "p_mean": 0.7073,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8458,
+          "p_mean": 0.7056,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8274,
+          "p_mean": 0.7047,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 49,
+      "train_mae": 0.22232701605014693,
+      "val_mae": 0.2507094795120498,
+      "train_loss": 0.22233035551274524,
+      "val_loss": 0.2508248249961905,
+      "seconds": 305.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8119,
+          "p_mean": 0.7046,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00015
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8534,
+          "p_mean": 0.7033,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8448,
+          "p_mean": 0.7018,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.84,
+          "p_mean": 0.7006,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 50,
+      "train_mae": 0.21984485115427743,
+      "val_mae": 0.2578522114615911,
+      "train_loss": 0.21986482331857962,
+      "val_loss": 0.2580548000254043,
+      "seconds": 315.6,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7765,
+          "p_mean": 0.7008,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.872,
+          "p_mean": 0.6991,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8579,
+          "p_mean": 0.6977,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.833,
+          "p_mean": 0.6969,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.0
+        }
+      ]
+    },
+    {
+      "epoch": 51,
+      "train_mae": 0.2215546956961462,
+      "val_mae": 0.24562729699059774,
+      "train_loss": 0.22158643783015364,
+      "val_loss": 0.24577269795006268,
+      "seconds": 319.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7881,
+          "p_mean": 0.6968,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8535,
+          "p_mean": 0.6953,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8403,
+          "p_mean": 0.6939,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8281,
+          "p_mean": 0.6928,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 52,
+      "train_mae": 0.21953425070014104,
+      "val_mae": 0.24745000152132454,
+      "train_loss": 0.21951825066524394,
+      "val_loss": 0.2475761785490872,
+      "seconds": 309.1,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8037,
+          "p_mean": 0.6924,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8532,
+          "p_mean": 0.691,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8473,
+          "p_mean": 0.6896,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.827,
+          "p_mean": 0.6889,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 53,
+      "train_mae": 0.2174703423614282,
+      "val_mae": 0.2528127234879184,
+      "train_loss": 0.21745602466604289,
+      "val_loss": 0.25288952642107665,
+      "seconds": 309.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7867,
+          "p_mean": 0.6883,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8646,
+          "p_mean": 0.6874,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8581,
+          "p_mean": 0.6856,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8253,
+          "p_mean": 0.6849,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 54,
+      "train_mae": 0.21543302387158225,
+      "val_mae": 0.25591322586638865,
+      "train_loss": 0.21543819387169444,
+      "val_loss": 0.2560389707349751,
+      "seconds": 305.8,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7916,
+          "p_mean": 0.6856,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8557,
+          "p_mean": 0.6834,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8714,
+          "p_mean": 0.6819,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8377,
+          "p_mean": 0.6811,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 55,
+      "train_mae": 0.21606757834315557,
+      "val_mae": 0.25058336468083653,
+      "train_loss": 0.21605326822575402,
+      "val_loss": 0.2507556529894267,
+      "seconds": 304.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7905,
+          "p_mean": 0.6809,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00012
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8558,
+          "p_mean": 0.6793,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8721,
+          "p_mean": 0.6777,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8293,
+          "p_mean": 0.6769,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 56,
+      "train_mae": 0.21299734960314387,
+      "val_mae": 0.2513789107837201,
+      "train_loss": 0.2130203021799817,
+      "val_loss": 0.2515313690655852,
+      "seconds": 306.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7794,
+          "p_mean": 0.6769,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8446,
+          "p_mean": 0.6756,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8629,
+          "p_mean": 0.6739,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8272,
+          "p_mean": 0.673,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 57,
+      "train_mae": 0.21136347452619114,
+      "val_mae": 0.25083231483675456,
+      "train_loss": 0.2113322063403971,
+      "val_loss": 0.2510148256200634,
+      "seconds": 305.0,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7752,
+          "p_mean": 0.6726,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8565,
+          "p_mean": 0.6714,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8636,
+          "p_mean": 0.6703,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8364,
+          "p_mean": 0.669,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 58,
+      "train_mae": 0.21088311393258705,
+      "val_mae": 0.2523901235000763,
+      "train_loss": 0.21087764186017655,
+      "val_loss": 0.25253005489094615,
+      "seconds": 307.3,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7783,
+          "p_mean": 0.6691,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00014
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8649,
+          "p_mean": 0.6675,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8696,
+          "p_mean": 0.6659,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8243,
+          "p_mean": 0.6654,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 59,
+      "train_mae": 0.20981764228861152,
+      "val_mae": 0.24928884590934586,
+      "train_loss": 0.20979480261311811,
+      "val_loss": 0.24944881033407498,
+      "seconds": 307.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7697,
+          "p_mean": 0.6653,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00015
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8495,
+          "p_mean": 0.6635,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8702,
+          "p_mean": 0.6625,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8335,
+          "p_mean": 0.6612,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 60,
+      "train_mae": 0.20801887799177535,
+      "val_mae": 0.24976153823202965,
+      "train_loss": 0.2080358439070337,
+      "val_loss": 0.24988408386707306,
+      "seconds": 302.2,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7888,
+          "p_mean": 0.6612,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00013
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8725,
+          "p_mean": 0.6594,
+          "p_low_frac": 0.0,
+          "ib_penalty": 4e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8577,
+          "p_mean": 0.6583,
+          "p_low_frac": 0.0,
+          "ib_penalty": 2e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.836,
+          "p_mean": 0.657,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    },
+    {
+      "epoch": 61,
+      "train_mae": 0.20581759194495142,
+      "val_mae": 0.2501953814846712,
+      "train_loss": 0.20579320017029257,
+      "val_loss": 0.2503242888679243,
+      "seconds": 308.4,
+      "diagnostics": [
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.7759,
+          "p_mean": 0.6574,
+          "p_low_frac": 0.0,
+          "ib_penalty": 0.00015
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.9058,
+          "p_mean": 0.6559,
+          "p_low_frac": 0.0,
+          "ib_penalty": 5e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.869,
+          "p_mean": 0.6545,
+          "p_low_frac": 0.0,
+          "ib_penalty": 3e-05
+        },
+        {
+          "zero_frac": 0.0,
+          "entropy": 0.8403,
+          "p_mean": 0.653,
+          "p_low_frac": 0.0,
+          "ib_penalty": 1e-05
+        }
+      ]
+    }
+  ],
+  "checkpoint": "checkpoints_struct_sparse/B2_tune_b1.0_r0.5.pt"
+}
