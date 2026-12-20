@@ -1,0 +1,1101 @@
+{
+ "name": "A_s0",
+ "variant": "A",
+ "seed": 0,
+ "seconds": 101.4,
+ "pairs": 813668240,
+ "cross_share": 0.283845258603187,
+ "auroc": {
+  "attention": {
+   "all": 0.4991928629674846,
+   "non_pattern": 0.4993245071626152,
+   "pattern": 0.5016188556385255
+  },
+  "logit": {
+   "all": 0.499117963513336,
+   "non_pattern": 0.49925694791694186,
+   "pattern": 0.5000435292830163
+  }
+ },
+ "within_query": {
+  "attention": {
+   "all": 0.5003668534110898,
+   "non_pattern": 0.5005216747265926,
+   "pattern": 0.49964324425228523
+  },
+  "logit": {
+   "all": 0.5003668162101146,
+   "non_pattern": 0.5005216872846474,
+   "pattern": 0.4996429744858536
+  }
+ },
+ "cells": [
+  {
+   "layer": 0,
+   "head": 0,
+   "pairs": 12211622,
+   "cross_share": 0.3376567011327406,
+   "auroc": {
+    "attention": {
+     "all": 0.520235825722218,
+     "non_pattern": 0.5002859838710275,
+     "pattern": 0.5010694835864683
+    },
+    "logit": {
+     "all": 0.4984648885392193,
+     "non_pattern": 0.4998033557393259,
+     "pattern": 0.49767729256567833
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4996563357130149,
+     "non_pattern": 0.5002963164648354,
+     "pattern": 0.49666614919265256
+    },
+    "logit": {
+     "all": 0.4996563357130149,
+     "non_pattern": 0.5002963164648354,
+     "pattern": 0.49666614919265256
+    }
+   },
+   "hops": "1-1",
+   "sees_all": false
+  },
+  {
+   "layer": 0,
+   "head": 1,
+   "pairs": 16847958,
+   "cross_share": 0.24484201586922286,
+   "auroc": {
+    "attention": {
+     "all": 0.4804098149527818,
+     "non_pattern": 0.4940139504292312,
+     "pattern": 0.509094627248503
+    },
+    "logit": {
+     "all": 0.49775199843766493,
+     "non_pattern": 0.4952087832327756,
+     "pattern": 0.5067227683479628
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49359068507973003,
+     "non_pattern": 0.4909348198928993,
+     "pattern": 0.5059936008082344
+    },
+    "logit": {
+     "all": 0.49359068507973003,
+     "non_pattern": 0.4909348198928993,
+     "pattern": 0.5059936008082344
+    }
+   },
+   "hops": "2-2",
+   "sees_all": false
+  },
+  {
+   "layer": 0,
+   "head": 2,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.49778972748901673,
+     "non_pattern": 0.4974664978384038,
+     "pattern": 0.5052348006892483
+    },
+    "logit": {
+     "all": 0.4984497171496258,
+     "non_pattern": 0.4984591587159159,
+     "pattern": 0.50255047670962
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5003689616603213,
+     "non_pattern": 0.4998482522883521,
+     "pattern": 0.5028031353311665
+    },
+    "logit": {
+     "all": 0.5003689616603213,
+     "non_pattern": 0.4998482522883521,
+     "pattern": 0.5028031353311665
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 0,
+   "head": 3,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.49622324748246627,
+     "non_pattern": 0.4946757505854632,
+     "pattern": 0.5063717149150225
+    },
+    "logit": {
+     "all": 0.497227756935666,
+     "non_pattern": 0.49532257945850106,
+     "pattern": 0.5035274789322701
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    },
+    "logit": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 0,
+   "head": 4,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4960045658293453,
+     "non_pattern": 0.4932294552428544,
+     "pattern": 0.5074670946899124
+    },
+    "logit": {
+     "all": 0.4973187305696033,
+     "non_pattern": 0.49410545552720025,
+     "pattern": 0.5044053848652381
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    },
+    "logit": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 0,
+   "head": 5,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5017147303081501,
+     "non_pattern": 0.5054591044101283,
+     "pattern": 0.4982733476732579
+    },
+    "logit": {
+     "all": 0.5024231631629236,
+     "non_pattern": 0.5058279094362584,
+     "pattern": 0.49556161649569463
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5069083822782287,
+     "non_pattern": 0.5095695377465594,
+     "pattern": 0.49446820946063486
+    },
+    "logit": {
+     "all": 0.5069083822782287,
+     "non_pattern": 0.5095695377465594,
+     "pattern": 0.49446820946063486
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 0,
+   "head": 6,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.496174677749208,
+     "non_pattern": 0.49318265552336643,
+     "pattern": 0.5072778891419049
+    },
+    "logit": {
+     "all": 0.49675304960606365,
+     "non_pattern": 0.4941795620776161,
+     "pattern": 0.5034321393596846
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    },
+    "logit": {
+     "all": 0.49309161772177135,
+     "non_pattern": 0.49043046225344056,
+     "pattern": 0.5055317905393651
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 0,
+   "head": 7,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.49782285186373887,
+     "non_pattern": 0.49787932444116584,
+     "pattern": 0.5029809165628701
+    },
+    "logit": {
+     "all": 0.5008491603108135,
+     "non_pattern": 0.5008010185786949,
+     "pattern": 0.49855380065393834
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5002158788887348,
+     "non_pattern": 0.5004675985934954,
+     "pattern": 0.4990391582250679
+    },
+    "logit": {
+     "all": 0.5002158788887348,
+     "non_pattern": 0.5004675985934954,
+     "pattern": 0.4990391582250679
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 0,
+   "pairs": 12211622,
+   "cross_share": 0.3376567011327406,
+   "auroc": {
+    "attention": {
+     "all": 0.5340455743426636,
+     "non_pattern": 0.5079055668883871,
+     "pattern": 0.4999085700874493
+    },
+    "logit": {
+     "all": 0.5007481314120056,
+     "non_pattern": 0.5055244383723286,
+     "pattern": 0.4954905269014015
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.506687471643347,
+     "non_pattern": 0.5092010322553921,
+     "pattern": 0.49494334490379877
+    },
+    "logit": {
+     "all": 0.506687471643347,
+     "non_pattern": 0.5092010322553921,
+     "pattern": 0.49494334490379877
+    }
+   },
+   "hops": "1-1",
+   "sees_all": false
+  },
+  {
+   "layer": 1,
+   "head": 1,
+   "pairs": 16847958,
+   "cross_share": 0.24484201586922286,
+   "auroc": {
+    "attention": {
+     "all": 0.47921946339200605,
+     "non_pattern": 0.5032977541899887,
+     "pattern": 0.49844273660758914
+    },
+    "logit": {
+     "all": 0.5007700683379603,
+     "non_pattern": 0.5045657852310452,
+     "pattern": 0.49587851208337935
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5074193455696386,
+     "non_pattern": 0.5102691282393516,
+     "pattern": 0.49411083334836164
+    },
+    "logit": {
+     "all": 0.5074193455696386,
+     "non_pattern": 0.5102691282393516,
+     "pattern": 0.49411083334836164
+    }
+   },
+   "hops": "2-2",
+   "sees_all": false
+  },
+  {
+   "layer": 1,
+   "head": 2,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.501360075587291,
+     "non_pattern": 0.5050650877053349,
+     "pattern": 0.49882827230168114
+    },
+    "logit": {
+     "all": 0.49863330634921504,
+     "non_pattern": 0.5031100014390578,
+     "pattern": 0.4961910036929202
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5086462719190635,
+     "non_pattern": 0.512016047973999,
+     "pattern": 0.49289349197859655
+    },
+    "logit": {
+     "all": 0.5086474103522197,
+     "non_pattern": 0.5120175995594844,
+     "pattern": 0.49289269903779215
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 3,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5019447652028862,
+     "non_pattern": 0.5047446367899918,
+     "pattern": 0.503544721329677
+    },
+    "logit": {
+     "all": 0.50050659968434,
+     "non_pattern": 0.5046282573586709,
+     "pattern": 0.49624212785278254
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5041681242581194,
+     "non_pattern": 0.5055160535574613,
+     "pattern": 0.49786692403540966
+    },
+    "logit": {
+     "all": 0.5041665068016735,
+     "non_pattern": 0.505514559882273,
+     "pattern": 0.4978647279354928
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 4,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5037579955455471,
+     "non_pattern": 0.505426230242136,
+     "pattern": 0.5008143097758917
+    },
+    "logit": {
+     "all": 0.503716906837836,
+     "non_pattern": 0.5056050630655449,
+     "pattern": 0.4977363405623184
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5086549280907019,
+     "non_pattern": 0.5120725732522089,
+     "pattern": 0.49267837319027435
+    },
+    "logit": {
+     "all": 0.5086549280907019,
+     "non_pattern": 0.5120725732522089,
+     "pattern": 0.49267837319027435
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 5,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5014255081266924,
+     "non_pattern": 0.5051774962941222,
+     "pattern": 0.4998093564372326
+    },
+    "logit": {
+     "all": 0.5026586224659554,
+     "non_pattern": 0.5061218194678576,
+     "pattern": 0.4956638933356808
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5089807255257722,
+     "non_pattern": 0.5125527400686001,
+     "pattern": 0.49228253605561373
+    },
+    "logit": {
+     "all": 0.508978937972892,
+     "non_pattern": 0.5125511159683144,
+     "pattern": 0.49227998440663
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 6,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5037598804600679,
+     "non_pattern": 0.5054864469463984,
+     "pattern": 0.5013597749327824
+    },
+    "logit": {
+     "all": 0.4990549154460053,
+     "non_pattern": 0.5035071446037048,
+     "pattern": 0.495528946126076
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5087404323419525,
+     "non_pattern": 0.5121638427039829,
+     "pattern": 0.49273692670839786
+    },
+    "logit": {
+     "all": 0.508740715475728,
+     "non_pattern": 0.5121642357915511,
+     "pattern": 0.4927366958383121
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 1,
+   "head": 7,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5036642292009765,
+     "non_pattern": 0.505329035910666,
+     "pattern": 0.5015824008663529
+    },
+    "logit": {
+     "all": 0.5004834484780112,
+     "non_pattern": 0.5048950605649596,
+     "pattern": 0.49579552351295
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5089500098188375,
+     "non_pattern": 0.5125222793190727,
+     "pattern": 0.49225062849264295
+    },
+    "logit": {
+     "all": 0.5089504940221947,
+     "non_pattern": 0.5125228628160217,
+     "pattern": 0.492250648525659
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 0,
+   "pairs": 12211622,
+   "cross_share": 0.3376567011327406,
+   "auroc": {
+    "attention": {
+     "all": 0.5664246289250153,
+     "non_pattern": 0.5030660558158584,
+     "pattern": 0.5090036273437397
+    },
+    "logit": {
+     "all": 0.4974585035030783,
+     "non_pattern": 0.5003867862759019,
+     "pattern": 0.49662543507550655
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4963490622023008,
+     "non_pattern": 0.4945879061745625,
+     "pattern": 0.5045777237666025
+    },
+    "logit": {
+     "all": 0.4963490622023008,
+     "non_pattern": 0.4945879061745625,
+     "pattern": 0.5045777237666025
+    }
+   },
+   "hops": "1-1",
+   "sees_all": false
+  },
+  {
+   "layer": 2,
+   "head": 1,
+   "pairs": 16847958,
+   "cross_share": 0.24484201586922286,
+   "auroc": {
+    "attention": {
+     "all": 0.468469811475843,
+     "non_pattern": 0.4918017509275156,
+     "pattern": 0.5091676651871135
+    },
+    "logit": {
+     "all": 0.4965114135013374,
+     "non_pattern": 0.49405715360264646,
+     "pattern": 0.5047591081225962
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4916309703270578,
+     "non_pattern": 0.48818610414962044,
+     "pattern": 0.5077185281995703
+    },
+    "logit": {
+     "all": 0.4916309703270578,
+     "non_pattern": 0.48818610414962044,
+     "pattern": 0.5077185281995703
+    }
+   },
+   "hops": "2-2",
+   "sees_all": false
+  },
+  {
+   "layer": 2,
+   "head": 2,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4959773388846313,
+     "non_pattern": 0.49314100754345036,
+     "pattern": 0.508410800124591
+    },
+    "logit": {
+     "all": 0.496480778623102,
+     "non_pattern": 0.49442577645239544,
+     "pattern": 0.5028402727878872
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4962185280317564,
+     "non_pattern": 0.4951803667972823,
+     "pattern": 0.5010716474090642
+    },
+    "logit": {
+     "all": 0.49621857251533164,
+     "non_pattern": 0.49518041493952497,
+     "pattern": 0.5010716747893712
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 3,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4950466979269322,
+     "non_pattern": 0.49151641955980985,
+     "pattern": 0.5131074851746265
+    },
+    "logit": {
+     "all": 0.49849524260725575,
+     "non_pattern": 0.4938722574625022,
+     "pattern": 0.5056785237575843
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49208558515610595,
+     "non_pattern": 0.48899456744757575,
+     "pattern": 0.5065352461901819
+    },
+    "logit": {
+     "all": 0.49208560569036963,
+     "non_pattern": 0.4889945912711946,
+     "pattern": 0.506535251347611
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 4,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4999477348278734,
+     "non_pattern": 0.5010186042639508,
+     "pattern": 0.5065807326529987
+    },
+    "logit": {
+     "all": 0.4976737747171926,
+     "non_pattern": 0.5013363055769855,
+     "pattern": 0.4973142466966689
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5077683780829318,
+     "non_pattern": 0.5108307678605698,
+     "pattern": 0.4934525447834425
+    },
+    "logit": {
+     "all": 0.5077683780829318,
+     "non_pattern": 0.5108307678605698,
+     "pattern": 0.4934525447834425
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 5,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4962026169753464,
+     "non_pattern": 0.49300656368469226,
+     "pattern": 0.5100014860699997
+    },
+    "logit": {
+     "all": 0.5015174698660871,
+     "non_pattern": 0.497607565017096,
+     "pattern": 0.503339057849361
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4961349960101935,
+     "non_pattern": 0.4949915527840477,
+     "pattern": 0.5014802798576206
+    },
+    "logit": {
+     "all": 0.4961349990608565,
+     "non_pattern": 0.49499155648729715,
+     "pattern": 0.5014802798576206
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 6,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4952645694697228,
+     "non_pattern": 0.49181516880596216,
+     "pattern": 0.5121342351386772
+    },
+    "logit": {
+     "all": 0.4991368073985367,
+     "non_pattern": 0.49498672616884504,
+     "pattern": 0.5047861184317102
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49361715362543934,
+     "non_pattern": 0.4915114588973164,
+     "pattern": 0.5034606996454604
+    },
+    "logit": {
+     "all": 0.4936172359650848,
+     "non_pattern": 0.4915122005668097,
+     "pattern": 0.5034576997986837
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 2,
+   "head": 7,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.501341466171761,
+     "non_pattern": 0.5048753785123862,
+     "pattern": 0.498332612638077
+    },
+    "logit": {
+     "all": 0.49845817955836474,
+     "non_pattern": 0.50258306465248,
+     "pattern": 0.49671418684312957
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5048417075955408,
+     "non_pattern": 0.506456179288651,
+     "pattern": 0.49729449469858
+    },
+    "logit": {
+     "all": 0.5048418826033833,
+     "non_pattern": 0.5064563677721831,
+     "pattern": 0.4972946067112653
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 0,
+   "pairs": 12211622,
+   "cross_share": 0.3376567011327406,
+   "auroc": {
+    "attention": {
+     "all": 0.5210999523197345,
+     "non_pattern": 0.4947279326693332,
+     "pattern": 0.5060813928032328
+    },
+    "logit": {
+     "all": 0.4965578895700479,
+     "non_pattern": 0.49438570416743827,
+     "pattern": 0.5019295519617487
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49325615155724817,
+     "non_pattern": 0.4906118651790131,
+     "pattern": 0.5056110692038871
+    },
+    "logit": {
+     "all": 0.49325615155724817,
+     "non_pattern": 0.4906118651790131,
+     "pattern": 0.5056110692038871
+    }
+   },
+   "hops": "1-1",
+   "sees_all": false
+  },
+  {
+   "layer": 3,
+   "head": 1,
+   "pairs": 16847958,
+   "cross_share": 0.24484201586922286,
+   "auroc": {
+    "attention": {
+     "all": 0.46092447390419045,
+     "non_pattern": 0.4927135891623839,
+     "pattern": 0.5086802250289696
+    },
+    "logit": {
+     "all": 0.4969481115674157,
+     "non_pattern": 0.4972124601448242,
+     "pattern": 0.5017340489140797
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49538880344203984,
+     "non_pattern": 0.49345111331033714,
+     "pattern": 0.5044378348200751
+    },
+    "logit": {
+     "all": 0.49538880344203984,
+     "non_pattern": 0.49345111331033714,
+     "pattern": 0.5044378348200751
+    }
+   },
+   "hops": "2-2",
+   "sees_all": false
+  },
+  {
+   "layer": 3,
+   "head": 2,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4998612962481241,
+     "non_pattern": 0.5013455449008501,
+     "pattern": 0.5117863798878715
+    },
+    "logit": {
+     "all": 0.5047571036612689,
+     "non_pattern": 0.5048732663485497,
+     "pattern": 0.4979893568042208
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5092419858237621,
+     "non_pattern": 0.5133790612973737,
+     "pattern": 0.4899022912949654
+    },
+    "logit": {
+     "all": 0.5092419811975575,
+     "non_pattern": 0.5133790596625417,
+     "pattern": 0.48990227268491293
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 3,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.49616610908377035,
+     "non_pattern": 0.49320459615633067,
+     "pattern": 0.5092226892759532
+    },
+    "logit": {
+     "all": 0.49816185716940115,
+     "non_pattern": 0.49462366265139923,
+     "pattern": 0.504006619407845
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.49483803368933077,
+     "non_pattern": 0.4929732608236155,
+     "pattern": 0.5035553360007243
+    },
+    "logit": {
+     "all": 0.49483803368933077,
+     "non_pattern": 0.4929732608236155,
+     "pattern": 0.5035553360007243
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 4,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.5028344528076747,
+     "non_pattern": 0.5056748763557057,
+     "pattern": 0.5014554965994041
+    },
+    "logit": {
+     "all": 0.5028599045348213,
+     "non_pattern": 0.5064686787466254,
+     "pattern": 0.4966066261358641
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.5085407596414125,
+     "non_pattern": 0.5118149980782599,
+     "pattern": 0.493234591893935
+    },
+    "logit": {
+     "all": 0.5085407596414125,
+     "non_pattern": 0.5118149980782599,
+     "pattern": 0.493234591893935
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 5,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.49727732833842886,
+     "non_pattern": 0.4958094706377206,
+     "pattern": 0.5138540806029168
+    },
+    "logit": {
+     "all": 0.49676017195439653,
+     "non_pattern": 0.49848894955754913,
+     "pattern": 0.49998874824545636
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.496810282938154,
+     "non_pattern": 0.49518898963833613,
+     "pattern": 0.5043893849777622
+    },
+    "logit": {
+     "all": 0.49681028105428426,
+     "non_pattern": 0.49518898735147604,
+     "pattern": 0.5043893849777622
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 6,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4978242108254783,
+     "non_pattern": 0.4962001027590038,
+     "pattern": 0.5109048773998361
+    },
+    "logit": {
+     "all": 0.4963177433962492,
+     "non_pattern": 0.49832414528942026,
+     "pattern": 0.4988912231239475
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.497964071640071,
+     "non_pattern": 0.4969052588700539,
+     "pattern": 0.5029137312887608
+    },
+    "logit": {
+     "all": 0.497964071640071,
+     "non_pattern": 0.4969052588700539,
+     "pattern": 0.5029137312887608
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  },
+  {
+   "layer": 3,
+   "head": 7,
+   "pairs": 29059580,
+   "cross_share": 0.283845258603187,
+   "auroc": {
+    "attention": {
+     "all": 0.4965354018674347,
+     "non_pattern": 0.49382301208225404,
+     "pattern": 0.5085596424622122
+    },
+    "logit": {
+     "all": 0.49904126513809666,
+     "non_pattern": 0.4960068371162006,
+     "pattern": 0.5030553183328211
+    }
+   },
+   "within_query": {
+    "attention": {
+     "all": 0.4947742844156815,
+     "non_pattern": 0.49288177119503274,
+     "pattern": 0.5036212652871969
+    },
+    "logit": {
+     "all": 0.49477427457557327,
+     "non_pattern": 0.49288176065722317,
+     "pattern": 0.5036212587086513
+    }
+   },
+   "hops": "self",
+   "sees_all": true
+  }
+ ],
+ "heads": [
+  {
+   "head": 0,
+   "hops": "1-1",
+   "share_of_pairs_seen": 0.4202270645343119
+  },
+  {
+   "head": 1,
+   "hops": "2-2",
+   "share_of_pairs_seen": 0.5797729354656881
+  },
+  {
+   "head": 2,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  },
+  {
+   "head": 3,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  },
+  {
+   "head": 4,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  },
+  {
+   "head": 5,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  },
+  {
+   "head": 6,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  },
+  {
+   "head": 7,
+   "hops": "self",
+   "share_of_pairs_seen": 1.0
+  }
+ ],
+ "recheck_test_acc": 0.5082569340729994
+}

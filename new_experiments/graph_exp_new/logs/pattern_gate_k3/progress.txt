@@ -1,0 +1,36 @@
+[2026-12-20 21:34:58] === run.sh | quick=0 | K=3 | physical GPUs 1 3 | budget 12 GPU-hours
+[2026-12-20 21:35:01] ENV    python 3.10.12 | torch 1.13.1 | cuda 11.7 | gpu NVIDIA RTX A6000
+[2026-12-20 21:35:04] GPU 1  NVIDIA RTX A6000, 00000000:51:00.0
+[2026-12-20 21:35:04] GPU 3  NVIDIA RTX A6000, 00000000:C3:00.0
+[2026-12-20 21:35:05] START  dataset cache
+[2026-12-20 21:35:07] END    dataset cache
+[2026-12-20 21:35:07] START  stage 1: A and B2 tuning
+[2026-12-20 21:35:07] START  A_s0 on physical GPU 3
+[2026-12-20 21:35:07] START  B2_tune_b0.1_s0 on physical GPU 1
+[2026-12-20 21:52:14] DONE   A_s0 on physical GPU 3 in 17.1 min | 84 epochs, 12.2 s/epoch | total 0.57 GPU-hours
+[2026-12-20 21:52:14] START  B2_tune_b1.0_s0 on physical GPU 3
+[2026-12-20 22:04:31] DONE   B2_tune_b0.1_s0 on physical GPU 1 in 29.4 min | 91 epochs, 19.1 s/epoch | total 0.98 GPU-hours
+[2026-12-20 22:04:31] START  A_s1 on physical GPU 1
+[2026-12-20 22:17:06] DONE   B2_tune_b1.0_s0 on physical GPU 3 in 24.9 min | 79 epochs, 18.8 s/epoch | total 1.40 GPU-hours
+[2026-12-20 22:23:08] DONE   A_s1 on physical GPU 1 in 18.6 min | 100 epochs, 11.0 s/epoch | total 1.50 GPU-hours
+[2026-12-20 22:23:08] END    stage 1: A and B2 tuning | GPU-hours used: 1.50
+[2026-12-20 22:23:08] START  stage 2: final B2
+[2026-12-20 22:23:08] SELECT best beta 1.0 by validation weighted accuracy 0.1: 0.5103, 1.0: 0.5185
+[2026-12-20 22:23:08] START  B2_s0 on physical GPU 3
+[2026-12-20 22:23:08] START  B2_s1 on physical GPU 1
+[2026-12-20 22:23:17] DONE   B2_s0 on physical GPU 3 in 0.2 min | total 1.50 GPU-hours
+[2026-12-20 22:54:04] DONE   B2_s1 on physical GPU 1 in 30.9 min | 100 epochs, 18.4 s/epoch | total 2.02 GPU-hours
+[2026-12-20 22:54:04] END    stage 2: final B2 | GPU-hours used: 2.02
+[2026-12-20 22:54:04] START  stage 3: noise detection
+[2026-12-20 22:54:04] START  detect_A_s0 on physical GPU 1
+[2026-12-20 22:54:04] START  detect_B2_s0 on physical GPU 3
+[2026-12-20 22:55:49] DONE   detect_A_s0 on physical GPU 1 in 1.7 min | total 2.07 GPU-hours
+[2026-12-20 22:55:49] START  detect_A_s1 on physical GPU 1
+[2026-12-20 22:57:39] DONE   detect_A_s1 on physical GPU 1 in 1.8 min | total 2.14 GPU-hours
+[2026-12-20 22:57:39] START  detect_B2_s1 on physical GPU 1
+[2026-12-20 23:01:14] DONE   detect_B2_s0 on physical GPU 3 in 7.2 min | total 2.26 GPU-hours
+[2026-12-20 23:06:10] DONE   detect_B2_s1 on physical GPU 1 in 8.5 min | total 2.34 GPU-hours
+[2026-12-20 23:06:10] END    stage 3: noise detection | GPU-hours used: 2.34
+[2026-12-20 23:06:10] START  report
+[2026-12-20 23:06:10] END    report: /home/naysha_g/graphormer_eval/new_experiments/graph_exp_new/results/pattern_gate_k3/REPORT.md
+[2026-12-20 23:06:10] === done
