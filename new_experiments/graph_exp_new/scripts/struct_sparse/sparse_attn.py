@@ -198,6 +198,31 @@ class SparseAttn(nn.Module):
         return (self.ib_scale.view(1, H, 1, 1) * gate_in
                 + self.ib_bias.view(1, H, 1, 1))
 
+    def gate_scores(self, scores: torch.Tensor, allowed: torch.Tensor,
+                    u: Optional[torch.Tensor] = None):
+        """Add the gate's log-mask to ``scores``; returns (scores, p_keep).
+
+        Training samples a relaxed mask, eval uses p itself. ``u`` is the uniform
+        noise; pass it to reuse one sample over several views of the same pairs.
+        The diagonal (self) is never gated, disallowed pairs are left untouched.
+        """
+        logit_p = self.gate_logits(scores, allowed)
+        p_keep = torch.sigmoid(logit_p)
+        if self.training:
+            # Binary concrete / relaxed Bernoulli sample.
+            u = torch.rand_like(logit_p) if u is None else u
+            u = u.clamp(_IB_EPS, 1.0 - _IB_EPS)
+            noise = torch.log(u) - torch.log1p(-u)
+            m = torch.sigmoid((logit_p + noise) / self.cfg.ib_temp)
+        else:
+            m = p_keep
+        N = scores.shape[-1]
+        diag = torch.eye(N, dtype=torch.bool, device=scores.device).view(1, 1, N, N)
+        log_m = torch.log(m + _IB_EPS)
+        # Ungate the diagonal, and keep masked pairs out of the arithmetic.
+        return (scores + torch.where(allowed & ~diag, log_m, torch.zeros_like(log_m)),
+                p_keep)
+
     # ---------------- main entry ----------------
     def probs(self, scores: torch.Tensor, allowed: torch.Tensor) -> torch.Tensor:
         """Row-normalise ``scores`` (B, H, N, N) over allowed keys.
@@ -215,20 +240,7 @@ class SparseAttn(nn.Module):
         diag = diag.view(1, 1, N, N)
 
         if self.cfg.use_ib:
-            logit_p = self.gate_logits(scores, allowed)
-            p_keep = torch.sigmoid(logit_p)
-            if self.training:
-                # Binary concrete / relaxed Bernoulli sample.
-                u = torch.rand_like(logit_p).clamp_(_IB_EPS, 1.0 - _IB_EPS)
-                noise = torch.log(u) - torch.log1p(-u)
-                m = torch.sigmoid((logit_p + noise) / self.cfg.ib_temp)
-            else:
-                m = p_keep
-            log_m = torch.log(m + _IB_EPS)
-            # Ungate the diagonal, and keep masked pairs out of the arithmetic.
-            log_m = torch.where(diag, torch.zeros_like(log_m), log_m)
-            scores = scores + torch.where(allowed, log_m,
-                                          torch.zeros_like(log_m))
+            scores, p_keep = self.gate_scores(scores, allowed)
             self.ib_penalty = self._kl_penalty(p_keep, allowed & ~diag)
         else:
             p_keep = None
