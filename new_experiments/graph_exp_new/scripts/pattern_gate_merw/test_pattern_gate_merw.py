@@ -488,6 +488,22 @@ def test_quick(tmp):
           rc != 0 and "does not exist" in out and "START  B2" not in out)
 
 
+def test_one_gpu(tmp):
+    print("one_gpu: the full run.sh on a single GPU")
+    rc, out = _run_sh(tmp)(GPUS="3")
+    check("the full run finishes on one GPU", rc == 0)
+    if rc:
+        print(out[-3500:])
+        return
+    steps = [l.split("] ")[1].split()[:2] for l in open(
+        tmp + "/out/logs/pattern_gate_merw/progress.txt", encoding="utf-8")
+        if re.search(r"(START|DONE) .*on physical GPU", l)]
+    jobs = ["B2_s0", "detect_B2_s0", "B2_s1", "detect_B2_s1", "control_EXP3"]
+    check("one job at a time, both seeds, then the control",
+          steps == [[w, j] for j in jobs for w in ("START", "DONE")], str(steps))
+    check("every job is on GPU 3", "physical GPU 1" not in out)
+
+
 def test_pipeline(tmp):
     print("pipeline: the full run.sh end to end on tiny graphs")
     sh = _run_sh(tmp)
@@ -535,7 +551,7 @@ def test_hygiene(tmp):
 
 
 GROUPS = {"gate": test_gate, "exp3": test_exp3, "detect": test_detect,
-          "train": test_train, "quick": test_quick, "pipeline": test_pipeline,
+          "train": test_train, "quick": test_quick, "one_gpu": test_one_gpu, "pipeline": test_pipeline,
           "hygiene": test_hygiene}
 
 

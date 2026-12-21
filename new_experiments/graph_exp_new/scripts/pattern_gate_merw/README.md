@@ -16,7 +16,7 @@ tail -f logs/pattern_gate_merw/progress.txt
 pkill -f scripts/pattern_gate_merw                             # stop; the same nohup command resumes
 ```
 
-Seed 0 runs on physical GPU 1 and seed 1 on GPU 3. The options (`GPUS`, `BUDGET_HOURS`, `ALLOW_BUSY`) are described at the top of `run.sh`. The result is `results/pattern_gate_merw/REPORT.md`.
+Seed 0 runs on physical GPU 1 and seed 1 on GPU 3. With `GPUS=3` in front of the command, both seeds run on GPU 3, one after the other. The options (`GPUS`, `BUDGET_HOURS`, `ALLOW_BUSY`) are described at the top of `run.sh`. The result is `results/pattern_gate_merw/REPORT.md`.
 
 ## Where EXP 3's configuration comes from
 

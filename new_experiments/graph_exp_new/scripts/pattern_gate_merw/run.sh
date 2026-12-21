@@ -7,7 +7,8 @@
 #   --quick          2 epochs, 1 seed, small subset, runtime estimate, no push
 #   EXP3_LOG=...     EXP 3's log, if it is not found automatically
 #   EXP3_CKPT=...    EXP 3's best_PATTERN.pt, for the softmax control
-#   GPUS="1 3"       physical GPUs as numbered by nvidia-smi: seed 0, seed 1
+#   GPUS="1 3"       physical GPUs as numbered by nvidia-smi: seed 0, seed 1.
+#                    With one GPU (GPUS=3) the seeds run one after the other.
 #   BUDGET_HOURS=6   total GPU-hours; 0.6 of them are kept for detection
 #   ALLOW_BUSY=1     start even if another process is using one of the GPUs
 #
@@ -66,9 +67,7 @@ trap stop INT TERM
 if [ "${#GPU_LIST[@]}" -ne "$(printf '%s\n' "${GPU_LIST[@]}" | sort -u | wc -l)" ]; then
   die "GPUS lists the same GPU twice: ${GPU_LIST[*]}"
 fi
-if [ "$QUICK" = 0 ] && [ "${#GPU_LIST[@]}" -ne 2 ]; then
-  die "the full run needs two GPUs, one per seed (GPUS=\"1 3\")"
-fi
+[ "${#GPU_LIST[@]}" -le 2 ] || die "there are two seeds, so at most two GPUs: ${GPU_LIST[*]}"
 note "=== run.sh | quick=$QUICK | physical GPUs ${GPU_LIST[*]} | budget $BUDGET_HOURS GPU-hours"
 note "ENV    $("$PYBIN" -c 'from torch_compat import version_banner; print(version_banner())' 2>&1 | tail -1)"
 if [ "$QUICK" = 0 ] && [ -z "${PATTERN_GATE_NO_PUSH:-}" ] \
@@ -131,10 +130,14 @@ worker() {             # <seed> <physical gpu>
       --out "$RESULTS/detect/B2_s$1.json"
 }
 SEEDS=(0 1); [ "$QUICK" = 0 ] || SEEDS=(0)
-for s in "${SEEDS[@]}"; do worker "$s" "${GPU_LIST[$s]}" & WORKERS+=($!); done
 FAIL=0
-for p in "${WORKERS[@]}"; do wait "$p" || FAIL=1; done
-WORKERS=()
+wait_all() { local p; for p in "${WORKERS[@]}"; do wait "$p" || FAIL=1; done; WORKERS=(); }
+if [ "${#GPU_LIST[@]}" -eq 1 ]; then                   # never two jobs on one GPU
+  for s in "${SEEDS[@]}"; do worker "$s" "${GPU_LIST[0]}" & WORKERS=($!); wait_all; done
+else
+  for s in "${SEEDS[@]}"; do worker "$s" "${GPU_LIST[$s]}" & WORKERS+=($!); done
+  wait_all
+fi
 
 if "$PYBIN" -c "import json,sys; sys.exit(not json.load(open(sys.argv[1]))['ckpt'])" "$RESULTS/exp3.json"; then
   on_gpu "${GPU_LIST[0]}" control_EXP3 detect.py --control "$RESULTS/exp3.json" \
