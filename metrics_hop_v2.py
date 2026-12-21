@@ -797,38 +797,82 @@ def build_clean_link_targets(batch, num_neg_per_pos=1):
 
 
 @torch.no_grad()
-def pcqm_graph_mrr(h, batch, pair_bias=None):
-    """One raw MRR per graph, following the supplied Exphormer excerpt.
-
-    Positive is placed in column zero. Other tails are in local node order.
-    Only the target itself is removed from the negative candidate list.
-    Self and other true tails stay. Use the existing argsort-based _eval_mrr,
-    not strict-greater rank. Graphs without positives contribute zero.
-    """
+def pcqm_graph_metrics(h, batch, pair_bias=None, modes=MRR_MODES, audit=True):
+    """Per-molecule scores. Preserve reference candidate order and -inf slots."""
     pos = batch.edge_label_index[:, batch.edge_label.reshape(-1) == 1]
-    graph_of_pos = batch.batch[pos[0]]
+    graph = batch.batch[pos[0]]
     ptr = batch.ptr.tolist()
-    result = []
-
+    keys = list(modes)
+    if audit:
+        keys += [mode + suffix for mode in modes for suffix in ("_neutral", "_tie_rate")]
+    result = {key: [] for key in keys}
     for g, (lo, hi) in enumerate(zip(ptr, ptr[1:])):
-        ij = pos[:, graph_of_pos == g] - lo
-        if ij.size(1) == 0:
-            result.append(h.new_zeros(()))
+        i, j = pos[:, graph == g] - lo
+        if not i.numel():
+            for values in result.values():
+                values.append(h.new_zeros(()))
             continue
-
         z = h[lo:hi].float()
-        scores = z @ z.T
         n = hi - lo
+        scores = z @ z.T
         if pair_bias is not None:
             scores = scores + pair_bias[g, :n, :n].float()
+        if audit and not torch.isfinite(scores).all():
+            raise ValueError("Non-finite PCQM scores")
+        target = scores[i, j]
+        if audit:
+            harmonic = torch.arange(1, n + 1, device=h.device, dtype=torch.float64)
+            harmonic = F.pad(harmonic.reciprocal().cumsum(0), (1, 0))
+        for mode in modes:
+            if mode == "raw":
+                rows = scores[i]
+                keep = torch.ones_like(rows, dtype=torch.bool)
+                keep.scatter_(1, j[:, None], False)
+                neg = rows[keep].reshape(i.numel(), n - 1)
+            elif mode in ("filtered", "ext_filtered"):
+                masked = scores.clone()
+                masked[i, j] = -torch.inf
+                if mode == "ext_filtered":
+                    masked.fill_diagonal_(-torch.inf)
+                neg = masked[i]
+            else:
+                raise ValueError(mode)
+            result[mode].append(_eval_mrr(target, neg).mean())
+            if audit:
+                above = (neg > target[:, None]).sum(1)
+                tied = (neg == target[:, None]).sum(1) + 1
+                expected = (harmonic[above + tied] - harmonic[above]) / tied
+                result[mode + "_neutral"].append(expected.mean())
+                result[mode + "_tie_rate"].append((tied > 1).float().mean())
+    return {key: torch.stack(values) for key, values in result.items()}
 
-        i, j = ij
-        rows = scores[i]
-        pred_pos = rows.gather(1, j[:, None]).squeeze(1)
-        keep = torch.ones_like(rows, dtype=torch.bool)
-        keep.scatter_(1, j[:, None], False)
-        pred_neg = rows[keep].reshape(i.numel(), n - 1)
-        result.append(_eval_mrr(pred_pos, pred_neg).mean())
 
-    return torch.stack(result)
+def pcqm_graph_mrr(h, batch, pair_bias=None, mode="raw"):
+    return pcqm_graph_metrics(h, batch, pair_bias, (mode,), audit=False)[mode]
 
+
+def build_reference_link_targets(batch):
+    """GraphGPS structured sampling. Two trials per contact, self allowed."""
+    pos = batch.edge_label_index[:, batch.edge_label.reshape(-1) == 1]
+    cpu = pos.cpu()
+    ptr = batch.ptr.tolist()
+    negatives = []
+    for lo, hi in zip(ptr, ptr[1:]):
+        src, dst = cpu[:, (cpu[0] >= lo) & (cpu[0] < hi)] - lo
+        n = hi - lo
+        blocked = (src * n + dst).numpy()
+        heads = src.repeat_interleave(2)
+        tails = torch.randint(n, heads.shape)
+        for attempt in range(11):
+            ids = (heads * n + tails).numpy()
+            first = np.unique(ids, return_index=True)[1]
+            invalid = np.ones(ids.size, dtype=bool)
+            invalid[first] = np.isin(ids[first], blocked)
+            redo = torch.from_numpy(np.flatnonzero(invalid))
+            if not redo.numel() or attempt == 10:
+                break
+            tails[redo] = torch.randint(n, redo.shape)
+        negatives.append(torch.stack((heads, tails))[:, ~invalid] + lo)
+    neg = torch.cat(negatives, dim=1).to(pos.device)
+    labels = torch.cat((pos.new_ones(pos.size(1)), pos.new_zeros(neg.size(1))))
+    return torch.cat((pos, neg), dim=1), labels.float()

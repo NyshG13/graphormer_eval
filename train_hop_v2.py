@@ -17,6 +17,7 @@ Features:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import time
 import numpy as np
@@ -209,7 +210,7 @@ def build_parser():
                         "self-loop (Tonshoff et al. 2023).")
     p.add_argument("--link_num_neg", type=int, default=1,
                    help="Training negatives per positive pair for link tasks "
-                        "(random node of the same graph; reference uses 1).")
+                        "(random node of the same graph; reference sampler fixes this at 2).")
     p.add_argument("--reduce_lr_patience", type=int, default=10)
     p.add_argument("--warmup_ratio", type=float, default=0.01)
     p.add_argument("--grad_clip", type=float, default=5.0)
@@ -233,10 +234,13 @@ def build_parser():
     p.add_argument("--continuous_edge_width", choices=["legacy", "observed"],
                    default="legacy")
     p.add_argument("--link_decoder", choices=["dot", "dot_path"], default="dot")
-    p.add_argument("--link_negatives", choices=["legacy", "clean"],
+    p.add_argument("--link_negatives", choices=["legacy", "clean", "reference"],
                    default="legacy")
     p.add_argument("--amp", action="store_true", default=False,
                    help="bf16 autocast for the forward pass (CUDA only).")
+    p.add_argument("--audit_pcqm", metavar="CHECKPOINT",
+                   help="Restore saved args and evaluate all MRR modes without training")
+    p.add_argument("--audit_split", choices=["val", "test", "both"], default="both")
     return p
 
 
@@ -286,14 +290,10 @@ def _predict_on_device(task, logits):
 
 def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
                     grad_clip=1.0, amp=False):
-    """Raw metric: mean of per-graph Exphormer-style raw MRR.
-
-    Historical filtered/ext_filtered modes retain their original per-positive
-    aggregation and are supported with the original dot decoder only.
-    """
+    """Rank all within-graph tails. Sampling only affects BCE."""
     from metrics_hop_v2 import (
         build_link_targets, build_clean_link_targets, pcqm_pair_logits,
-        pcqm_graph_mrr, link_reciprocal_ranks,
+        pcqm_graph_mrr, build_reference_link_targets,
     )
 
     is_train = optimizer is not None
@@ -324,7 +324,12 @@ def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
                 h, _, aux, pair_bias = model(pyg, dm, nm)
 
             h = h.float()
-            edges, labels = build_pairs(pyg, num_neg_per_pos=num_neg)
+            if not is_train and (pyg.edge_label == 0).any():
+                edges, labels = pyg.edge_label_index, pyg.edge_label.reshape(-1)
+            elif sampler == "reference":
+                edges, labels = build_reference_link_targets(pyg)
+            else:
+                edges, labels = build_pairs(pyg, num_neg_per_pos=num_neg)
             logits = pcqm_pair_logits(h, edges, pyg, pair_bias)
             loss = (task.loss_fn(logits, labels.float()) if labels.numel()
                     else logits.sum() * 0.0) + aux.float()
@@ -338,12 +343,7 @@ def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
                 scheduler.step()
 
         losses.append(loss.detach())
-        if mode == "raw":
-            rr = pcqm_graph_mrr(h.detach(), pyg, pair_bias)
-        elif pair_bias is None:
-            rr = link_reciprocal_ranks(h.detach(), pyg, mode)
-        else:
-            raise ValueError("dot_path is implemented for raw MRR only")
+        rr = pcqm_graph_mrr(h.detach(), pyg, pair_bias, mode)
         rr_total += rr.double().sum()
         rr_count += rr.numel()
 
@@ -527,9 +527,6 @@ def build_data_task_model(args):
     task.mrr_mode = args.mrr_mode            # link-level tasks only
     task.link_num_neg = args.link_num_neg
     task.link_negatives = args.link_negatives
-    if args.link_decoder == "dot_path" and args.mrr_mode != "raw":
-        raise ValueError("--link_decoder dot_path requires --mrr_mode raw")
-
     print(f"[{dataset_name}] task={task.task_type} level={task.level} "
           f"metric={task.metric_name}",
           flush=True)
@@ -597,8 +594,57 @@ def build_data_task_model(args):
     return train_loader, val_loader, test_loader, dataset_info, task, model
 
 
+@torch.no_grad()
+def audit_pcqm_split(model, loader, device):
+    from metrics_hop_v2 import pcqm_graph_metrics
+
+    model.eval()
+    totals = {}
+    graphs = positives = negatives = 0
+    for batch in loader:
+        pyg, dm, nm, paths = _move_batch_to_device(batch, device, model.max_hops)
+        if paths is not None:
+            pyg.path_data = paths
+        h, _, _, bias = model(pyg, dm, nm)
+        metrics = pcqm_graph_metrics(h, pyg, bias)
+        for key, values in metrics.items():
+            totals[key] = totals.get(key, 0) + values.double().sum()
+        graphs += pyg.num_graphs
+        positives += int((pyg.edge_label == 1).sum())
+        negatives += int((pyg.edge_label == 0).sum())
+    if not graphs or not positives:
+        raise ValueError("No PCQM contacts to evaluate")
+    return dict(graphs=graphs, positives=positives, supplied_negatives=negatives,
+                **{key: value.item() / graphs for key, value in totals.items()})
+
+
+def audit_pcqm(cli):
+    checkpoint = torch.load(cli.audit_pcqm, map_location="cpu", weights_only=True)
+    args = build_parser().parse_args([])
+    vars(args).update(checkpoint["args"])
+    args.device = cli.device
+    args.num_workers = cli.num_workers
+    args.dist_mask_workers = cli.dist_mask_workers
+    if args.dataset.lower() != "pcqm-contact":
+        raise ValueError("Expected a PCQM-Contact checkpoint")
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    _, val, test, _, _, model = build_data_task_model(args)
+    model.load_state_dict(checkpoint["model"], strict=True)
+    for split, loader in (("val", val), ("test", test)):
+        if cli.audit_split in ("both", split):
+            report = audit_pcqm_split(model, loader, args.device)
+            report.update(split=split, seed=args.seed, decoder=args.link_decoder,
+                          checkpoint=cli.audit_pcqm, epoch=checkpoint.get("epoch"),
+                          sampler=args.link_negatives, selection_metric=args.mrr_mode,
+                          saved_metric=checkpoint.get("best_" + split))
+            print("PCQM_AUDIT " + json.dumps(report, sort_keys=True), flush=True)
+
+
 def main():
     args = parse_args()
+    if args.audit_pcqm:
+        return audit_pcqm(args)
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
 
