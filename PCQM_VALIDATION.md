@@ -23,3 +23,20 @@ For new reference-style training use `--link_negatives reference`. The [structur
 Tönshoff reports four seeds. Suggested runs use 0, 1, 2, 3 with distinct save directories following [GraphGym's consecutive repeat loop](https://github.com/toenshoff/LRGB/blob/main/main.py#L98-L104) starting at zero. Exact paper run IDs are unconfirmed.
 
 Run `python -m unittest test_pcqm_metrics` for ranking, tie and sampler checks.
+
+## Decoder ablations
+
+Run from the repository root. The default matches the original seed 0 run with legacy sampling. The second command runs a separate 20-run experiment.
+
+```bash
+python run_pcqm_ablations.py --device cuda:2
+python run_pcqm_ablations.py --device cuda:2 --sampler reference --seeds 0 1 2 3
+```
+
+- dot uses endpoint similarity.
+- dot_distance adds a learned scalar for each shortest distance 0 through 9 and one shared overflow/unreachable bucket.
+- path_only scores the initial path features directly, bypassing transformer layers and endpoint similarity. It still learns atom and bond features.
+- dot_path_no_dist retains the full encoder and omits the explicit distance embedding from the pair readout before normalization. Path length is still implicit in path content and positions.
+- dot_path uses the original symmetric path correction.
+
+Use --dry-run to inspect commands, --decoders to select a subset, or --audit-only to reevaluate runner checkpoints. Completed training runs are reused. For interrupted training with an existing checkpoint choose a fresh --output directory to restart. Results are under pcqm_ablations/<sampler>/summary.csv with one row per seed, decoder and split. Run only one writer per output and sampler.

@@ -233,7 +233,7 @@ def build_parser():
                    default="kv")
     p.add_argument("--continuous_edge_width", choices=["legacy", "observed"],
                    default="legacy")
-    p.add_argument("--link_decoder", choices=["dot", "dot_path"], default="dot")
+    p.add_argument("--link_decoder", choices=["dot", "dot_distance", "path_only", "dot_path_no_dist", "dot_path"], default="dot")
     p.add_argument("--link_negatives", choices=["legacy", "clean", "reference"],
                    default="legacy")
     p.add_argument("--amp", action="store_true", default=False,
@@ -402,6 +402,8 @@ def run_epoch(model, loader, task, device, optimizer=None, scheduler=None,
 def attn_diagnostics(model, loader, device, tag, max_batches=10):
     """Per layer/head: ||k||, ||P|| (after LayerNorm), gate g, ||g*P||/||k||,
     head share of attention-output norm, and share of the V path term."""
+    if getattr(model, "link_decoder", None) == "path_only":
+        return
     mods = [layer.attn for layer in model.layers]
     was_training = model.training
     model.eval()

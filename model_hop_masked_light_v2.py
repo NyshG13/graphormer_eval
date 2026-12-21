@@ -523,7 +523,7 @@ class PathEmbedder(nn.Module):
         return torch.einsum("hk,khd->hd", M.to(W.dtype), W.view(-1, H, Dh))
 
     def forward(self, x, edge_attr, edge_map, dist_masks, pred, node_mask,
-                levels=None, edge_coords=None):
+                levels=None, edge_coords=None, return_no_dist=False):
         """levels: optional per-level index lists from data._path_levels.
         If given, no per-level nonzero() (GPU->CPU sync) is needed.
         edge_map: (B, N, N) edge id of (u->v), -1 if none.
@@ -648,11 +648,18 @@ class PathEmbedder(nn.Module):
         didx[~has] = self.K
         if attn:
             out = out + self.att_mix(outA)
+        # Keep the encoder unchanged. Remove only the explicit hop lookup
+        # from the decoder branch, before the optional layer normalization.
+        if return_no_dist:
+            content = self.norm(out) if self.path_norm == "sum" else out
         out = out + self.hop_emb(didx)
         if self.path_norm == "sum":
             out = self.norm(out)
         pair = node_mask[:, :, None] & node_mask[:, None, :]
-        return out * pair.unsqueeze(-1).to(out.dtype)
+        mask = pair.unsqueeze(-1).to(out.dtype)
+        if return_no_dist:
+            return out * mask, content * mask
+        return out * mask
 
 
 # ---------------------------------------------------------------------------
@@ -1232,9 +1239,14 @@ class HopMaskedTransformerModel(nn.Module):
                              "heads with --missing_shell self")
         if multihop_attn and (path_gates != "tied" or path_channels != "kv"):
             raise ValueError("New K/V options are for ordinary hop attention")
-        if link_decoder == "dot_path" and (
-                task_level != "link" or not use_path_embeddings):
-            raise ValueError("dot_path needs a link task with path embeddings")
+        self.link_decoder = link_decoder
+        path_decoder = link_decoder in ("dot_path", "dot_path_no_dist", "path_only")
+        if link_decoder != "dot" and task_level != "link":
+            raise ValueError("Pair decoders require a link task")
+        if path_decoder and not use_path_embeddings:
+            raise ValueError(f"{link_decoder} requires --use_path_embeddings")
+        if link_decoder == "path_only" and path_rebuild != "none":
+            raise ValueError("path_only bypasses transformer layers and requires path_rebuild none")
 
         # Hop-to-head assignment
         if self.use_alternating:
@@ -1407,7 +1419,11 @@ class HopMaskedTransformerModel(nn.Module):
             self.post_gat = None
 
         self.path_pair_readout = None
-        if link_decoder == "dot_path":
+        self.distance_bias = None
+        if link_decoder == "dot_distance":
+            # Final bucket covers distances >= max_hops and unreachable pairs.
+            self.distance_bias = nn.Parameter(torch.zeros(max_hops + 1))
+        if path_decoder:
             self.path_pair_readout = nn.Linear(hidden_dim, 1, bias=False)
             nn.init.zeros_(self.path_pair_readout.weight)
 
@@ -1704,7 +1720,7 @@ class HopMaskedTransformerModel(nn.Module):
         # path_rebuild != 'none', rebuilt before every later layer from that
         # layer's input node states (both attention modes).
         path_embeddings = None
-        build_path = None
+        decoder_content = None
         hop_tags = [None] * len(self.layers)
         if self.use_path_embeddings:
             edge_attr = getattr(batch, "edge_attr", None)
@@ -1720,12 +1736,22 @@ class HopMaskedTransformerModel(nn.Module):
                              else torch.get_autocast_gpu_dtype())
 
             def build_path(layer_idx, x_in):
+                nonlocal decoder_content
+                no_dist = self.link_decoder == "dot_path_no_dist"
                 P = self._layer_path_embedder(layer_idx)(
                     x_in, edge_attr, edge_map, dist_masks, pred, nm,
-                    levels=levels, edge_coords=edge_coords)
+                    levels=levels, edge_coords=edge_coords, return_no_dist=no_dist)
+                if no_dist:
+                    P, decoder_content = P
                 return P if amp_dtype is None else P.to(amp_dtype)
 
             path_embeddings = build_path(0, dense_x)
+            if self.link_decoder == "path_only":
+                b = self.path_pair_readout(path_embeddings).squeeze(-1).float()
+                nodes = dense_x[nm]
+                # Shared scoring helpers add h @ h.T, so zero that term.
+                return (nodes.new_zeros((nodes.size(0), 1)), nodes,
+                        nodes.new_zeros(()), 0.5 * (b + b.transpose(1, 2)))
             if self._use_cross_hop:
                 if self.multihop_attn:
                     all_hops = [list(range(dist_masks.shape[1]))] * self.num_heads
@@ -1834,8 +1860,13 @@ class HopMaskedTransformerModel(nn.Module):
 
         if self.task_level in ("node", "link"):
             pair_bias = None
-            if self.path_pair_readout is not None:
-                b = self.path_pair_readout(path_embeddings).squeeze(-1).float()
+            if self.distance_bias is not None:
+                idx = dist_masks.float().argmax(1)
+                idx.masked_fill_(~dist_masks.bool().any(1), self.max_hops)
+                pair_bias = self.distance_bias[idx]
+            elif self.path_pair_readout is not None:
+                features = decoder_content if decoder_content is not None else path_embeddings
+                b = self.path_pair_readout(features).squeeze(-1).float()
                 pair_bias = 0.5 * (b + b.transpose(1, 2))
             return self.head(node_emb), node_emb, aux_loss, pair_bias
 
