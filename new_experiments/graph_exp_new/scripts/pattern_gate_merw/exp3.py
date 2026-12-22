@@ -241,10 +241,11 @@ def model_module(rev: str):
     return mod
 
 
-def build(exp3: dict, seed: int, device: str, num_workers: int = 4):
-    """(args, loaders, task, model, model module), all as EXP 3 built them."""
+def build(exp3: dict, seed: int, device: str, num_workers: int = 4, mod=None):
+    """(args, loaders, task, model, model module), all as EXP 3 built them.
+    ``mod``: a model module to use instead of the one at EXP 3's revision."""
     args = namespace(exp3, seed, device, num_workers)
-    mod = model_module(exp3["revision"])
+    mod = mod or model_module(exp3["revision"])
     params = inspect.signature(mod.HopMaskedTransformerModel.__init__).parameters
     dropped = {}
 
