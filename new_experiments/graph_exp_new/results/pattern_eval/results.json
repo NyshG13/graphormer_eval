@@ -1,0 +1,579 @@
+{
+ "runs": [
+  {
+   "name": "EXP 3",
+   "job": "1442282",
+   "feature": "node",
+   "log": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_node.log",
+   "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_node/best_PATTERN.pt",
+   "checkpoint_check": "arguments and best epoch, val and test all match the log",
+   "checkpoints_rejected": [
+    "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_edge/best_PATTERN.pt: other arguments (merw_feature_type)"
+   ],
+   "best_logged": [
+    58,
+    0.9006,
+    0.902
+   ],
+   "n_params": "0.239M",
+   "epochs_logged": 89,
+   "args": {
+    "dataset": "PATTERN",
+    "max_hops": 8,
+    "hidden_dim": 64,
+    "num_heads": 8,
+    "ffn_ratio": 4.0,
+    "num_layers": 4,
+    "dropout": 0.1,
+    "graph_pool": "sum",
+    "norm_type": "layer",
+    "block_diag_out": false,
+    "dynamic_cross_hop": false,
+    "blend_adj_power": false,
+    "use_edge_bias": false,
+    "use_edge_features": false,
+    "hop_mode": "contiguous",
+    "hop_window": 1,
+    "num_global_heads": 0,
+    "hop_file": null,
+    "multihop_attn": false,
+    "multihop_readout": "sum",
+    "multihop_no_global": false,
+    "mask_type": "shortest_path",
+    "adj_self_loops": false,
+    "num_post_gat_layers": 0,
+    "num_gat_heads": 4,
+    "use_pos_weight": false,
+    "use_path_embeddings": false,
+    "use_merw": true,
+    "merw_feature_type": "node",
+    "merw_num_paths": 20,
+    "merw_path_len": 3,
+    "merw_merge": "concat",
+    "lr": 0.001,
+    "lr_min": 1e-06,
+    "weight_decay": 0.0003,
+    "batch_size": 32,
+    "max_epochs": 100,
+    "patience": 30,
+    "reduce_lr_patience": 10,
+    "warmup_ratio": 0.01,
+    "grad_clip": 5.0,
+    "amp": false,
+    "subgraph_mode": "partition",
+    "num_parts": 3,
+    "egonet_hops": 2,
+    "egonet_max_nodes": 1024
+   },
+   "log_facts": {
+    "class_weight": null,
+    "pos_weight": null,
+    "metric": "accuracy",
+    "random_global": null
+   },
+   "model_code": "the run folder's model_hop_masked_light.py",
+   "model_revision": "run folder",
+   "model_code_tried": [],
+   "provenance": {
+    "run_dir": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new",
+    "git_toplevel": "/home/naysha_g/graphormer_eval/graphormer_ensemble",
+    "head": "b660b69 2026-12-09 12:23:09 +0530 Add Cora Exp 14 (error-overlap diagnostic, TAPE exact splits, bge-large OOF LM)",
+    "branch": "virtual_node",
+    "files": {
+     "train_hop_masked_light.py": {
+      "blob": "224f1bacb093e9d64b71b6ad2b2a9a15a08c04e2",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "model_hop_masked_light.py": {
+      "blob": "fde87f751f2f5903a3d4a51d85748a18f1d92fc7",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "data.py": {
+      "blob": "562490f821ecda2ab9cf61dfa854c8c401716d59",
+      "in_this_repo": "6cb36e9 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "metrics.py": {
+      "blob": "f02fc619083061d7f5b8d579826b396d4726cda0",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     }
+    }
+   },
+   "max_hops_default": 40,
+   "commands": [
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "CUDA_VISIBLE_DEVICES=3 nohup python -u train_hop_masked_light.py  --dataset PATTERN  --max_hops 8  --hidden_dim 64  --num_heads 8  --ffn_ratio 4.0  --num_layers 4  --dropout 0.1  --lr 1e-3  --max_epochs 100  --patience 30  --batch_size 32  --save_dir checkpoints_pattern_merw_node  --use_merw  --merw_feature_type node  --merw_num_paths 20  --merw_path_len 3  --merw_merge concat  > log_pattern_merw_"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "tail -f log_pattern_merw_node.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "tail -100 log_pattern_merw_node.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "export EXP3_LOG=/path/to/log_pattern_merw_node.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "export EXP3_LOG=/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_node.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "scp <user>@<cluster>:<WorkDir>/log_pattern_merw_node.log ~/exp3/"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "export EXP3_LOG=~/exp3/log_pattern_merw_node.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "export EXP3_LOG=$E/log_pattern_merw_node.log"
+    }
+   ],
+   "hop_sets": [
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ]
+   ],
+   "eval": {
+    "train": {
+     "nodes": 1189120,
+     "acc": 0.8646688307319699,
+     "weighted_acc": 0.7217180142474484,
+     "acc_non_pattern": 0.9426737607483507,
+     "acc_pattern": 0.500762267746546,
+     "pred_pattern_share": 0.13560027583423034,
+     "true_pattern_share": 0.17651708826695373
+    },
+    "val": {
+     "nodes": 237146,
+     "acc": 0.8648090206033414,
+     "weighted_acc": 0.7201718110094006,
+     "acc_non_pattern": 0.9440834981502926,
+     "acc_pattern": 0.4962601238685088,
+     "pred_pattern_share": 0.1338669005591492,
+     "true_pattern_share": 0.17702175031415246
+    },
+    "test": {
+     "nodes": 238225,
+     "acc": 0.8643089516213663,
+     "weighted_acc": 0.7212232718965077,
+     "acc_non_pattern": 0.9421845142551403,
+     "acc_pattern": 0.5002620295378751,
+     "pred_pattern_share": 0.1357833980480638,
+     "true_pattern_share": 0.17621996012173366
+    }
+   },
+   "delta_test": -0.037691048378633685,
+   "delta_val": -0.03579097939665854,
+   "reproduces": "no",
+   "seconds": 21.429040908813477
+  },
+  {
+   "name": "EXP 4",
+   "job": "1591899",
+   "feature": "edge",
+   "log": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_edge.log",
+   "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_edge/best_PATTERN.pt",
+   "checkpoint_check": "arguments and best epoch, val and test all match the log",
+   "checkpoints_rejected": [],
+   "best_logged": [
+    83,
+    0.9008,
+    0.9015
+   ],
+   "n_params": "0.235M",
+   "epochs_logged": 100,
+   "args": {
+    "dataset": "PATTERN",
+    "max_hops": 8,
+    "hidden_dim": 64,
+    "num_heads": 8,
+    "ffn_ratio": 4.0,
+    "num_layers": 4,
+    "dropout": 0.1,
+    "graph_pool": "sum",
+    "norm_type": "layer",
+    "block_diag_out": false,
+    "dynamic_cross_hop": false,
+    "blend_adj_power": false,
+    "use_edge_bias": false,
+    "use_edge_features": false,
+    "hop_mode": "contiguous",
+    "hop_window": 1,
+    "num_global_heads": 0,
+    "hop_file": null,
+    "multihop_attn": false,
+    "multihop_readout": "sum",
+    "multihop_no_global": false,
+    "mask_type": "shortest_path",
+    "adj_self_loops": false,
+    "num_post_gat_layers": 0,
+    "num_gat_heads": 4,
+    "use_pos_weight": false,
+    "use_path_embeddings": false,
+    "use_merw": true,
+    "merw_feature_type": "edge",
+    "merw_num_paths": 20,
+    "merw_path_len": 3,
+    "merw_merge": "concat",
+    "lr": 0.001,
+    "lr_min": 1e-06,
+    "weight_decay": 0.0003,
+    "batch_size": 32,
+    "max_epochs": 100,
+    "patience": 30,
+    "reduce_lr_patience": 10,
+    "warmup_ratio": 0.01,
+    "grad_clip": 5.0,
+    "amp": false,
+    "subgraph_mode": "partition",
+    "num_parts": 3,
+    "egonet_hops": 2,
+    "egonet_max_nodes": 1024
+   },
+   "log_facts": {
+    "class_weight": null,
+    "pos_weight": null,
+    "metric": "accuracy",
+    "random_global": null
+   },
+   "model_code": "the run folder's model_hop_masked_light.py",
+   "model_revision": "run folder",
+   "model_code_tried": [],
+   "provenance": {
+    "run_dir": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new",
+    "git_toplevel": "/home/naysha_g/graphormer_eval/graphormer_ensemble",
+    "head": "b660b69 2026-12-09 12:23:09 +0530 Add Cora Exp 14 (error-overlap diagnostic, TAPE exact splits, bge-large OOF LM)",
+    "branch": "virtual_node",
+    "files": {
+     "train_hop_masked_light.py": {
+      "blob": "224f1bacb093e9d64b71b6ad2b2a9a15a08c04e2",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "model_hop_masked_light.py": {
+      "blob": "fde87f751f2f5903a3d4a51d85748a18f1d92fc7",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "data.py": {
+      "blob": "562490f821ecda2ab9cf61dfa854c8c401716d59",
+      "in_this_repo": "6cb36e9 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     },
+     "metrics.py": {
+      "blob": "f02fc619083061d7f5b8d579826b396d4726cda0",
+      "in_this_repo": "418556e 2026-11-30",
+      "uncommitted_changes": false,
+      "changed_after_log": true
+     }
+    }
+   },
+   "max_hops_default": 40,
+   "commands": [
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "CUDA_VISIBLE_DEVICES=3 nohup python -u train_hop_masked_light.py  --dataset PATTERN  --max_hops 8  --hidden_dim 64  --num_heads 8  --ffn_ratio 4.0  --num_layers 4  --dropout 0.1  --lr 1e-3  --max_epochs 100  --patience 30  --batch_size 32  --save_dir checkpoints_pattern_merw_edge  --use_merw  --merw_feature_type edge  --merw_num_paths 20  --merw_path_len 3  --merw_merge concat  > log_pattern_merw_"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "tail -f  log_pattern_merw_edge.log"
+    },
+    {
+     "file": "/home/naysha_g/.bash_history",
+     "line": "tail -100  log_pattern_merw_edge.log"
+    }
+   ],
+   "hop_sets": [
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ],
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     []
+    ]
+   ],
+   "eval": {
+    "train": {
+     "nodes": 1189120,
+     "acc": 0.824597181108719,
+     "weighted_acc": 0.5040265013312994,
+     "acc_non_pattern": 0.9995251322481159,
+     "acc_pattern": 0.008527870414483087,
+     "pred_pattern_share": 0.001896360333692142,
+     "true_pattern_share": 0.17651708826695373
+    },
+    "val": {
+     "nodes": 237146,
+     "acc": 0.8240577534514603,
+     "weighted_acc": 0.5038249974733521,
+     "acc_non_pattern": 0.9995747210067327,
+     "acc_pattern": 0.008075273939971416,
+     "pred_pattern_share": 0.001779494488627259,
+     "true_pattern_share": 0.17702175031415246
+    },
+    "test": {
+     "nodes": 238225,
+     "acc": 0.825064539825795,
+     "weighted_acc": 0.5045246768682295,
+     "acc_non_pattern": 0.9995210069046345,
+     "acc_pattern": 0.009528346831824679,
+     "pred_pattern_share": 0.002073669849931787,
+     "true_pattern_share": 0.17621996012173366
+    }
+   },
+   "delta_test": -0.076435460174205,
+   "delta_val": -0.07674224654853978,
+   "reproduces": "no",
+   "seconds": 11.95023488998413
+  }
+ ],
+ "dataset": {
+  "train": {
+   "graphs": 10000,
+   "nodes": 1189120,
+   "pattern_share": 0.17651708826695373,
+   "pattern_share_per_graph_mean": 0.17695167259700725,
+   "nodes_per_graph_mean": 118.912,
+   "max_distance": {
+    "2": 9998,
+    "3": 2
+   },
+   "disconnected_graphs": 0,
+   "node_feature_dim": 3,
+   "distinct_node_features": 3,
+   "edge_attr": null,
+   "distinct_edge_attr": 0
+  },
+  "val": {
+   "graphs": 2000,
+   "nodes": 237146,
+   "pattern_share": 0.17702175031415246,
+   "pattern_share_per_graph_mean": 0.1774356314974587,
+   "nodes_per_graph_mean": 118.573,
+   "max_distance": {
+    "2": 1999,
+    "3": 1
+   },
+   "disconnected_graphs": 0,
+   "node_feature_dim": 3,
+   "distinct_node_features": 3,
+   "edge_attr": null,
+   "distinct_edge_attr": 0
+  },
+  "test": {
+   "graphs": 2000,
+   "nodes": 238225,
+   "pattern_share": 0.17621996012173366,
+   "pattern_share_per_graph_mean": 0.17688800612540637,
+   "nodes_per_graph_mean": 119.1125,
+   "max_distance": {
+    "2": 2000
+   },
+   "disconnected_graphs": 0,
+   "node_feature_dim": 3,
+   "distinct_node_features": 3,
+   "edge_attr": null,
+   "distinct_edge_attr": 0
+  }
+ },
+ "missing": [],
+ "env": "python 3.10.12 | torch 1.13.1 | cuda 11.7 | gpu NVIDIA RTX A6000"
+}
