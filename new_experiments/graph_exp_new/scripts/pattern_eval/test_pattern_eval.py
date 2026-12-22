@@ -235,6 +235,7 @@ def test_evaluate(tmp):
         wrong = E.evaluate_run(E.RUNS[0], [tmp], "cpu", 0)
     finally:
         del os.environ["EXP3_CKPT"]
+        shutil.rmtree(os.path.join(tmp, "bad"))   # same metadata: the search would find it
     check("a checkpoint with the right labels but other weights does not reproduce",
           wrong["reproduces"] == "no", f"{wrong['eval']['test']['acc']:.4f}")
     check("all three splits are evaluated, each node exactly once",
@@ -247,6 +248,39 @@ def test_evaluate(tmp):
           r["model_revision"] == "current" and not r["model_code_tried"])
     check("hop sets per head are recorded", len(r["hop_sets"]) == 2
           and len(r["hop_sets"][0]) == 4)
+    # A model file that loads the same weights strictly but computes something else
+    # (as 418556e does for self-only heads) must be passed over for the one that
+    # reproduces the log, whichever is tried first.
+    wrong_file = os.path.join(tmp, "wrong_model.py")
+    with open(os.path.join(C.EXP_DIR, "model_hop_masked_light.py"), encoding="utf-8") as f:
+        src = f.read()
+    with open(wrong_file, "w", encoding="utf-8") as f:
+        f.write(src + "\n\n_fwd = HopMaskedTransformerModel.forward\n"
+                "def _other(self, *a, **k):\n"
+                "    out = _fwd(self, *a, **k)\n"
+                "    return (out[0].flip(-1),) + tuple(out[1:])\n"
+                "HopMaskedTransformerModel.forward = _other\n")
+    real = E.model_candidates
+    E.model_candidates = lambda d, a, t: (
+        [("a later file", "run folder", lambda: E.load_path(wrong_file, "w"))]
+        + real(d, a, t))
+    try:
+        r2 = E.evaluate_run(E.RUNS[0], [tmp], "cpu", 0)
+    finally:
+        E.model_candidates = real
+    check("a model file that loads but does not reproduce the log is passed over",
+          r2["model_revision"] == "current" and r2["reproduces"] == "exactly"
+          and len(r2["model_code_tried"]) == 1
+          and "a later file: loads the checkpoint, but val accuracy"
+          in r2["model_code_tried"][0], r2["model_code_tried"])
+    E.model_candidates = lambda d, a, t: [
+        ("a later file", "run folder", lambda: E.load_path(wrong_file, "w2"))]
+    try:
+        r3 = E.evaluate_run(E.RUNS[0], [tmp], "cpu", 0)
+    finally:
+        E.model_candidates = real
+    check("with no reproducing code, the closest is used and marked as not reproducing",
+          r3["reproduces"] == "no" and r3["model_revision"] == "run folder")
     md = E.build_report(list(out.values()), stats, "test")
     heads = ["## Results", "## Why plain and weighted accuracy differ",
              "## Against published results", "## Configuration of each run",
@@ -286,8 +320,17 @@ def test_provenance(tmp):
           E.k_default(d, "current") == 12 and E.k_default(tmp, "current") == 40
           and E.k_default(tmp, "9a663b3") == 40)
     cands = [c[1] for c in E.model_candidates(d, {"dataset": "PATTERN"}, "t")]
-    check("the run folder's model file is tried first", cands[0] == "run folder"
-          and cands[-1] == "current")
+    check("an unknown argument list: the run folder's file, then this branch's",
+          cands == ["run folder", "current"], cands)
+    known = set(vars(E.TL.build_parser().parse_args([])))
+    old = {k: None for k in known - set(X._D)}
+    cands = [c[1] for c in E.model_candidates(d, old, "t")]
+    check("the revision the arguments identify is tried before the run folder's file "
+          "(which may have been updated after training)",
+          cands == ["9a663b3", "run folder", "current"], cands)
+    cands = [c[1] for c in E.model_candidates(d, {k: None for k in known}, "t")]
+    check("arguments of this branch: this branch's file first, no duplicate",
+          cands == ["current", "run folder"], cands)
     spec = E.RUNS[0]
     with open(os.path.join(tmp, "job.sbatch"), "w", encoding="utf-8") as f:
         f.write("#!/bin/bash\n#SBATCH --gres=gpu:1\n"

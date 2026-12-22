@@ -271,19 +271,30 @@ def load_path(path: str, tag: str):
 
 
 def model_candidates(run_dir: str, args: dict, tag: str):
-    """[(label, revision, loader)] in order of preference."""
-    out = []
-    p = os.path.join(run_dir, "model_hop_masked_light.py")
-    if os.path.exists(p):
-        out.append((f"the run folder's model_hop_masked_light.py", "run folder",
-                    lambda: load_path(p, tag)))
+    """[(label, revision, loader)] in order of preference.
+
+    First the revision the checkpoint's argument list identifies: that is the code
+    the run was trained with. The run folder's file comes after it, because it can
+    have been updated after training (git pull), and a later file can load the same
+    weights strictly yet compute something else (e.g. 418556e stopped turning
+    self-only heads, hop set [0], into global heads). Every candidate is then
+    checked against the logged accuracy, so the order only decides ties."""
     known = set(vars(TL.build_parser().parse_args([])))
     rev = X.REVISIONS.get(frozenset(known - set(args)))
-    if rev and rev != "current":
-        out.append((f"revision {rev} (identified by its argument list)", rev,
+    out = []
+    if rev:
+        out.append((f"revision {rev} (identified by the checkpoint's argument list)"
+                    if rev != "current" else
+                    "this branch's model_hop_masked_light.py (identified by the "
+                    "checkpoint's argument list)", rev,
                     lambda: X.model_module(rev)))
-    out.append(("this branch's model_hop_masked_light.py", "current",
-                lambda: X.model_module("current")))
+    p = os.path.join(run_dir, "model_hop_masked_light.py")
+    if os.path.exists(p):
+        out.append(("the run folder's model_hop_masked_light.py", "run folder",
+                    lambda: load_path(p, tag)))
+    if rev != "current":
+        out.append(("this branch's model_hop_masked_light.py", "current",
+                    lambda: X.model_module("current")))
     return out
 
 
@@ -305,14 +316,65 @@ def predict(model, loader, device):
 
 
 def hop_sets(model) -> list:
-    """Per layer, per head: the hops it attends to (None = global)."""
+    """Per layer, per head: the hops it attends to (None = global; 0 = itself)."""
     out = []
     for hs in model.per_layer_hop_sets:
         row = []
         for h in hs:
-            row.append(None if h is None else sorted(int(x) for x in h if x))
+            row.append(None if h is None else sorted(int(x) for x in h))
         out.append(row)
     return out
+
+
+def source_of(mod) -> str:
+    try:
+        with open(mod.__file__, "rb") as f:
+            return f.read().replace(b"\r\n", b"\n").decode("utf-8", "replace")
+    except (OSError, AttributeError, TypeError):
+        return ""
+
+
+def choose_model(candidates, exp: dict, blob: dict, logged_val: float, device: str,
+                 num_workers: int, name: str):
+    """Build every candidate that loads the checkpoint strictly and keep the first
+    whose val accuracy reproduces the log (else the closest one).
+    Returns (chosen, tried): chosen = (label, rev, args, loaders, task, model, val
+    metrics); tried = one line per other candidate."""
+    tried, best, seen = [], None, set()
+    for label, rev, load in candidates:
+        try:
+            mod = load()
+            src = source_of(mod)
+            if src and src in seen:
+                continue                      # the same file as an earlier candidate
+            seen.add(src)
+            a, loaders, task, model, _ = X.build(dict(exp, revision=rev), exp["seed"],
+                                                 device, num_workers, mod=mod)
+            model.load_state_dict(blob["model"], strict=True)
+        except Exception as e:  # a candidate that does not fit is reported, not fatal
+            tried.append(f"{label}: does not load the checkpoint "
+                         f"({type(e).__name__}: {str(e).splitlines()[0][:200]})")
+            continue
+        model.to(device)
+        val = sbm_metrics(*predict(model, loaders[1], device))
+        d = val["acc"] - logged_val
+        print(f"  {name} model code: {label}: val acc {val['acc']:.4f} "
+              f"(log {logged_val:.4f})", flush=True)
+        cand = (label, rev, a, loaders, task, model, val)
+        if best is None or abs(d) < abs(best[-1]["acc"] - logged_val):
+            if best is not None:
+                tried.append(_tried_line(best, logged_val))
+            best = cand
+        else:
+            tried.append(_tried_line(cand, logged_val))
+        if abs(d) <= MATCH_CLOSE:
+            break
+    return best, tried
+
+
+def _tried_line(c, logged_val) -> str:
+    return (f"{c[0]}: loads the checkpoint, but val accuracy {c[-1]['acc']:.4f} vs "
+            f"{logged_val:.4f} in the log")
 
 
 def evaluate_run(spec: dict, roots, device: str, num_workers: int) -> dict:
@@ -324,27 +386,16 @@ def evaluate_run(spec: dict, roots, device: str, num_workers: int) -> dict:
     args = strip(log["args"])
     exp = {"args": args, "seed": log["args"].get("seed", 0), "revision": "current",
            "n_params": log["n_params"]}
-    tried, built = [], None
-    for label, rev, load in model_candidates(run_dir, log["args"], spec["env"].lower()):
-        try:
-            mod = load()
-            a, loaders, task, model, _ = X.build(dict(exp, revision=rev), exp["seed"],
-                                                 device, num_workers, mod=mod)
-            model.load_state_dict(blob["model"], strict=True)
-        except Exception as e:  # a candidate that does not fit is reported, not fatal
-            tried.append(f"{label}: {type(e).__name__}: {str(e).splitlines()[0][:200]}")
-            continue
-        built = (label, rev, a, loaders, task, model)
-        break
+    built, tried = choose_model(
+        model_candidates(run_dir, log["args"], spec["env"].lower()), exp, blob,
+        log["best"][1], device, num_workers, spec["name"])
     if built is None:
         raise RunMissing(f"{spec['name']}: no model code loads {ckpt} strictly:\n  "
                          + "\n  ".join(tried))
-    label, rev, a, (tr, va, te), task, model = built
-    model.to(device)
+    label, rev, a, (tr, va, te), task, model, val = built
     res = {}
-    for split, loader in zip(SPLITS, (ordered(tr), va, te)):
-        pred, y = predict(model, loader, device)
-        res[split] = sbm_metrics(pred, y)
+    for split, loader in zip(SPLITS, (ordered(tr), None, te)):
+        res[split] = val if split == "val" else sbm_metrics(*predict(model, loader, device))
         print(f"  {spec['name']} {split:5s} acc {res[split]['acc']:.4f} weighted "
               f"{res[split]['weighted_acc']:.4f}", flush=True)
     facts = log_facts(log_path)
@@ -453,7 +504,8 @@ def heads_text(r, maxd: int) -> str:
     """How many heads per layer can see a real neighbour at all."""
     rows = []
     for l, hs in enumerate(r["hop_sets"]):
-        dead = [h for h, s in enumerate(hs) if s is not None and (not s or min(s) > maxd)]
+        dead = [h for h, s in enumerate(hs) if s is not None
+                and (not [x for x in s if x] or min(x for x in s if x) > maxd)]
         rows.append(len(dead))
     H = len(r["hop_sets"][0])
     if len(set(rows)) == 1:
@@ -501,7 +553,10 @@ def build_report(runs: list, stats: dict, env: str) -> str:
                   "difference (test)", "reproduces"], rows), "",
            f"\"exactly\" means within {MATCH_EXACT:g} (the logs print 4 decimals); "
            f"\"closely\" within {MATCH_CLOSE:g}. MERW walks are sampled once per graph and "
-           f"cached, so a cache sampled again gives slightly different inputs.", ""]
+           f"cached, so a cache sampled again gives slightly different inputs. Each "
+           f"checkpoint is run with every version of the model code that loads it, and "
+           f"the version whose val accuracy matches the log is kept (see *Where each "
+           f"number comes from*).", ""]
 
     md += ["## Why plain and weighted accuracy differ", "",
            f"{pct(test_p)} of the test nodes are pattern nodes. Plain accuracy weighs each "
@@ -558,7 +613,10 @@ def build_report(runs: list, stats: dict, env: str) -> str:
                   f"{a.get('num_layers')} / {a.get('num_heads')} / {a.get('hidden_dim')}"],
                  [r["name"], "heads that never see a real neighbour",
                   f"{heads_text(r, maxd)} (their hops all exceed the largest distance, "
-                  f"{maxd}, in PATTERN)"],
+                  f"{maxd}, in PATTERN, or they attend only to the node itself)"
+                  + ("; the code it was trained with turns such heads into global "
+                     "heads, which attend to every node" if r["model_revision"] == "9a663b3"
+                     else "")],
                  [r["name"], "loss", loss_text(r)],
                  [r["name"], "selection metric", f"{selection_text(r)} on val (the log's "
                   f"metric is `{r['log_facts']['metric'] or 'not printed'}`)"],
@@ -595,7 +653,7 @@ def build_report(runs: list, stats: dict, env: str) -> str:
                + (f", branch `{p['branch']}`" if p["branch"] else ""),
                f"- Model code used: {r['model_code']}"]
         for t in r["model_code_tried"]:
-            md.append(f"  - did not load: {t}")
+            md.append(f"  - also tried: {t}")
         for f, i in p["files"].items():
             if i is None:
                 md.append(f"- `{f}`: not in the run folder")
