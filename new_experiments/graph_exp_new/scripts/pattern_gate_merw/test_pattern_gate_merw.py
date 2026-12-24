@@ -290,7 +290,8 @@ def test_exp3(tmp):
     for drop, rev in revs:
         src = subprocess.run(["git", "show", f"{rev}:./train_hop_masked_light.py"],
                              cwd=C.EXP_DIR, stdout=subprocess.PIPE).stdout.decode()
-        ok &= (set(re.findall(r'add_argument\("--(\w+)"', src)) == set(want) - set(drop))
+        ok &= (set(re.findall(r'add_argument\("--(\w+)"', src))
+               == set(want) - set(drop) - set(getattr(X, "_NEW", ())))
     check("and those lists match the scripts in git history", ok)
     check("older revisions keep their schedule: cosine over max_epochs",
           all(g["args"]["lr_scheduler"] == "cosine"
