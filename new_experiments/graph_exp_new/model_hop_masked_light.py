@@ -696,7 +696,8 @@ class HopMaskedMHA(nn.Module):
 
     def __init__(self, hidden_dim: int, num_heads: int, dropout: float = 0.0,
                  block_diag_out: bool = False, blend_adj_power: bool = False,
-                 use_edge_bias: bool = False, use_path_gate: bool = False):
+                 use_edge_bias: bool = False, use_path_gate: bool = False,
+                 rrwp_steps: int = 0):
         super().__init__()
         if hidden_dim % num_heads != 0:
             raise ValueError(
@@ -724,6 +725,10 @@ class HopMaskedMHA(nn.Module):
         # Per-layer gate on P, starts at 0 ("scale" -> excluded from weight decay).
         if use_path_gate:
             self.path_gate_scale = nn.Parameter(torch.zeros(1))
+        # RRWP (GRIT): per-head bias Linear(S -> H) on the pair's random-walk
+        # probabilities [I, M, ..., M^(S-1)]_ij, added to the logits before the hop
+        # mask (masked pairs stay at -inf).
+        self.rrwp_bias = nn.Linear(rrwp_steps, num_heads) if rrwp_steps else None
         self.collect_stats = False
         self.stats = {}
 
@@ -737,6 +742,7 @@ class HopMaskedMHA(nn.Module):
         path_embeddings: Optional[torch.Tensor] = None,
         head_valid_mask: Optional[torch.Tensor] = None,
         hop_tag: Optional[torch.Tensor] = None,
+        rrwp: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         B, N, d = x.shape
         H, Dh = self.num_heads, self.head_dim
@@ -746,6 +752,12 @@ class HopMaskedMHA(nn.Module):
         v = self.v_proj(x).view(B, N, H, Dh).transpose(1, 2)  # (B, H, N, Dh)
 
         scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(Dh)
+
+        if self.rrwp_bias is not None:
+            if rrwp is None:
+                raise ValueError("rrwp_steps is set but the batch has no RRWP features")
+            # rrwp: (B, N, N, S) -> per-head bias (B, H, N, N)
+            scores = scores + self.rrwp_bias(rrwp).permute(0, 3, 1, 2).to(scores.dtype)
 
         scores = scores.masked_fill(~per_head_mask, _NEG_INF)
 
@@ -969,6 +981,8 @@ class HopMaskedTransformerLayer(nn.Module):
         multihop_grouped: bool = False,
         attn_dropout: Optional[float] = None,
         one_linear: bool = False,
+        rrwp_steps: int = 0,
+        degree_scaler: bool = False,
     ):
         super().__init__()
         self.multihop_attn = multihop_attn
@@ -976,6 +990,9 @@ class HopMaskedTransformerLayer(nn.Module):
 
         attn_p = attn_dropout if attn_dropout is not None else dropout
         if multihop_attn:
+            if rrwp_steps:
+                raise ValueError("rrwp_steps needs the hop-masked attention "
+                                 "(not multihop_attn)")
             self.attn = MultiHopMaskedMHA(
                 hidden_dim, num_heads, attn_p,
                 block_diag_out=block_diag_out,
@@ -986,9 +1003,17 @@ class HopMaskedTransformerLayer(nn.Module):
             self.attn = HopMaskedMHA(
                 hidden_dim, num_heads, attn_p, block_diag_out=block_diag_out,
                 blend_adj_power=blend_adj_power, use_edge_bias=use_edge_bias,
-                use_path_gate=use_path_gate,
+                use_path_gate=use_path_gate, rrwp_steps=rrwp_steps,
             )
         self.drop1 = nn.Dropout(dropout)
+
+        # Degree scaler (GRIT): on the attention block's output,
+        # h <- h * theta1 + (log(1 + deg) * h) * theta2, theta1 = 1 and theta2 = 0
+        # at init (identity). "scale" in the names -> no weight decay.
+        self.degree_scaler = degree_scaler
+        if degree_scaler:
+            self.deg_scale_1 = nn.Parameter(torch.ones(hidden_dim))
+            self.deg_scale_2 = nn.Parameter(torch.zeros(hidden_dim))
 
         # Cross-hop mixing runs inside the attention module on the per-head
         # outputs (before out_proj), where each Dh slice is one head / hop set.
@@ -1015,20 +1040,33 @@ class HopMaskedTransformerLayer(nn.Module):
                 path_embeddings: Optional[torch.Tensor] = None,
                 head_valid_mask: Optional[torch.Tensor] = None,
                 hop_tag: Optional[torch.Tensor] = None,
-                hop_index: Optional[torch.Tensor] = None):
-        """Forward pass."""
+                hop_index: Optional[torch.Tensor] = None,
+                rrwp: Optional[torch.Tensor] = None,
+                log_deg: Optional[torch.Tensor] = None):
+        """Forward pass. rrwp: (B, N, N, S) pair features (hop-masked attention
+        only); log_deg: (B, N, 1) log(1 + degree), for the degree scaler."""
         normed = self.norm1(x, node_mask)
         if self.multihop_attn:
             attn_out = self.attn(normed, per_head_mask_or_dist_masks, node_mask,
                                  path_embeddings=path_embeddings,
                                  hop_index=hop_index, hop_tag=hop_tag)
-            x = x + self.drop1(attn_out)
+        elif rrwp is not None:
+            attn_out = self.attn(normed, per_head_mask_or_dist_masks, node_mask,
+                                 adj_blend_bias=adj_blend_bias, edge_bias=edge_bias,
+                                 path_embeddings=path_embeddings,
+                                 head_valid_mask=head_valid_mask, hop_tag=hop_tag,
+                                 rrwp=rrwp)
         else:
             attn_out = self.attn(normed, per_head_mask_or_dist_masks, node_mask,
                                  adj_blend_bias=adj_blend_bias, edge_bias=edge_bias,
                                  path_embeddings=path_embeddings,
                                  head_valid_mask=head_valid_mask, hop_tag=hop_tag)
-            x = x + self.drop1(attn_out)
+        if self.degree_scaler:
+            if log_deg is None:
+                raise ValueError("degree_scaler is set but no degrees were given")
+            attn_out = (attn_out * self.deg_scale_1
+                        + (log_deg.to(attn_out.dtype) * attn_out) * self.deg_scale_2)
+        x = x + self.drop1(attn_out)
         x = x + self.drop2(self.ffn(self.norm2(x, node_mask)))
         return x
 
@@ -1350,8 +1388,13 @@ class HopMaskedTransformerModel(nn.Module):
         path_pool: str = "sum",
         path_attn_heads: int = 4,
         path_rebuild: str = "none",
+        rwse_steps: int = 0,
+        rrwp_steps: int = 0,
+        degree_scaler: bool = False,
     ):
         super().__init__()
+        if rrwp_steps and multihop_attn:
+            raise ValueError("rrwp_steps needs the hop-masked attention (not multihop_attn)")
         if path_rebuild not in ("none", "shared", "per_layer"):
             raise ValueError(f"path_rebuild must be none|shared|per_layer, got {path_rebuild!r}")
         # --one_linear sets both; the two specific flags set one each.
@@ -1435,6 +1478,11 @@ class HopMaskedTransformerModel(nn.Module):
             use_edge_features=use_edge_features,
             edge_feat_dim=edge_feat_dim,
         )
+        # RWSE: random-walk return probabilities (M^k)_ii, k = 1..rwse_steps, per
+        # node; Linear(rwse_steps -> hidden_dim) added to the encoded node input.
+        self.rwse_proj = nn.Linear(rwse_steps, hidden_dim) if rwse_steps else None
+        self.rrwp_steps = rrwp_steps
+        self.degree_scaler = degree_scaler
 
         # Edge bias
         if use_edge_bias:
@@ -1524,6 +1572,8 @@ class HopMaskedTransformerModel(nn.Module):
                     multihop_grouped=(multihop_attn and mask_type == "shortest_path"),
                     attn_dropout=attn_dropout,
                     one_linear=one_linear_crosshop,
+                    rrwp_steps=rrwp_steps,
+                    degree_scaler=degree_scaler,
                 )
             )
         self.layers = nn.ModuleList(layers)
@@ -1822,7 +1872,32 @@ class HopMaskedTransformerModel(nn.Module):
 
     def encode_dense(self, batch):
         h = self.encoder(batch.x, batch.edge_index, batch.edge_attr, lap_pe=None)
+        if self.rwse_proj is not None:
+            rwse = getattr(batch, "rwse", None)
+            if rwse is None:
+                raise ValueError("rwse_steps is set but the batch has no RWSE features")
+            h = h + self.rwse_proj(rwse.to(h.dtype))
         return to_dense_batch(h, batch.batch)
+
+    @staticmethod
+    def _dense_log_degree(batch, B: int, N: int) -> torch.Tensor:
+        """(B, N, 1) log(1 + degree); each distinct edge counted once, as in the
+        random-walk features."""
+        ei = torch.unique(batch.edge_index, dim=1)
+        deg = torch.bincount(ei[0], minlength=batch.batch.numel()).float()
+        dense, _ = to_dense_batch(deg.unsqueeze(-1), batch.batch, max_num_nodes=N)
+        return torch.log1p(dense)
+
+    @staticmethod
+    def _dense_rrwp(batch, B: int, N: int) -> torch.Tensor:
+        """(B, N, N, S) float RRWP features of the batch (padded to N)."""
+        r = getattr(batch, "rrwp", None)
+        if r is None:
+            raise ValueError("rrwp_steps is set but the batch has no RRWP features")
+        if r.shape[0] != B or r.shape[-1] != N:
+            raise ValueError(f"RRWP features {tuple(r.shape)} do not match the dense "
+                             f"batch ({B}, ., {N}, {N})")
+        return r.float().permute(0, 2, 3, 1)
 
     def _layer_path_embedder(self, layer_idx: int) -> "PathEmbedder":
         if self.path_embedders_extra is not None and layer_idx > 0:
@@ -1868,6 +1943,9 @@ class HopMaskedTransformerModel(nn.Module):
             edge_bias = self._build_edge_bias(batch, B_orig, N_orig, dense_x.device)
 
         x = dense_x
+        rrwp = (self._dense_rrwp(batch, B_orig, N_orig) if self.rrwp_steps else None)
+        log_deg = (self._dense_log_degree(batch, B_orig, N_orig) if self.degree_scaler
+                   else None)
 
         # Path embeddings: built from the encoder output before layer 0; with
         # path_rebuild != 'none', rebuilt before every later layer from that
@@ -1916,7 +1994,8 @@ class HopMaskedTransformerModel(nn.Module):
                 if rebuild and layer_idx > 0:
                     path_embeddings = build_path(layer_idx, x)
                 x = layer(x, mask_source, nm, path_embeddings=path_embeddings,
-                          hop_tag=hop_tags[layer_idx], hop_index=hop_index)
+                          hop_tag=hop_tags[layer_idx], hop_index=hop_index,
+                          log_deg=log_deg)
             aux_loss = x.new_tensor(0.0)
         else:
             base_masks = {}
@@ -1959,7 +2038,7 @@ class HopMaskedTransformerModel(nn.Module):
                 x = layer(x, per_head_mask, nm, adj_blend_bias=adj_blend_bias_layer,
                          edge_bias=edge_bias_layer, path_embeddings=path_embeddings,
                          head_valid_mask=head_valid_mask,
-                         hop_tag=hop_tags[layer_idx])
+                         hop_tag=hop_tags[layer_idx], rrwp=rrwp, log_deg=log_deg)
             aux_loss = x.new_tensor(0.0)
 
         if self.final_norm is not None:

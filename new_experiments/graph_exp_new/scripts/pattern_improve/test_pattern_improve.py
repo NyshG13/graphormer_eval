@@ -1,0 +1,610 @@
+"""CPU tests on tiny graphs (no download, no GPU). Run them on the VM too: there the
+torch version is the one the runs use (1.13.1).
+
+    python scripts/pattern_improve/test_pattern_improve.py          all groups, 2 at a time
+    python scripts/pattern_improve/test_pattern_improve.py flags    one group
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+os.environ["CUDA_VISIBLE_DEVICES"] = "-1"      # before torch: these are CPU tests
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+
+from scripts.pattern_gate import common as C  # noqa: E402
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+
+import data as D  # noqa: E402
+import metrics as MET  # noqa: E402
+import model_hop_masked_light as M  # noqa: E402
+import train_hop_masked_light as TL  # noqa: E402
+from scripts.pattern_eval.test_pattern_eval import write_learnable  # noqa: E402
+from scripts.pattern_gate_merw import exp3 as X, train as T  # noqa: E402
+from scripts.pattern_improve import config as PC, report as PR  # noqa: E402
+from scripts.pattern_pemb import config as CF  # noqa: E402
+from scripts.struct_sparse.quiet import install_loader_filter  # noqa: E402
+from scripts.struct_sparse.scratch import scratch_dir  # noqa: E402
+from torch_compat import version_banner  # noqa: E402
+
+FAILED = []
+BEFORE = "46d265f"          # pattern-pemb's code, before the new flags
+ENV = dict(os.environ, PYTHONIOENCODING="utf-8", OMP_NUM_THREADS="1", PI_DIST_WORKERS="1")
+TINY = dict(dataset="PATTERN", hidden_dim=16, num_heads=8, num_layers=2, max_hops=8,
+            batch_size=8, max_epochs=3, num_workers=0, dist_mask_workers=1,
+            use_path_embeddings=True, lr=0.01, patience=30, num_global_heads=1,
+            lr_scheduler="cosine", cosine_epochs=3)
+
+
+def check(name, ok, detail=""):
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" - {detail}" if detail else ""),
+          flush=True)
+    if not ok:
+        FAILED.append(name)
+
+
+def tiny_data(tmp):
+    if not os.path.exists(os.path.join(tmp, "data", "PATTERN", "raw", "PATTERN_v2.pt")):
+        write_learnable(tmp)
+    os.chdir(tmp)                                   # ./data is the tiny dataset
+
+
+def tiny_base(tmp) -> str:
+    path = os.path.join(tmp, "base.json")
+    C.write_json(path, {"EXP1": dict(CF.defaults(), **TINY)})
+    return path
+
+
+def py(script, *args, cwd, env=None):
+    p = subprocess.run([sys.executable, os.path.join(HERE, script), *args], cwd=cwd,
+                       env=dict(env or ENV, PYTHONPATH=C.EXP_DIR), stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    return p.returncode, p.stdout.decode("utf-8", "replace")
+
+
+def same(a, b, path="") -> list:
+    """Paths where two nested batch structures differ (tensors compared exactly)."""
+    if isinstance(a, torch.Tensor) or isinstance(b, torch.Tensor):
+        ok = (isinstance(a, torch.Tensor) and isinstance(b, torch.Tensor)
+              and a.shape == b.shape and a.dtype == b.dtype and torch.equal(a, b))
+        return [] if ok else [path]
+    if isinstance(a, dict):
+        if set(a) != set(b):
+            return [f"{path} keys"]
+        return [p for k in a for p in same(a[k], b[k], f"{path}.{k}")]
+    if isinstance(a, (tuple, list)):
+        if len(a) != len(b):
+            return [f"{path} len"]
+        return [p for i, (x, y) in enumerate(zip(a, b)) for p in same(x, y, f"{path}[{i}]")]
+    if hasattr(a, "to_dict"):                       # PyG batch
+        return same(dict(a.to_dict()), dict(b.to_dict()), path)
+    return [] if a == b else [path]
+
+
+def load_old_data():
+    src = subprocess.run(["git", "show", f"{BEFORE}:./data.py"], cwd=C.EXP_DIR,
+                         stdout=subprocess.PIPE, check=True).stdout
+    d = os.path.join(scratch_dir("pi_old_"), "old")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, f"data_{BEFORE}.py")
+    with open(path, "wb") as f:
+        f.write(src)
+    spec = importlib.util.spec_from_file_location(f"data_{BEFORE}", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def outputs(model, batches, train, seed=7):
+    model.train(train)
+    out = []
+    with torch.no_grad():
+        for i, b in enumerate(batches):
+            torch.manual_seed(seed + i)
+            out.append(T.forward(model, b, "cpu", False)[1])
+    return out
+
+
+# ------------------------------------------------------------------------ groups
+def test_flags(tmp):
+    print("flags: new flags off = the code before them, bitwise")
+    tiny_data(tmp)
+    d = vars(TL.build_parser().parse_args([]))
+    check("the three options exist and are off by default",
+          (d["rwse_steps"], d["rrwp_steps"], d["degree_scaler"]) == (0, 0, False))
+    known = set(d)
+    old_log = {k: v for k, v in d.items() if k not in PC.NEW_OPTIONS}
+    check("a log written before them still maps to the current code, and EXP 3's "
+          "(9a663b3) to its own",
+          X.revision_for(known - set(old_log)) == "current"
+          and X.revision_for(set(PC.NEW_OPTIONS) | X._D) == "9a663b3"
+          and X.revision_for(X._D) == "9a663b3" and X.revision_for(set()) == "current"
+          and X.revision_for(X._A - {"random_mask"}) is None)
+    a = dict(CF.defaults(), **TINY)
+    for name, extra in (("EXP 1", {}), ("R2's K=3 layout", {
+            "hop_mode": "file", "hop_file": PC.hop_file_path(PC.HOP_FILE), "max_hops": 3,
+            "use_pos_weight": True})):
+        aa = dict(a, **extra)
+        _, (tr, va, te), _, new = CF.build_current(aa, 0, "cpu", 0)
+        old_mod = X.model_module(BEFORE)
+        _, (otr, ova, ote), _, old, _ = X.build(
+            {"args": aa, "revision": BEFORE, "n_params": None, "seed": 0}, 0, "cpu", 0,
+            mod=old_mod)
+        so, sn = old.state_dict(), new.state_dict()
+        check(f"{name}: same weights at init (same keys, equal tensors)",
+              list(so) == list(sn) and all(torch.equal(so[k], sn[k]) for k in so))
+        items = [va.dataset[i] for i in range(min(6, len(va.dataset)))]
+        old_data = load_old_data()
+        kw = dict(max_hops=aa["max_hops"], use_path_embeddings=True, dist_as_index=True,
+                  use_merw=False, path_ties="single")
+        diff = same(va.collate_fn(items), old_data.collate_with_dist_masks(items, **kw))
+        check(f"{name}: the data pipeline gives the same batch as before", not diff, diff[:5])
+        batches = [b for _, b in zip(range(2), va)]
+        for train in (False, True):
+            o, n = outputs(old, batches, train), outputs(new, batches, train)
+            dmax = max(float((x - y).abs().max()) for x, y in zip(o, n))
+            check(f"{name}: identical logits in {'train' if train else 'eval'} mode",
+                  dmax == 0.0, f"{dmax:.2e}")
+        b = next(iter(tr))
+        grads = []
+        for m in (old, new):
+            m.train()
+            m.zero_grad()
+            torch.manual_seed(3)
+            bb, logits, _ = T.forward(m, b, "cpu", False)
+            F.cross_entropy(logits, bb.y.view(-1)).backward()
+            grads.append({k: p.grad for k, p in m.named_parameters() if p.grad is not None})
+        check(f"{name}: identical gradients", list(grads[0]) == list(grads[1]) and all(
+            torch.equal(grads[0][k], grads[1][k]) for k in grads[0]))
+
+
+def test_rw(tmp):
+    print("rw: RWSE / RRWP on hand-checked graphs, cache, collate")
+    path3 = np.array([[0, 1, 1, 2], [1, 0, 2, 1]])          # 0 - 1 - 2
+    rwse, rrwp = D.random_walk_features(3, path3, rwse_steps=4, rrwp_steps=3)
+    want_rwse = np.array([[0, .5, 0, .5], [0, 1, 0, 1], [0, .5, 0, .5]])
+    Mx = np.array([[0, 1, 0], [.5, 0, .5], [0, 1, 0]])
+    check("path 0-1-2: return probabilities (M^k)_ii for k = 1..4",
+          np.allclose(rwse, want_rwse), rwse.tolist())
+    check("path 0-1-2: RRWP = [I, M, M^2], M = D^-1 A",
+          np.allclose(rrwp[0], np.eye(3)) and np.allclose(rrwp[1], Mx)
+          and np.allclose(rrwp[2], Mx @ Mx), rrwp.tolist())
+    tri = np.array([[0, 1, 1, 2, 2, 0], [1, 0, 2, 1, 0, 2]])  # triangle + node 3 alone
+    rwse, rrwp = D.random_walk_features(4, tri, rwse_steps=3, rrwp_steps=3)
+    check("triangle: (M^2)_ii = 1/2, (M^2)_ij = 1/4, (M^3)_ii = 1/4; a node without "
+          "edges has zeros (and 1 on RRWP's identity slice)",
+          np.allclose(rwse[:3], [[0, .5, .25]] * 3) and np.allclose(rwse[3], 0)
+          and np.allclose(rrwp[2][:3, :3], np.where(np.eye(3) > 0, .5, .25))
+          and rrwp[0][3, 3] == 1 and np.allclose(rrwp[1][3], 0))
+    dup = np.concatenate([path3, path3], 1)
+    check("an edge listed twice counts once",
+          np.allclose(D.random_walk_features(3, dup, rwse_steps=4)[0], want_rwse))
+
+    class G:
+        def __init__(self, n, ei):
+            self.num_nodes, self.edge_index = n, torch.as_tensor(ei)
+    ds = [G(3, path3), G(4, tri)]
+    cache = os.path.join(tmp, "cache")
+    for kind, steps in (("rwse", 4), ("rrwp", 3)):
+        st = D.precompute_rw_features(ds, cache, "train", kind, steps, num_workers=1)
+        ref = [D.random_walk_features(g.num_nodes, g.edge_index.numpy(),
+                                      **{f"{kind}_steps": steps})[kind == "rrwp"]
+               for g in ds]
+        tol = 1e-6 if kind == "rwse" else 1e-3                   # float16 for RRWP
+        check(f"{kind} cache: stored values equal the computation",
+              all(np.allclose(np.asarray(st[i], np.float64), ref[i], atol=tol)
+                  for i in range(2)))
+        st2 = D.precompute_rw_features(ds, cache, "train", kind, steps, num_workers=1)
+        check(f"{kind} cache is reused", st2.dat_path == st.dat_path
+              and np.array_equal(np.asarray(st2[1]), np.asarray(st[1])))
+    tiny_data(tmp)
+    a = dict(CF.defaults(), **TINY, rwse_steps=4, rrwp_steps=3)
+    _, (tr, va, te), _, _ = CF.build_current(a, 0, "cpu", 0)
+    b = next(iter(va))
+    g = b[0]
+    n_b = torch.bincount(g.batch)
+    N = int(n_b.max())
+    check("the batch carries rwse (nodes, 4) and rrwp (B, 3, N, N), in the dense layout",
+          tuple(g.rwse.shape) == (g.num_nodes, 4) and tuple(g.rrwp.shape)
+          == (int(n_b.numel()), 3, N, N) and g.rrwp.dtype == torch.float16)
+    first = va.dataset.pyg_dataset[0]
+    r0, p0 = D.random_walk_features(first.num_nodes, first.edge_index.numpy(), 4, 3)
+    n0 = int(n_b[0])
+    check("its values are the first graph's, padding zero",
+          np.allclose(g.rwse[:n0].numpy(), r0, atol=1e-6)
+          and np.allclose(g.rrwp[0, :, :n0, :n0].float().numpy(), p0, atol=1e-3)
+          and (n0 == N or float(g.rrwp[0, :, n0:].abs().sum()) == 0))
+    check("the rest of the batch tuple is unchanged (same length as without)",
+          len(b) == 4 and isinstance(b[3], dict))
+
+
+def tiny_model(**kw):
+    info = D.get_dataset_info("PATTERN")
+    base = dict(hidden_dim=16, num_heads=8, num_layers=2, max_hops=3, hop_mode="file",
+                hop_file=PC.hop_file_path(PC.HOP_FILE), output_dim=2, task_level="node",
+                dataset_name="PATTERN", node_feat_dim=info.get("node_feat_dim"),
+                edge_feat_dim=info.get("edge_feat_dim"), use_path_embeddings=True,
+                dropout=0.0)
+    return M.HopMaskedTransformerModel(**dict(base, **kw))
+
+
+def test_model(tmp):
+    print("model: hop layout, RRWP bias and masks, degree scaler, RWSE, parameters")
+    hs = M.build_head_hop_sets(3, 8, mode="file", include_self=True,
+                               hop_file=PC.hop_file_path(PC.HOP_FILE))
+    check("hops_pattern_k3_8heads.json: 4 x {1}, 3 x {2} (with self), 1 global",
+          hs == [[0, 1]] * 4 + [[0, 2]] * 3 + [None], hs)
+    m = tiny_model()
+    # path 0-1-2-3: d(0, 3) = 3 >= K
+    dist = torch.full((1, 4, 4), -1, dtype=torch.long)
+    full = torch.tensor([[0, 1, 2, 3], [1, 0, 1, 2], [2, 1, 0, 1], [3, 2, 1, 0]])
+    dist[0] = torch.where(full < 3, full, torch.full_like(full, -1))
+    dm = (dist.unsqueeze(1) == torch.arange(3).view(1, -1, 1, 1)).float()
+    mask = m._build_per_head_mask(dm, m.head_hop_sets)[0]
+    far = full >= 3
+    check("K=3: a distance-3 pair is seen by the global head only",
+          bool(mask[7][far].all()) and not bool(mask[:7][:, far].any()))
+    check("K=3: heads 0-3 see distances 0 and 1, heads 4-6 distances 0 and 2",
+          all(torch.equal(mask[h], (full == 0) | (full == 1)) for h in range(4))
+          and all(torch.equal(mask[h], (full == 0) | (full == 2)) for h in range(4, 7)))
+
+    att = M.HopMaskedMHA(16, 8, 0.0, rrwp_steps=3)
+    with torch.no_grad():
+        att.rrwp_bias.weight.fill_(1e4)
+        att.rrwp_bias.bias.zero_()
+    x = torch.randn(1, 4, 16)
+    nm = torch.ones(1, 4, dtype=torch.bool)
+    per_head = mask.unsqueeze(0)
+    rr = torch.rand(1, 4, 4, 3)
+    seen = []
+    real = M.F.softmax
+
+    def spy(t, dim=-1, **k):
+        out = real(t, dim=dim, **k)
+        seen.append(out.detach())
+        return out
+    M.F.softmax = spy
+    try:
+        att(x, per_head, nm, rrwp=rr)
+        att.rrwp_bias = None
+        att(x, per_head, nm)
+    finally:
+        M.F.softmax = real
+    with_b, without = seen
+    check("RRWP bias: pairs a head may not see keep attention exactly 0, even with a "
+          "huge bias", float(with_b[0][~per_head[0]].abs().max()) == 0.0)
+    check("RRWP bias: it does change the attention on the pairs a head sees",
+          float((with_b - without).abs().max()) > 1e-3)
+
+    torch.manual_seed(0)
+    plain = tiny_model()
+    torch.manual_seed(0)
+    scaled = tiny_model(degree_scaler=True)
+    sp, ss = plain.state_dict(), scaled.state_dict()
+    extra = sorted(set(ss) - set(sp))
+    check("degree scaler: only theta1/theta2 per layer are new, and the shared weights "
+          "are initialised identically",
+          extra == [f"layers.{i}.deg_scale_{j}" for i in range(2) for j in (1, 2)]
+          and all(torch.equal(sp[k], ss[k]) for k in sp))
+    tiny_data(tmp)
+    a = dict(CF.defaults(), **dict(TINY, max_hops=3, hop_mode="file",
+                                   hop_file=PC.hop_file_path(PC.HOP_FILE)))
+    _, (_, va, _), _, _ = CF.build_current(a, 0, "cpu", 0)
+    batches = [b for _, b in zip(range(2), va)]
+    o_p, o_s = outputs(plain, batches, False), outputs(scaled, batches, False)
+    check("degree scaler: identity at init (theta1 = 1, theta2 = 0)",
+          all(torch.equal(x, y) for x, y in zip(o_p, o_s)))
+    with torch.no_grad():
+        scaled.layers[0].deg_scale_2.fill_(0.5)
+    check("degree scaler: theta2 != 0 changes the output",
+          max(float((x - y).abs().max()) for x, y in zip(o_p, outputs(scaled, batches,
+                                                                     False))) > 1e-4)
+    g = batches[0][0]
+    ld = M.HopMaskedTransformerModel._dense_log_degree(g, int(g.batch.max()) + 1,
+                                                       int(torch.bincount(g.batch).max()))
+    deg0 = torch.bincount(torch.unique(g.edge_index, dim=1)[0], minlength=g.num_nodes)
+    n0 = int(torch.bincount(g.batch)[0])
+    check("log(1 + degree) per node, in the dense layout",
+          torch.allclose(ld[0, :n0, 0], torch.log1p(deg0[:n0].float())))
+    rw = tiny_model(rwse_steps=4)
+    try:
+        T.forward(rw, batches[0], "cpu", False)
+        raised = False
+    except ValueError as e:
+        raised = "RWSE" in str(e)
+    check("RWSE on, but no RWSE in the batch: a clear error", raised)
+    try:
+        tiny_model(rrwp_steps=8, multihop_attn=True)
+        raised = False
+    except ValueError:
+        raised = True
+    check("RRWP with multihop_attn is refused", raised)
+
+    info = D.get_dataset_info("PATTERN")
+    full_kw = dict(hidden_dim=64, num_heads=8, num_layers=4, output_dim=2,
+                   task_level="node", dataset_name="PATTERN",
+                   node_feat_dim=info.get("node_feat_dim"),
+                   edge_feat_dim=info.get("edge_feat_dim"), use_path_embeddings=True)
+    counts = {}
+    k3 = dict(max_hops=3, hop_mode="file", hop_file=PC.hop_file_path(PC.HOP_FILE))
+    for r, kw in (("EXP1/R1", dict(max_hops=8, num_global_heads=1)), ("R2", k3),
+                  ("R3", dict(k3, rwse_steps=16)),
+                  ("R4", dict(k3, rwse_steps=16, rrwp_steps=8)),
+                  ("R5", dict(k3, rwse_steps=16, rrwp_steps=8, degree_scaler=True))):
+        counts[r] = PC.n_params(M.HopMaskedTransformerModel(**full_kw, **kw))
+    check("parameters: EXP 1 / R1 = 226,630, as pattern_pemb's EXP 1",
+          counts["EXP1/R1"] == 226630, counts)
+    check("parameters: RWSE +16*64+64, RRWP +4*(8*8+8), degree scaler +4*2*64, all "
+          "within 500k", counts["R3"] - counts["R2"] == 1088
+          and counts["R4"] - counts["R3"] == 288 and counts["R5"] - counts["R4"] == 512
+          and max(counts.values()) <= PC.PARAM_BUDGET, counts)
+
+
+def test_loss(tmp):
+    print("loss: --use_pos_weight gives inverse-frequency class weights")
+    rng = np.random.default_rng(0)
+    y = (rng.random(5000) < 0.176).astype(np.int64)
+    w = MET.compute_class_weights(y, 2)
+    n = np.bincount(y)
+    inv = n.sum() / (2 * n)
+    check("compute_class_weights = N / (2 n_c), scaled to mean 1",
+          np.allclose(w, inv / inv.mean()) and abs(w.mean() - 1) < 1e-12, str(w))
+    check("so the pattern / non-pattern ratio is n_non-pattern / n_pattern",
+          abs(w[1] / w[0] - n[0] / n[1]) < 1e-9)
+    logits = torch.randn(5000, 2)
+    yt = torch.as_tensor(y)
+    ce = F.cross_entropy(logits, yt, reduction="none")
+    wt = torch.as_tensor(w, dtype=torch.float32)
+    loss = torch.nn.CrossEntropyLoss(weight=wt, ignore_index=-1)(logits, yt)
+    check("the loss is sum_i w[y_i] CE_i / sum_i w[y_i]",
+          torch.allclose(loss, (wt[yt] * ce).sum() / wt[yt].sum()))
+    bg = torch.as_tensor((n.sum() - n) / n.sum(), dtype=torch.float32)  # benchmarking-gnns
+    check("benchmarking-gnns' (V - n_c) / V weights give the same loss",
+          torch.allclose(loss, F.cross_entropy(logits, yt, weight=bg), atol=1e-6))
+    tiny_data(tmp)
+    a = dict(CF.defaults(), **TINY, use_pos_weight=True)
+    _, (tr, _, _), task, _ = CF.build_current(a, 0, "cpu", 0)
+    cw = PC.class_weights(task, tr)
+    check("on the data: the task's weights are compute_class_weights of the training "
+          "labels", cw["same_as_compute_class_weights"]
+          and np.allclose(cw["weights"], cw["inverse_frequency_mean_1"], atol=1e-6), cw)
+    _, _, task0, _ = CF.build_current(dict(a, use_pos_weight=False), 0, "cpu", 0)
+    check("without the flag the loss is unweighted", task0.loss_fn.weight is None)
+
+
+def make_config(tmp) -> str:
+    cfg = os.path.join(tmp, "cfg.json")
+    rc, text = py("config.py", "--base", tiny_base(tmp), "--out", cfg, cwd=tmp)
+    if rc:
+        raise RuntimeError(text[-3000:])
+    return cfg
+
+
+def test_config(tmp):
+    print("config: R1..R5, one change each, and the checks")
+    tiny_data(tmp)
+    cfg = C.read_json(make_config(tmp))
+    runs = cfg["runs"]
+    base = dict(CF.defaults(), **TINY)
+    diffs = []
+    prev = dict(base, max_epochs=100, cosine_epochs=100)
+    for r in PC.RUNS:
+        diffs.append(sorted(k for k in runs[r]["args"] if runs[r]["args"][k] != prev[k]))
+        prev = runs[r]["args"]
+    check("each run adds exactly its change",
+          diffs == [["use_pos_weight"], ["hop_file", "hop_mode", "max_hops"],
+                    ["rwse_steps"], ["rrwp_steps"], ["degree_scaler"]], diffs)
+    check("training: 100 epochs (cosine 100), early stopping from epoch 60, patience as "
+          "EXP 1, selection on weighted accuracy from R1 on",
+          all(runs[r]["args"]["max_epochs"] == 100 == runs[r]["args"]["cosine_epochs"]
+              and runs[r]["train"] == {"select_metric": "weighted_acc", "min_epochs": 60}
+              and runs[r]["args"]["patience"] == TINY["patience"] for r in PC.RUNS))
+    check("R2: K=3, the hop file", runs["R2"]["args"]["max_hops"] == 3
+          and runs["R2"]["args"]["hop_file"] == PC.HOP_FILE)
+    ch = cfg["checks"]
+    check("checks: parameters of every run, within the budget, growing with each feature",
+          set(ch["params"]) == set(PC.RUNS) and max(ch["params"].values()) <= 500000
+          and ch["params"]["R3"] > ch["params"]["R2"], ch["params"])
+    check("checks: class weights recorded", ch["class_weight"]["weights"][1]
+          > ch["class_weight"]["weights"][0] and ch["class_weight"][
+              "same_as_compute_class_weights"])
+    check("checks: the K=3 layout check ran", ch["hops"]["only_global_heads_see_them"]
+          and ch["hops"]["near_pairs_follow_the_layout"] and ch["hops"]["path_levels"] == 2,
+          ch["hops"])
+    check("the options table lists every option that differs from EXP 1",
+          {o["option"] for o in cfg["options"]} >= {"use_pos_weight", "hop_mode",
+                                                    "max_hops", "rwse_steps", "rrwp_steps",
+                                                    "degree_scaler", "select_metric",
+                                                    "min_epochs", "max_epochs"})
+
+
+def test_train(tmp):
+    print("train: selection on weighted accuracy, min_epochs, resume, R5 end to end")
+    tiny_data(tmp)
+    cfg_path = make_config(tmp)
+    cfg = C.read_json(cfg_path)
+    cfg["runs"]["R1"]["args"].update(max_epochs=5, patience=1)
+    cfg["runs"]["R1"]["train"]["min_epochs"] = 4
+    C.write_json(cfg_path, cfg)
+
+    def train(r, tag="", extra=()):
+        return py("train.py", "--config", cfg_path, "--run", r, "--seed", "0",
+                  "--out", f"{tmp}/o/{r}{tag}.json", "--ckpt", f"{tmp}/ck/{r}{tag}.pt",
+                  "--pred", f"{tmp}/p/{r}{tag}", "--num_workers", "0", *extra, cwd=tmp)
+    rc, text = train("R1")
+    r1 = C.read_json(f"{tmp}/o/R1.json") if rc == 0 else None
+    check("R1 trains", rc == 0, text[-2000:])
+    if r1 is None:
+        return
+    h = r1["history"]
+    best = max(range(len(h)), key=lambda i: (h[i]["val_weighted_acc"], -i))
+    check("the best epoch is the highest val weighted accuracy (first of ties)",
+          r1["best_epoch"] == best and r1["select_metric"] == "weighted_acc"
+          and abs(r1["val"]["weighted_acc"] - r1["best_val_logged"]) < 1e-9)
+    # patience 1: without min_epochs the run would stop after its first epoch without
+    # a new best; with min_epochs 4 it runs at least 4 epochs.
+    first_miss = next((i for i in range(1, len(h)) if h[i]["val_weighted_acc"]
+                       <= max(x["val_weighted_acc"] for x in h[:i])), None)
+    check("early stopping does not end the run before min_epochs",
+          r1["epochs_run"] >= 4 and (r1["epochs_run"] == 5
+                                     or r1["stopped_by"] == "early_stopping"),
+          f"{r1['epochs_run']} epochs, {r1['stopped_by']}, first epoch without a new "
+          f"best: {first_miss}")
+    check("class weights, diagnostics and predictions are recorded",
+          r1["class_weight"] and r1["diag"].get("auroc_test") is not None
+          and os.path.exists(f"{tmp}/p/R1_test.npz"))
+    rc, _ = train("R1", "_r", ("--stop_after_epochs", "2"))
+    rc2, text = train("R1", "_r")
+    rr = C.read_json(f"{tmp}/o/R1_r.json") if rc == rc2 == 0 else None
+    strip = lambda hh: [{k: x[k] for k in x if not k.endswith("_s")} for x in hh]  # noqa
+    check("a run stopped after epoch 2 and resumed ends where an uninterrupted one does",
+          rr is not None and strip(rr["history"]) == strip(h) and rr["test"] == r1["test"],
+          text[-1500:] if rr is None else "")
+    rc, text = train("R5", extra=("--max_epochs", "2"))
+    r5 = C.read_json(f"{tmp}/o/R5.json") if rc == 0 else None
+    check("R5 (every change) trains 2 epochs", rc == 0 and r5["epochs_run"] == 2,
+          text[-2000:])
+    if r5:
+        s = r5["structure"]
+        check("R5 records the degree scaler, RRWP and RWSE weights per layer",
+              len(s["deg_theta2_abs"]) == 2 and len(s["rrwp_weight_norm"]) == 2
+              and s["rwse_weight_norm"] > 0, s)
+        check("R5 has K=3 and more parameters than R1",
+              r5["config"]["args"]["max_hops"] == 3 and r5["n_params"] > r1["n_params"])
+    rc, text = train("R5", extra=("--max_epochs", "2"))
+    check("a finished run is skipped", rc == 0 and "[skip]" in text)
+
+
+def test_pipeline(tmp):
+    print("pipeline: run.sh --quick end to end, two workers on one queue")
+    tiny_data(tmp)
+    env = dict(ENV, GPUS="0 1", PI_WORKDIR=tmp, PI_ROOT=tmp + "/o", PI_WORKERS="0",
+               PI_BASE=tiny_base(tmp), PI_PYTHON=sys.executable.replace(os.sep, "/"))
+    t0 = time.time()
+    p = subprocess.run(["bash", "scripts/pattern_improve/run.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    base = tmp + "/o/results/pattern_improve_quick"
+    check("run.sh --quick finishes and writes both reports and the CSVs",
+          p.returncode == 0 and all(os.path.exists(f"{base}/{f}") for f in (
+              "REPORT.md", "REPORT_stageA.md", "results.csv", "results_stageA.csv",
+              "config.json")), text[-3000:] if p.returncode else f"{time.time() - t0:.0f} s")
+    starts = re.findall(r"start (R\d) seed (\d)", text)
+    check("every job ran exactly once, though two workers shared the queue",
+          len(starts) == len(set(starts)), starts)
+    best = re.search(r"Stage C repeats (R\d)", text)
+    want = {("R1", "0"), ("R1", "1"), ("R2", "0"), ("R3", "0"), ("R4", "0"), ("R5", "0")}
+    if best:
+        want |= {(best.group(1), s) for s in "0123"}
+    check("Stage A, B, C in order; C repeats the best run on seeds 0-3, reusing done ones",
+          best is not None and set(starts) == want
+          and text.index("== stage A") < text.index("== stage B") < text.index("== stage C"),
+          sorted(starts))
+    rows = sorted(os.listdir(f"{base}/train")) if os.path.isdir(f"{base}/train") else []
+    check("2 epochs per run", rows and all(C.read_json(f"{base}/train/{r}")["epochs_run"]
+                                            == 2 for r in rows))
+    md = open(f"{base}/REPORT.md", encoding="utf-8").read() if p.returncode == 0 else ""
+    check("the report: quick banner, stages A-C, changes, final vs published, checks",
+          all(s in md for s in ("QUICK RUN", "## Stage A", "## Stage B", "## Stage C",
+                                "## What each change added", "## Final", "GRIT",
+                                "GatedGCN", "### Checks", "Class weights", "K=3 hop layout")))
+    check("nothing was pushed", "quick run done (not pushed)" in text
+          and "pushed to" not in text.replace("not pushed", ""))
+    p = subprocess.run(["bash", "scripts/pattern_improve/run.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    check("rerunning resumes: nothing is trained again",
+          p.returncode == 0 and "start R" not in text and "[skip]" in text, text[-1500:])
+
+
+def test_hygiene(tmp):
+    print("hygiene: repository rules")
+    src = {f: open(os.path.join(HERE, f), encoding="utf-8").read()
+           for f in os.listdir(HERE) if f.endswith((".py", ".sh"))
+           and f != os.path.basename(__file__)}
+    shared = {f: open(os.path.join(C.EXP_DIR, f), encoding="utf-8").read()
+              for f in ("data.py", "model_hop_masked_light.py", "train_hop_masked_light.py")}
+    bad = [f"{f}: {l.strip()}" for f, s in src.items() for l in s.splitlines()
+           if re.search(r"(?<!external)/tmp\b", l) and "never" not in l]
+    check("no script uses /tmp, and TMPDIR is external/tmp",
+          not bad and 'export TMPDIR="$REPO/external/tmp"' in src["run.sh"], "; ".join(bad))
+    api = re.compile(r"\.(any|all)\(\s*(dim\s*=\s*)?\(|torch\.(compile|func|vmap)\b|"
+                     r"scaled_dot_product|\.mT\b|cuda:[1-9]")
+    new_code = "\n".join(src.values())
+    for f, s in shared.items():
+        new_code += s
+    check("no torch-2-only call and no hard-coded device (new scripts and the shared "
+          "files)", not api.search(new_code))
+    sh = src["run.sh"]
+    check("one worker per GPU, from GPUS (default 1 3), CUDA_VISIBLE_DEVICES per worker",
+          'read -r -a GPU_LIST <<< "${GPUS:-1 3}"' in sh
+          and 'CUDA_VISIBLE_DEVICES="$gpu"' in sh and "CUDA_DEVICE_ORDER=PCI_BUS_ID" in sh)
+    check("14 GPU-hours: 1.5 h per run, at most 9 runs",
+          'MAX_HOURS="${PI_MAX_HOURS:-1.5}"' in sh and 1.5 * 9 <= 14)
+    check("Stage A is pushed before Stage B starts; the quick run never pushes",
+          "BRANCH=pattern-improve" in sh and sh.index('push "PATTERN improve: Stage A')
+          < sh.index("stage B R2:0") and '[ -z "$QUICK" ] || return 0' in sh)
+    check("no token is written anywhere", not re.search(r"ghp_|github_pat_|token=", new_code))
+
+
+GROUPS = {"flags": test_flags, "rw": test_rw, "model": test_model, "loss": test_loss,
+          "config": test_config, "train": test_train, "pipeline": test_pipeline,
+          "hygiene": test_hygiene}
+LANES = [["flags", "rw", "model", "loss", "hygiene"], ["config", "train", "pipeline"]]
+
+
+def main() -> int:
+    names = sys.argv[1:]
+    if not names:
+        print(f"pattern_improve tests | {version_banner()}\n", flush=True)
+        t0 = time.time()
+        ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), *lane], env=ENV,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              for lane in LANES]
+        bad = passed = 0
+        for lane, p in zip(LANES, ps):
+            text = p.communicate()[0].decode("utf-8", "replace")
+            passed += text.count("[PASS]")
+            if p.returncode:
+                bad += 1
+                print("\n".join(text.splitlines()[-80:]))
+            else:
+                print("\n".join(l for l in text.splitlines()
+                                if l.split(":")[0] in GROUPS or l.startswith("  [PASS]")))
+        print(f"\n{passed} passed, {bad} lane(s) failed, {time.time() - t0:.0f} s")
+        return 1 if bad else 0
+    install_loader_filter()
+    torch.set_num_threads(1)
+    for n in names:
+        tmp = scratch_dir(f"pi_{n}_").replace(os.sep, "/")
+        try:
+            GROUPS[n](tmp)
+        except Exception as e:          # report, then go on with the next group
+            import traceback
+            traceback.print_exc()
+            check(f"{n} ran to the end", False, f"{type(e).__name__}: {e}")
+        finally:
+            os.chdir(C.EXP_DIR)
+            shutil.rmtree(tmp, ignore_errors=True)
+    if FAILED:
+        print("FAILED: " + "; ".join(FAILED))
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

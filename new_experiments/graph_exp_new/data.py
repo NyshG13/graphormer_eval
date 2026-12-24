@@ -744,14 +744,152 @@ def precompute_merw_paths(dataset, cache_dir, split, num_paths=20, path_len=3, m
     return MemmapMERWStore(dat_path, offsets, sizes, num_paths, seq_len)
 
 
+# ================================================================
+# Random-walk structural features (RWSE, RRWP), cached per split.
+# ================================================================
+def random_walk_features(num_nodes, edge_index, rwse_steps=0, rrwp_steps=0):
+    """Random-walk features of one graph, with M = D^-1 A (row-normalised adjacency;
+    an edge listed twice counts once; a node without edges has a zero row).
+
+    rwse: (n, rwse_steps) float64, column k-1 = (M^k)_ii for k = 1..rwse_steps: the
+          probability that a k-step random walk from node i is back at i (RWSE).
+    rrwp: (rrwp_steps, n, n) float64, slice k = M^k for k = 0..rrwp_steps-1, slice 0
+          the identity: [I, M, ..., M^(S-1)]_ij, the probability that a k-step walk
+          from i is at j (GRIT's RRWP).
+    """
+    n = int(num_nodes)
+    ei = np.asarray(edge_index)
+    A = np.zeros((n, n), dtype=np.float64)
+    if ei.size:
+        A[ei[0], ei[1]] = 1.0
+    deg = A.sum(1)
+    inv = np.divide(1.0, deg, out=np.zeros_like(deg), where=deg > 0)
+    M = A * inv[:, None]
+    P = np.eye(n)
+    rwse = np.zeros((n, rwse_steps))
+    rrwp = np.zeros((rrwp_steps, n, n))
+    if rrwp_steps:
+        rrwp[0] = P
+    for k in range(1, max(rwse_steps, rrwp_steps - 1) + 1):
+        P = P @ M
+        if k <= rwse_steps:
+            rwse[:, k - 1] = np.diag(P)
+        if k < rrwp_steps:
+            rrwp[k] = P
+    return rwse, rrwp
+
+
+def _compute_rw_single(args, kind="rwse", steps=16):
+    num_nodes, edge_index = args
+    if kind == "rwse":
+        return random_walk_features(num_nodes, edge_index, rwse_steps=steps)[0].astype(np.float32)
+    return random_walk_features(num_nodes, edge_index, rrwp_steps=steps)[1].astype(np.float16)
+
+
+class MemmapRWStore:
+    """Disk-backed per-graph random-walk features: kind 'rwse' -> (n, S) float32,
+    'rrwp' -> (S, n, n) float16. Opened lazily per worker process."""
+
+    DTYPES = {"rwse": np.float32, "rrwp": np.float16}
+
+    def __init__(self, dat_path, offsets, sizes, kind, steps):
+        self.dat_path, self.offsets, self.sizes = dat_path, offsets, sizes
+        self.kind, self.steps = kind, steps
+        self._mm = None
+
+    def __len__(self):
+        return len(self.sizes)
+
+    def __getitem__(self, idx):
+        if self._mm is None:
+            self._mm = np.memmap(self.dat_path, dtype=self.DTYPES[self.kind], mode="r")
+        n, start = int(self.sizes[idx]), int(self.offsets[idx])
+        if self.kind == "rwse":
+            return self._mm[start:start + n * self.steps].reshape(n, self.steps)
+        return self._mm[start:start + self.steps * n * n].reshape(self.steps, n, n)
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        state["_mm"] = None
+        return state
+
+
+def precompute_rw_features(dataset, cache_dir, split, kind, steps, num_workers=8,
+                           chunk_size=2048):
+    """Compute (or load) the split's RWSE / RRWP cache; returns a MemmapRWStore."""
+    if kind not in MemmapRWStore.DTYPES or steps < 1:
+        raise ValueError(f"bad random-walk feature {kind!r} with {steps} steps")
+    os.makedirs(cache_dir, exist_ok=True)
+    dat_path = os.path.join(cache_dir, f"{split}_{kind}{steps}.dat")
+    idx_path = os.path.join(cache_dir, f"{split}_{kind}{steps}_index.pkl")
+    if os.path.exists(dat_path) and os.path.exists(idx_path):
+        with open(idx_path, "rb") as f:
+            meta = pickle.load(f)
+        if meta.get("num_graphs") == len(dataset) and meta.get("steps") == steps:
+            print(f"  Loading cached {kind} ({steps} steps) from {dat_path}", flush=True)
+            return MemmapRWStore(dat_path, meta["offsets"], meta["sizes"], kind, steps)
+    n_graphs = len(dataset)
+    _saved = getattr(dataset, "transform", None)
+    if _saved is not None:
+        dataset.transform = None
+    try:
+        sizes = np.array([int(dataset[i].num_nodes) for i in range(n_graphs)], dtype=np.int64)
+        per = sizes * steps if kind == "rwse" else steps * sizes ** 2
+        offsets = np.zeros(n_graphs, dtype=np.int64)
+        np.cumsum(per[:-1], out=offsets[1:])
+        total = int(per.sum())
+        dtype = MemmapRWStore.DTYPES[kind]
+        print(f"  Computing {kind} ({steps} steps) for {n_graphs} graphs "
+              f"({total * np.dtype(dtype).itemsize / 1e9:.2f} GB on disk)...", flush=True)
+        tmp_path = f"{dat_path}.{os.getpid()}.part"
+        mm = np.memmap(tmp_path, dtype=dtype, mode="w+", shape=(max(total, 1),))
+        fn = partial(_compute_rw_single, kind=kind, steps=steps)
+
+        def payload(lo, hi):
+            return [(int(sizes[i]), dataset[i].edge_index.numpy()) for i in range(lo, hi)]
+        # A pool only pays off for many graphs (starting one costs seconds).
+        n_workers = min(num_workers, max(n_graphs // 256, 1))
+        for lo in range(0, n_graphs, chunk_size):
+            hi = min(lo + chunk_size, n_graphs)
+            if n_workers <= 1:
+                outs = map(fn, payload(lo, hi))
+            else:
+                pool = Pool(n_workers)
+                outs = pool.imap(fn, payload(lo, hi), chunksize=16)
+            for j, arr in enumerate(outs):
+                i = lo + j
+                mm[offsets[i]:offsets[i] + per[i]] = arr.ravel()
+            if n_workers > 1:
+                pool.close()
+                pool.join()
+            print(f"    {hi}/{n_graphs}", flush=True)
+        mm.flush()
+        del mm
+        os.replace(tmp_path, dat_path)
+    finally:
+        if _saved is not None:
+            dataset.transform = _saved
+    with open(idx_path, "wb") as f:
+        pickle.dump({"offsets": offsets, "sizes": sizes, "num_graphs": n_graphs,
+                     "steps": steps, "kind": kind}, f)
+    print(f"  Saved {kind} to {dat_path}", flush=True)
+    return MemmapRWStore(dat_path, offsets, sizes, kind, steps)
+
+
 class DistMaskDataset(torch.utils.data.Dataset):
-    """Wraps a PyG dataset with precomputed distance matrices and optional path / MERW stores."""
-    def __init__(self, pyg_dataset, dist_store, path_store=None, merw_store=None):
+    """Wraps a PyG dataset with precomputed distance matrices and optional path / MERW stores.
+
+    rw_stores: optional (rwse store or None, rrwp store or None); when given, every
+    item ends with one more element, the pair (rwse array or None, rrwp array or None).
+    """
+    def __init__(self, pyg_dataset, dist_store, path_store=None, merw_store=None,
+                 rw_stores=None):
         assert len(pyg_dataset) == len(dist_store)
         self.pyg_dataset = pyg_dataset
         self.dist_store = dist_store
         self.path_store = path_store  # Optional predecessor store
         self.merw_store = merw_store  # Optional MERW store
+        self.rw_stores = rw_stores    # Optional (RWSE store, RRWP store)
 
     def __len__(self):
         return len(self.pyg_dataset)
@@ -762,6 +900,8 @@ class DistMaskDataset(torch.utils.data.Dataset):
             item = item + (self.path_store[idx],)
         if self.merw_store is not None:
             item = item + (self.merw_store[idx],)
+        if self.rw_stores is not None:
+            item = item + (tuple(None if s is None else s[idx] for s in self.rw_stores),)
         return item
 
 
@@ -867,16 +1007,42 @@ def _tie_triples(dist_pad, edge_lists, L, pos, ptr):
     }
 
 
+def _attach_rw(pyg_batch, rw_list):
+    """Random-walk features onto the batch: ``rwse`` (total nodes, S) float32 in the
+    batch's node order; ``rrwp`` (B, S, N, N) float16 padded with zeros to the batch's
+    largest graph (the same N as the dense node batch)."""
+    rwse = [r[0] for r in rw_list]
+    rrwp = [r[1] for r in rw_list]
+    if all(x is not None for x in rwse):
+        pyg_batch.rwse = torch.from_numpy(np.concatenate(rwse, 0).astype(np.float32))
+    if all(x is not None for x in rrwp):
+        S = rrwp[0].shape[0]
+        N = max(x.shape[-1] for x in rrwp)
+        out = np.zeros((len(rrwp), S, N, N), dtype=np.float16)
+        for i, x in enumerate(rrwp):
+            n = x.shape[-1]
+            out[i, :, :n, :n] = x
+        pyg_batch.rrwp = torch.from_numpy(out)
+
+
 def collate_with_dist_masks(batch, max_hops=40, use_path_embeddings=False,
                             dist_as_index=False, use_merw=False,
-                            path_ties="single"):
+                            path_ties="single", use_rw=False):
     """
     Collate function for DistMaskDataset.
     Pads graphs and expands distance matrices into hop masks at the batch's
     max_N. Optionally handles precomputed or extracted shortest paths and MERW walks.
+    use_rw: the items end with (rwse, rrwp) random-walk features, which are attached
+    to the PyG batch as ``rwse`` / ``rrwp`` (see _attach_rw); the returned tuple is
+    the same as without them.
     """
     if not batch:
         return ()
+
+    rw_list = None
+    if use_rw:
+        rw_list = [item[-1] for item in batch]
+        batch = [item[:-1] for item in batch]
 
     has_paths = use_path_embeddings
     has_merw = use_merw
@@ -895,6 +1061,8 @@ def collate_with_dist_masks(batch, max_hops=40, use_path_embeddings=False,
         merw_list = None
 
     pyg_batch = torch_geometric.data.Batch.from_data_list(list(graphs))
+    if rw_list is not None:
+        _attach_rw(pyg_batch, rw_list)
 
     B = len(graphs)
     max_N = max(g.num_nodes for g in graphs)
@@ -1156,7 +1324,8 @@ def get_loaders(batch_size=256, num_workers=4, use_dist_masks=False, max_hops=40
                 egonet_max_nodes=1024, max_egonet_samples=None, seed=0,
                 use_path_embeddings=False, dist_as_index=False,
                 use_merw=False, merw_num_paths=20, merw_path_len=3,
-                normalize_features=False, path_ties="single"):
+                normalize_features=False, path_ties="single",
+                rwse_steps=0, rrwp_steps=0):
     """Load train/val/test splits and return loaders + datasets.
 
     Args:
@@ -1321,15 +1490,32 @@ def get_loaders(batch_size=256, num_workers=4, use_dist_masks=False, max_hops=40
             test_merw = precompute_merw_paths(
                 test_ds, cache_dir, "test", merw_num_paths, merw_path_len, max_hops, dist_mask_workers)
 
-        train_wrapped = DistMaskDataset(train_ds, train_dm, path_store=train_paths, merw_store=train_merw)
-        val_wrapped = DistMaskDataset(val_ds, val_dm, path_store=val_paths, merw_store=val_merw)
-        test_wrapped = DistMaskDataset(test_ds, test_dm, path_store=test_paths, merw_store=test_merw)
+        # Random-walk features (RWSE per node, RRWP per pair), cached like the
+        # distances; attached to the PyG batch by the collate.
+        rw = {"train": None, "val": None, "test": None}
+        use_rw = bool(rwse_steps or rrwp_steps)
+        if use_rw:
+            print("Precomputing random-walk features...", flush=True)
+            for split, ds in (("train", train_ds), ("val", val_ds), ("test", test_ds)):
+                rw[split] = tuple(
+                    precompute_rw_features(ds, cache_dir, split, kind, steps,
+                                           dist_mask_workers) if steps else None
+                    for kind, steps in (("rwse", rwse_steps), ("rrwp", rrwp_steps)))
+
+        train_wrapped = DistMaskDataset(train_ds, train_dm, path_store=train_paths, merw_store=train_merw,
+                                        rw_stores=rw["train"])
+        val_wrapped = DistMaskDataset(val_ds, val_dm, path_store=val_paths, merw_store=val_merw,
+                                      rw_stores=rw["val"])
+        test_wrapped = DistMaskDataset(test_ds, test_dm, path_store=test_paths, merw_store=test_merw,
+                                       rw_stores=rw["test"])
 
         collate_fn = partial(collate_with_dist_masks, max_hops=max_hops,
                             use_path_embeddings=use_path_embeddings,
                             dist_as_index=dist_as_index,
                             use_merw=use_merw,
                             path_ties=path_ties)
+        if use_rw:
+            collate_fn = partial(collate_fn, use_rw=True)
 
         # Use standard PyTorch DataLoader (not PyG's) because our custom
         # collate_fn handles batching and PyG's Collater cannot handle the

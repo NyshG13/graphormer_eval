@@ -48,8 +48,18 @@ _A = {"cosine_epochs", "final_norm", "head_dropout", "head_norm", "link_num_neg"
 _B = _A | {"attn_dropout", "linear_head"}
 _C = _B | {"embed_dropout", "normalize_features"}
 _D = _C | {"no_random_global", "random_global_prob"}
-REVISIONS = {frozenset(): "current", frozenset(_A): "c9ac1ea", frozenset(_B): "792aa6c",
-             frozenset(_C): "9f94fd5", frozenset(_D): "9a663b3"}
+# Added on pattern-improve; off by default, where the model computes exactly what it
+# did before (unit-tested), so a log without them is still "current" code.
+_NEW = {"degree_scaler", "rrwp_steps", "rwse_steps"}
+REVISIONS = {frozenset(): "current", frozenset(_NEW): "current",
+             frozenset(_A | _NEW): "c9ac1ea", frozenset(_B | _NEW): "792aa6c",
+             frozenset(_C | _NEW): "9f94fd5", frozenset(_D | _NEW): "9a663b3"}
+
+
+def revision_for(missing) -> "str | None":
+    """The revision for a log whose arguments ``missing`` are absent. The pattern-improve
+    flags may be absent or present (they are off by default), so they never decide."""
+    return REVISIONS.get(frozenset(set(missing) | _NEW))
 # Not part of the experiment's definition: paths, devices, loader processes.
 RUNTIME = {"device", "save_dir", "checkpoint", "seed", "num_workers", "dist_mask_workers"}
 
@@ -192,7 +202,7 @@ def resolve(found=None) -> dict:
         raise Exp3Missing(f"EXP 3 used arguments this repository does not have: "
                           f"{sorted(extra)}. Its code was never committed here.")
     missing = frozenset(known - set(args))
-    rev = os.environ.get("EXP3_REV") or REVISIONS.get(missing)
+    rev = os.environ.get("EXP3_REV") or revision_for(missing)
     if rev is None:
         raise Exp3Missing(f"cannot tell which revision EXP 3 used (arguments absent from "
                           f"its log: {sorted(missing)}). Set EXP3_REV to a commit.")

@@ -335,7 +335,7 @@ def model_candidates(run_dir: str, args: dict, tag: str):
     self-only heads, hop set [0], into global heads). Every candidate is then
     checked against the logged accuracy, so the order only decides ties."""
     known = set(vars(TL.build_parser().parse_args([])))
-    rev = X.REVISIONS.get(frozenset(known - set(args)))
+    rev = X.revision_for(known - set(args))
     out = []
     if rev is None:                     # older than every entry of X.REVISIONS
         for r in revisions_by_args(args):

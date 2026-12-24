@@ -189,6 +189,19 @@ def build_parser():
                         "so heads see the same number of nodes but from any hop. "
                         "fixed = same per graph every epoch; resample = new every pass.")
 
+    # Random-walk structural features and degree scaler (all off by default)
+    p.add_argument("--rwse_steps", type=int, default=0,
+                   help="RWSE: random-walk return probabilities (M^k)_ii, k=1..S, "
+                        "M = D^-1 A, cached; Linear(S -> hidden_dim) added to the node "
+                        "input. 0 = off.")
+    p.add_argument("--rrwp_steps", type=int, default=0,
+                   help="RRWP (GRIT): pair features [I, M, ..., M^(S-1)]_ij, cached "
+                        "densely; per layer a Linear(S -> heads) bias on the attention "
+                        "logits, before the hop mask. 0 = off.")
+    p.add_argument("--degree_scaler", action="store_true", default=False,
+                   help="After each attention block: h*theta1 + (log(1+deg)*h)*theta2, "
+                        "theta1 = 1, theta2 = 0 at init (identity).")
+
     # MERW
     p.add_argument("--use_merw", action="store_true", default=False,
                    help="Enable Maximal Entropy Random Walk (MERW) path enrichment.")
@@ -545,6 +558,8 @@ def build_data_task_model(args):
         merw_path_len=args.merw_path_len,
         normalize_features=args.normalize_features,
         path_ties=args.path_ties,
+        rwse_steps=args.rwse_steps,
+        rrwp_steps=args.rrwp_steps,
     )
     dataset_name = dataset_info["name"]
 
@@ -614,6 +629,9 @@ def build_data_task_model(args):
         path_pool=args.path_pool,
         path_attn_heads=args.path_attn_heads,
         path_rebuild=args.path_rebuild,
+        rwse_steps=args.rwse_steps,
+        rrwp_steps=args.rrwp_steps,
+        degree_scaler=args.degree_scaler,
     ).to(args.device)
     return train_loader, val_loader, test_loader, dataset_info, task, model
 
