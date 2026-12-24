@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import inspect
 import json
 import os
 import sys
@@ -91,16 +92,28 @@ def build(cfg, device, num_workers, record=False):
                   subset(te, cfg["eval_fraction"], False)), task, model, taps
 
 
+def takes_merw(model) -> bool:
+    """Model code from before 9a663b3 has forward(batch, dist_masks, node_masks)."""
+    ps = inspect.signature(model.forward).parameters
+    return "merw_paths" in ps or any(p.kind is p.VAR_KEYWORD for p in ps.values())
+
+
 def forward(model, batch, device, amp):
     b, dist, nm, path, merw, merw_d = TL._move_batch_to_device(batch, device,
                                                                model.max_hops)
     if path is not None:
         b.path_data = path
+    if takes_merw(model):
+        kw = {"merw_paths": merw, "merw_dists": merw_d}
+    elif merw is None:
+        kw = {}
+    else:
+        raise ValueError("MERW walks given to a model without MERW support")
     # torch 1.13 refuses a (disabled) bf16 autocast when no GPU is visible.
     amp = amp and str(device).startswith("cuda")
     with (torch.autocast(device_type="cuda", dtype=torch.bfloat16) if amp
           else contextlib.nullcontext()):
-        logits, _, aux, _ = model(b, dist, nm, merw_paths=merw, merw_dists=merw_d)
+        logits, _, aux, _ = model(b, dist, nm, **kw)
     return b, logits.float(), aux.float()
 
 

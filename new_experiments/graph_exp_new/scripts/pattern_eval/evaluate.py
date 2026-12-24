@@ -15,6 +15,7 @@ Where the files are, if the automatic search does not find them:
 from __future__ import annotations
 
 import argparse
+import ast
 import collections
 import csv
 import os
@@ -104,6 +105,20 @@ def log_facts(path: str) -> dict:
     return out
 
 
+def spec_matches(spec: dict, a: dict) -> bool:
+    """Is a log's argument dict the kind of run ``spec`` asks for?
+    kind "merw" (default): MERW with spec["feature"]; kind "pemb": path embeddings
+    and no MERW."""
+    if spec.get("kind") == "pemb":
+        return bool(a.get("use_path_embeddings")) and not a.get("use_merw")
+    return bool(a.get("use_merw")) and a.get("merw_feature_type") == spec["feature"]
+
+
+def spec_text(spec: dict) -> str:
+    return ("use_path_embeddings and no use_merw" if spec.get("kind") == "pemb"
+            else f"merw_feature_type={spec['feature']}")
+
+
 def pick_log(spec: dict, roots) -> str:
     env = os.environ.get(f"{spec['env']}_LOG")
     paths = [os.path.abspath(os.path.expanduser(env))] if env else X._search(
@@ -118,7 +133,7 @@ def pick_log(spec: dict, roots) -> str:
             continue
         a = x["args"]
         if (x["best"] is None or str(a.get("dataset", "")).upper() != "PATTERN"
-                or not a.get("use_merw") or a.get("merw_feature_type") != spec["feature"]):
+                or not spec_matches(spec, a)):
             continue
         key = (repr(sorted(strip(a).items())), x["best"])
         if key not in seen:
@@ -126,7 +141,7 @@ def pick_log(spec: dict, roots) -> str:
             good.append(p)
     if not good:
         raise RunMissing(f"{spec['name']}: no finished PATTERN log called {spec['log']} "
-                         f"with merw_feature_type={spec['feature']} under "
+                         f"with {spec_text(spec)} under "
                          f"{', '.join(roots)}. Set {spec['env']}_LOG=/path/to/it")
     if len(good) > 1:
         raise RunMissing(f"{spec['name']}: {len(good)} different logs called "
@@ -270,6 +285,46 @@ def load_path(path: str, tag: str):
     return mod
 
 
+# Revisions before 9a663b3 (no MERW yet) whose model or training script changed;
+# newest first. A run from then is matched by its training script's options.
+OLD_REVISIONS = ("b3e26d0", "2b03f36", "47c00b4", "7431735", "18959ba", "56e95ae",
+                 "6ed649d")
+
+
+def revisions_by_args(args: dict) -> list:
+    """Old revisions whose training script has exactly the options in ``args``
+    (the log prints vars(args), so its keys are the parser's options), one per
+    distinct model file, newest first."""
+    out, seen = [], set()
+    for rev in OLD_REVISIONS:
+        src = _git("show", f"{rev}:./train_hop_masked_light.py")
+        if not src:
+            continue
+        names = set(re.findall(r'add_argument\(\s*"--([A-Za-z0-9_]+)"', src))
+        model = _git("rev-parse", f"{rev}:./model_hop_masked_light.py")
+        if names == set(args) and model and model not in seen:
+            seen.add(model)
+            out.append(rev)
+    return out
+
+
+def model_kwargs_for(rev: str, dataset: str) -> dict:
+    """Model arguments the training script took from data.py's dataset table, as
+    revision ``rev``'s table had them (only for OLD_REVISIONS). Before 9a663b3
+    PATTERN had no edge_feat_dim, so the edge encoder was built hidden_dim wide."""
+    if rev not in OLD_REVISIONS:
+        return {}
+    src = _git("show", f"{rev}:./data.py")
+    tree = ast.parse(src) if src else None
+    for node in (tree.body if tree else []):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and getattr(node.targets[0], "id", None) == "GRAPH_DATASETS"):
+            table = ast.literal_eval(node.value)
+            info = table.get(dataset) or table.get(str(dataset).upper()) or {}
+            return {"edge_feat_dim": info.get("edge_feat_dim")}
+    raise RunMissing(f"cannot read GRAPH_DATASETS from {rev}:data.py")
+
+
 def model_candidates(run_dir: str, args: dict, tag: str):
     """[(label, revision, loader)] in order of preference.
 
@@ -282,6 +337,10 @@ def model_candidates(run_dir: str, args: dict, tag: str):
     known = set(vars(TL.build_parser().parse_args([])))
     rev = X.REVISIONS.get(frozenset(known - set(args)))
     out = []
+    if rev is None:                     # older than every entry of X.REVISIONS
+        for r in revisions_by_args(args):
+            out.append((f"revision {r} (its training script has exactly the "
+                        f"checkpoint's options)", r, lambda r=r: X.model_module(r)))
     if rev:
         out.append((f"revision {rev} (identified by the checkpoint's argument list)"
                     if rev != "current" else
@@ -348,8 +407,9 @@ def choose_model(candidates, exp: dict, blob: dict, logged_val: float, device: s
             if src and src in seen:
                 continue                      # the same file as an earlier candidate
             seen.add(src)
-            a, loaders, task, model, _ = X.build(dict(exp, revision=rev), exp["seed"],
-                                                 device, num_workers, mod=mod)
+            kw = model_kwargs_for(rev, exp["args"].get("dataset"))
+            a, loaders, task, model, _ = X.build(dict(exp, revision=rev, model_kwargs=kw),
+                                                 exp["seed"], device, num_workers, mod=mod)
             model.load_state_dict(blob["model"], strict=True)
         except Exception as e:  # a candidate that does not fit is reported, not fatal
             tried.append(f"{label}: does not load the checkpoint "
@@ -407,6 +467,7 @@ def evaluate_run(spec: dict, roots, device: str, num_workers: int) -> dict:
         "checkpoints_rejected": rejected, "best_logged": list(log["best"]),
         "n_params": log["n_params"], "epochs_logged": log["epochs"],
         "args": args, "log_facts": facts, "model_code": label, "model_revision": rev,
+        "model_kwargs": model_kwargs_for(rev, args.get("dataset")),
         "model_code_tried": tried, "provenance": provenance(run_dir, log_path),
         "max_hops_default": k_default(run_dir, rev if rev not in ("run folder",) else
                                       "current"),

@@ -25,3 +25,5 @@ results/pattern_gate*/.run_lock/
 results/pattern_gate*_quick/
 logs/pattern_gate*_quick/
 logs/pattern_gate*/nohup.out
+checkpoints_pattern_pemb*/
+results/pattern_pemb_quick/

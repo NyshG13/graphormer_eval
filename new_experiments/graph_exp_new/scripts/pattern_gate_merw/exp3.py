@@ -249,7 +249,10 @@ def build(exp3: dict, seed: int, device: str, num_workers: int = 4, mod=None):
     params = inspect.signature(mod.HopMaskedTransformerModel.__init__).parameters
     dropped = {}
 
+    extra = exp3.get("model_kwargs") or {}      # what the revision's own data.py gave
+
     def factory(**kw):
+        kw = dict(kw, **extra)
         dropped.update({k: v for k, v in kw.items() if k not in params})
         return mod.HopMaskedTransformerModel(**{k: v for k, v in kw.items()
                                                 if k in params})
