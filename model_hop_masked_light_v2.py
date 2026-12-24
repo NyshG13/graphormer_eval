@@ -702,6 +702,34 @@ def _mix_heads(mod, out: torch.Tensor, head_valid_mask=None, hop_tag=None) -> to
     return out
 
 
+class _Entmax15(torch.autograd.Function):
+    """Exact alpha=1.5 entmax on the last axis, including empty shells."""
+
+    @staticmethod
+    def forward(ctx, scores):
+        x = scores.double() if scores.dtype == torch.float64 else scores.float()
+        valid = x != -torch.inf
+        maximum = x.amax(-1, keepdim=True).masked_fill(~valid.any(-1, keepdim=True), 0)
+        # A threshold below -1 would give the largest element mass > 1.
+        z = ((x - maximum) * 0.5).clamp_min(-2)
+        ordered = z.sort(dim=-1, descending=True).values
+        count = torch.arange(1, z.size(-1) + 1, device=z.device, dtype=z.dtype)
+        mean = ordered.cumsum(-1) / count
+        variance_sum = ordered.square().cumsum(-1) - count * mean.square()
+        tau = mean - ((1 - variance_sum) / count).clamp_min(0).sqrt()
+        idx = (ordered >= tau).sum(-1, keepdim=True).clamp_min(1) - 1
+        root = (z - tau.gather(-1, idx)).relu().masked_fill(~valid, 0)
+        ctx.save_for_backward(root)
+        return root.square().to(scores.dtype)
+
+    @staticmethod
+    def backward(ctx, grad):
+        root, = ctx.saved_tensors
+        weighted = grad * root
+        correction = weighted.sum(-1, keepdim=True) / root.sum(-1, keepdim=True).clamp_min(1e-12)
+        return (weighted - correction * root).to(grad.dtype)
+
+
 class HopMaskedMHA(nn.Module):
     """Standard multi-head self-attention with per-head hop masking."""
 
@@ -736,6 +764,7 @@ class HopMaskedMHA(nn.Module):
         if use_path_gate:
             self.path_gate_scale = nn.Parameter(torch.zeros(1))
         self.path_channels = "kv"
+        self.attention_mode = "softmax"
         self.routing_observer = None
         self.collect_stats = False
         self.stats = {}
@@ -788,8 +817,24 @@ class HopMaskedMHA(nn.Module):
         scores = scores.masked_fill(key_pad, _NEG_INF)
         scores = scores.masked_fill(query_pad, _NEG_INF)
 
-        attn = F.softmax(scores, dim=-1)
-        attn = torch.nan_to_num(attn, nan=0.0)
+        if self.attention_mode == "entmax":
+            attn = _Entmax15.apply(scores)
+        elif self.attention_mode == "null":
+            # Omitting the last column is equivalent to appending a zero value.
+            null = (q * self.null_key.to(q.dtype)).sum(-1, keepdim=True) / math.sqrt(Dh)
+            null = null + self.null_bias.to(q.dtype)
+            attn = torch.cat((scores, null), dim=-1).softmax(-1)[..., :-1]
+        else:
+            valid = per_head_mask & ~key_pad & ~query_pad
+            safe = scores.masked_fill(~valid.any(-1, keepdim=True), 0)
+            attn = safe.softmax(-1).masked_fill(~valid, 0)
+            if self.attention_mode == "gated":
+                # Post-softmax gating avoids a scale ambiguity from renormalizing.
+                gate_logits = (q * self.gate_weight.to(q.dtype)) @ k.transpose(-2, -1)
+                gates = torch.sigmoid(gate_logits / math.sqrt(Dh) + self.gate_bias)
+                gates = gates.masked_fill(~valid, 0)
+                self.gate_mean = gates.float().sum() / valid.sum().clamp_min(1)
+                attn = attn * gates.to(attn.dtype)
 
         if self.routing_observer is not None:
             with torch.no_grad():
@@ -1187,6 +1232,8 @@ class HopMaskedTransformerModel(nn.Module):
         path_gates: str = "tied",
         path_channels: str = "kv",
         link_decoder: str = "dot",
+        attention_mode: str = "softmax",
+        gate_budget: float = 0.01,
     ):
         super().__init__()
         if path_rebuild not in ("none", "shared", "per_layer"):
@@ -1370,9 +1417,25 @@ class HopMaskedTransformerModel(nn.Module):
                 )
             )
         self.layers = nn.ModuleList(layers)
+        if attention_mode not in ("softmax", "entmax", "gated", "null"):
+            raise ValueError(attention_mode)
+        if attention_mode != "softmax" and (multihop_attn or link_decoder == "path_only"):
+            raise ValueError("Attention ablations require standard hop attention")
+        if gate_budget < 0 or not math.isfinite(gate_budget):
+            raise ValueError("gate_budget must be finite and nonnegative")
+        self.attention_mode = attention_mode
+        self.gate_budget = gate_budget
         if not multihop_attn:
             for layer in self.layers:
                 layer.attn.path_channels = path_channels
+                layer.attn.attention_mode = attention_mode
+                shape = (1, num_heads, 1, hidden_dim // num_heads)
+                if attention_mode == "gated":
+                    layer.attn.gate_weight = nn.Parameter(torch.zeros(shape))
+                    layer.attn.gate_bias = nn.Parameter(torch.full(shape[:-1] + (1,), 2.0))
+                elif attention_mode == "null":
+                    layer.attn.null_key = nn.Parameter(torch.zeros(shape))
+                    layer.attn.null_bias = nn.Parameter(torch.zeros(shape[:-1] + (1,)))
                 if use_path_embeddings and path_gates == "split":
                     layer.attn.path_v_scale = nn.Parameter(torch.zeros(1))
 
@@ -1850,6 +1913,9 @@ class HopMaskedTransformerModel(nn.Module):
                          hop_tag=hop_tags[layer_idx], shell_bias=shell_bias)
             aux_loss = x.new_tensor(0.0)
 
+        if self.attention_mode == "gated" and self.training:
+            means = torch.stack([layer.attn.gate_mean for layer in self.layers])
+            aux_loss = aux_loss + self.gate_budget * means.mean()
         if self.final_norm is not None:
             x = self.final_norm(x)
         node_emb = x[nm]

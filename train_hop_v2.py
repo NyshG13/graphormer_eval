@@ -105,6 +105,10 @@ def build_parser():
     p.add_argument("--block_diag_out", action="store_true", default=False)
     p.add_argument("--dynamic_cross_hop", action="store_true", default=False)
 
+    p.add_argument("--attention_mode", choices=["softmax", "entmax", "gated", "null"],
+                   default="softmax")
+    p.add_argument("--gate_budget", type=float, default=0.01,
+                   help="Training penalty coefficient for mean valid gate activation")
     # Attention features
     p.add_argument("--blend_adj_power", action="store_true", default=False)
     p.add_argument("--use_edge_bias", action="store_true", default=False)
@@ -578,6 +582,8 @@ def build_data_task_model(args):
         path_gates=args.path_gates,
         path_channels=args.path_channels,
         link_decoder=args.link_decoder,
+        attention_mode=args.attention_mode,
+        gate_budget=args.gate_budget,
         path_node_terms=args.path_node_terms,
         linear_head=args.linear_head,
         one_linear=args.one_linear,
