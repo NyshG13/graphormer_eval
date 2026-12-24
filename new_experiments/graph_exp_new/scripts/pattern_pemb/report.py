@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 
 from scripts.pattern_eval.evaluate import PUBLISHED, table  # noqa: E402
 from scripts.pattern_pemb.config import EXPS  # noqa: E402
+from scripts.pattern_pemb.diag import abs_gates, diagnostics  # noqa: E402
 
 SEEDS = (0, 1)
 NAMES = {"EXP1": "EXP 1: corrected path embeddings",
@@ -41,30 +42,44 @@ def gate_text(g):
     return " / ".join(f"{x:+.3f}" for x in g) if isinstance(g, list) else f"{g:+.3f}"
 
 
-def row(name, seeds, val, test, path_gates, merw_gate, params, sec):
-    return {"run": name, "seeds": seeds, "val_acc": val["acc"],
-            "test_acc": test["acc"], "val_weighted_acc": val["weighted_acc"],
-            "test_weighted_acc": test["weighted_acc"],
-            "pattern_recall": test["acc_pattern"],
-            "non_pattern_recall": test["acc_non_pattern"],
-            "pred_pattern_share": test["pred_pattern_share"],
-            "path_gates": path_gates, "merw_gate": merw_gate, "params": params,
-            "sec_per_epoch": sec}
+DIAG = ("auroc_val", "auroc_test", "tuned_val_weighted_acc", "tuned_test_weighted_acc")
+
+
+def row(name, seeds, val, test, path_gates, merw_gate, params, sec, diag=None):
+    diag = diag or {}
+    out = {"run": name, "seeds": seeds, "val_acc": val["acc"],
+           "test_acc": test["acc"], "val_weighted_acc": val["weighted_acc"],
+           "test_weighted_acc": test["weighted_acc"],
+           "pattern_recall": test["acc_pattern"],
+           "non_pattern_recall": test["acc_non_pattern"],
+           "pred_pattern_share": test["pred_pattern_share"],
+           "path_gates": path_gates, "path_gates_abs": abs_gates(path_gates),
+           "merw_gate": merw_gate, "params": params, "sec_per_epoch": sec,
+           "cutoff": diag.get("cutoff")}
+    out.update({k: diag.get(k) for k in DIAG})
+    return out
 
 
 KEYS = ("val_acc", "test_acc", "val_weighted_acc", "test_weighted_acc",
-        "pattern_recall", "non_pattern_recall", "pred_pattern_share")
+        "pattern_recall", "non_pattern_recall", "pred_pattern_share") + DIAG
 
 
 def mean_row(name, runs):
     out = {"run": name, "seeds": ",".join(str(r["seeds"]) for r in runs), "sd": {}}
     for k in KEYS:
         v = [r[k] for r in runs]
+        if any(x is None for x in v):
+            out[k], out["sd"][k] = None, None
+            continue
         out[k] = float(np.mean(v))
         out["sd"][k] = float(np.std(v, ddof=1)) if len(v) > 1 else None
         out.setdefault("range", {})[k] = float(max(v) - min(v))
-    pg = [r["path_gates"] for r in runs if r["path_gates"]]
-    out["path_gates"] = [float(x) for x in np.mean(pg, 0)] if pg else None
+    # A gate's sign is arbitrary (the weights it scales can flip with it): the mean
+    # over seeds is a mean of absolute values, not of signed gates.
+    pg = [r["path_gates_abs"] for r in runs if r["path_gates_abs"]]
+    out["path_gates"] = None
+    out["path_gates_abs"] = [float(x) for x in np.mean(pg, 0)] if pg else None
+    out["cutoff"] = None
     mg = [r["merw_gate"] for r in runs if r["merw_gate"] is not None]
     out["merw_gate"] = float(np.mean(mg)) if mg else None
     out["params"] = runs[0]["params"]
@@ -77,16 +92,40 @@ def cell(r, k):
     return f4(r[k]) + (f" ± {sd:.4f}" if sd is not None else "")
 
 
+def gates_cell(r):
+    if r.get("sd") is not None:                      # mean row: mean |gate|
+        g = r.get("path_gates_abs")
+        return "n/a" if g is None else "\\|g\\| " + " / ".join(f"{x:.3f}" for x in g)
+    return gate_text(r["path_gates"])
+
+
+def tuned_cell(r):
+    t = f"{cell(r, 'tuned_val_weighted_acc')} / {cell(r, 'tuned_test_weighted_acc')}"
+    return t + (f" (cutoff {r['cutoff']:.3f})" if r.get("cutoff") is not None else "")
+
+
 def md_row(r, bold=False):
     b = "**" if bold else ""
     return [f"{b}{r['run']}{b}", r["seeds"],
             f"{cell(r, 'val_acc')} / {cell(r, 'test_acc')}",
             f"{b}{cell(r, 'val_weighted_acc')} / {cell(r, 'test_weighted_acc')}{b}",
+            f"{cell(r, 'auroc_val')} / {cell(r, 'auroc_test')}", tuned_cell(r),
             cell(r, "pattern_recall"), cell(r, "non_pattern_recall"),
-            pct(r["pred_pattern_share"]), gate_text(r["path_gates"]),
+            pct(r["pred_pattern_share"]), gates_cell(r),
             gate_text(r["merw_gate"]),
             r["params"] if isinstance(r["params"], str) else f"{r['params'] / 1e6:.3f}M",
             "n/a" if r["sec_per_epoch"] is None else f"{r['sec_per_epoch']:.1f}"]
+
+
+def diag_text(x, y, xn, yn) -> str:
+    """One sentence comparing the two runs' diagnostics (empty if one lacks them)."""
+    if x.get("auroc_test") is None or y.get("auroc_test") is None:
+        return ""
+    return (f" Diagnostics (test): AUROC {xn} {x['auroc_test']:.4f} vs {yn} "
+            f"{y['auroc_test']:.4f} ({x['auroc_test'] - y['auroc_test']:+.4f}); "
+            f"cutoff-tuned weighted accuracy {x['tuned_test_weighted_acc']:.4f} vs "
+            f"{y['tuned_test_weighted_acc']:.4f} "
+            f"({x['tuned_test_weighted_acc'] - y['tuned_test_weighted_acc']:+.4f}).")
 
 
 def compare(x, y, noise, metric="test_weighted_acc"):
@@ -112,19 +151,22 @@ def build(out: str, exp3_path: str, quick: bool) -> tuple:
     e3 = {r["name"]: r for r in C.read_json(exp3_path)["runs"]}["EXP 3"]
     facts3 = van.get("exp3") or {}
     runs = load(out)
+    pred = os.path.join(out, "pred")
 
     rows = [row("EXP 3 (MERW only, pattern_eval)", e3["args"].get("seed", 0),
                 e3["eval"]["val"], e3["eval"]["test"], None,
                 (facts3.get("gates") or {}).get("merw"), e3["n_params"],
-                facts3.get("sec_per_epoch")),
+                facts3.get("sec_per_epoch"), diagnostics(os.path.join(pred, "EXP3"))),
             row("vanilla_pemb (old path embeddings)", van["seed"], van["eval"]["val"],
                 van["eval"]["test"], van["gates"]["path"], van["gates"]["merw"],
-                van["n_params"], van["sec_per_epoch"])]
+                van["n_params"], van["sec_per_epoch"],
+                diagnostics(os.path.join(pred, "vanilla_pemb")))]
     groups = {}
     for e in EXPS:
         per = [row(f"{NAMES[e]}, seed {r['seed']}", r["seed"], r["val"], r["test"],
                    r["gates"]["path"], r["gates"]["merw"], r["n_params"],
-                   r["sec_per_epoch"]) for r in runs[e]]
+                   r["sec_per_epoch"], diagnostics(os.path.join(pred, f"{e}_s{r['seed']}")))
+               for r in runs[e]]
         rows += per
         if per:
             groups[e] = mean_row(f"{NAMES[e]}, mean", per)
@@ -137,21 +179,39 @@ def build(out: str, exp3_path: str, quick: bool) -> tuple:
         md += ["**QUICK RUN (2 epochs, seed 0): checks that everything runs. The "
                "numbers mean nothing.**", ""]
     md += ["**Weighted accuracy** is the benchmarking-gnns SBM metric: the mean of the "
-           "pattern and non-pattern recall, over the whole split. **Plain accuracy** is "
-           "the share of all nodes that are right (what the logs report and what the "
-           "best epoch is selected on). Recall and predicted-pattern share are on test.",
-           "", "## Results", ""]
+           "pattern and non-pattern recall, over the whole split, from the model's own "
+           "predictions (argmax, i.e. pattern probability above 0.5). It is the reported "
+           "metric. **Plain accuracy** is the share of all nodes that are right (what the "
+           "logs report and what the best epoch is selected on). Recall and "
+           "predicted-pattern share are on test.", "",
+           "Two **diagnostics** that do not depend on the 0.5 cutoff: **AUROC**, how "
+           "well the pattern probability ranks pattern nodes above the others (1 = "
+           "perfectly, 0.5 = chance); and the **cutoff-tuned weighted accuracy "
+           "(diagnostic)**: the cutoff on the pattern probability with the highest "
+           "weighted accuracy on val, applied unchanged to test. It is not a result "
+           "to compare with published numbers; it shows how much of a weighted-accuracy "
+           "difference is only where the cutoff falls.", "", "## Results", ""]
     head = ["run", "seed(s)", "plain acc (val / test)", "weighted acc (val / test)",
+            "AUROC (val / test)", "cutoff-tuned weighted acc, diagnostic (val / test)",
             "pattern recall", "non-pattern recall", "predicted pattern",
             "path gates (layer 1…4)", "MERW gate", "params", "sec/epoch"]
     md += [table(head, [md_row(r, bold=r.get("sd") is not None) for r in rows]), ""]
     true_share = van["eval"]["test"]["true_pattern_share"]
     md += [f"{pct(true_share)} of test nodes are pattern nodes. Mean rows: mean ± "
-           f"standard deviation over the seeds. EXP 1 and EXP 2 use the best val epoch "
+           f"standard deviation over the seeds; their path gates are the mean of the "
+           f"absolute values (\\|g\\|), because a gate's sign is arbitrary: the weights "
+           f"it scales can flip sign with it, so signed gates of two seeds can cancel. "
+           f"EXP 1 and EXP 2 use the best val epoch "
            f"(plain accuracy) and evaluate test once on it. EXP 3 and vanilla_pemb are "
-           f"single earlier runs, evaluated again from their checkpoints. sec/epoch is "
-           f"one pass over train, val and test, as in the logs; the runs shared the "
-           f"machine with other jobs, so it is approximate.", ""]
+           f"single earlier runs, evaluated again from their checkpoints"
+           + ("" if any(r["auroc_test"] is not None for r in rows[:2]) else
+              " (their probabilities were not saved, so they have no diagnostics)")
+           + ".", "",
+           "**sec/epoch** is one pass over train, val and test. Compare it only between "
+           "EXP 1 and EXP 2, which ran with the same code at the same time. EXP 3's and "
+           "vanilla_pemb's come from their old logs: older code, run at another time on "
+           "a GPU shared with other jobs. A smaller number for EXP 1 than for "
+           "vanilla_pemb does not show that the current code is faster.", ""]
     hours = sum(r["train_time_s"] for e in EXPS for r in runs[e]) / 3600
     md += [f"GPU time used by EXP 1 and EXP 2: {hours:.2f} GPU-hours (budget 8).", ""]
     stopped = [f"{r['name']} s{r['seed']}: {r['epochs_run']} epochs, best "
@@ -201,14 +261,16 @@ def conclusions(by, runs, quick) -> list:
            f"{num(e1, 'test_acc')} vs {num(van, 'test_acc')} ({dp:+.4f}, {wp}). The two "
            f"differ in the path-embedding code and in no other part of the model (see "
            f"*Is EXP 1 vanilla_pemb's configuration?*), but vanilla_pemb is a single "
-           f"seed, so a difference this size can also be the seed.", ""]
+           f"seed, so a difference this size can also be the seed."
+           + diag_text(e1, van, "EXP 1", "vanilla_pemb"), ""]
     d, w = compare(e1, e3, noise)
     md += [f"**(b) Do corrected path embeddings beat EXP 3 on weighted accuracy?** "
            + {"higher": "Yes.", "lower": "No, they are worse.",
               "no clear difference": "No clear difference."}[w]
            + f" EXP 1 {num(e1)} vs EXP 3 {num(e3)} on test ({d:+.4f}); val "
            f"{num(e1, 'val_weighted_acc')} vs {num(e3, 'val_weighted_acc')}. Pattern "
-           f"recall {e1['pattern_recall']:.3f} vs {e3['pattern_recall']:.3f}.", ""]
+           f"recall {e1['pattern_recall']:.3f} vs {e3['pattern_recall']:.3f}."
+           + diag_text(e1, e3, "EXP 1", "EXP 3"), ""]
     if "EXP2" in by:
         e2 = by["EXP2"]
         d, w = compare(e2, e1, noise)
@@ -220,7 +282,7 @@ def conclusions(by, runs, quick) -> list:
                f"{num(e2, 'val_weighted_acc')} vs {num(e1, 'val_weighted_acc')}. The "
                f"MERW gate ended at {gate_text(g)} (EXP 3's: "
                f"{gate_text(e3['merw_gate'])}); a gate far from 0 means MERW reaches "
-               f"the model, not that it helps.", ""]
+               f"the model, not that it helps." + diag_text(e2, e1, "EXP 2", "EXP 1"), ""]
     md += base_choice(by, noise)
     return md
 
@@ -313,14 +375,20 @@ def configuration(cfg) -> list:
 
 
 def write_csv(path, rows):
-    cols = ["run", "seeds", *KEYS, "path_gates", "merw_gate", "params", "sec_per_epoch"]
+    """path_gates: signed, per run (empty on mean rows); path_gates_abs: |gate| per
+    run, mean of |gate| on mean rows. cutoff: the val-chosen cutoff (diagnostic)."""
+    cols = ["run", "seeds", *KEYS, "cutoff", "path_gates", "path_gates_abs",
+            "merw_gate", "params", "sec_per_epoch"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(cols + [f"{k}_sd" for k in KEYS])
         for r in rows:
             sd = r.get("sd") or {}
-            w.writerow([r["run"], r["seeds"], *[r[k] for k in KEYS],
+            w.writerow([r["run"], r["seeds"],
+                        *["" if r[k] is None else r[k] for k in KEYS],
+                        "" if r.get("cutoff") is None else f"{r['cutoff']:.4f}",
                         " ".join(f"{x:.4f}" for x in r["path_gates"] or []),
+                        " ".join(f"{x:.4f}" for x in r["path_gates_abs"] or []),
                         "" if r["merw_gate"] is None else f"{r['merw_gate']:.4f}",
                         r["params"], "" if r["sec_per_epoch"] is None else
                         f"{r['sec_per_epoch']:.2f}"] + [sd.get(k, "") for k in KEYS])

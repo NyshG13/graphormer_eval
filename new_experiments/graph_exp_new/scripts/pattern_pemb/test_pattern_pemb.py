@@ -231,12 +231,59 @@ def test_old47(tmp):
     check("test predictions are saved per node",
           pred["prob_pattern"].shape[0] == r1["test"]["nodes"])
 
-    rc, text = py("report.py", "--out", out, "--exp3", EXP3_RESULTS, cwd=tmp)
+    # Diagnostics: probabilities of the earlier runs, re-evaluated on CPU. The stand-in
+    # for EXP 3 is vanilla_pemb's own record (the mechanism is the same).
+    fake3 = os.path.join(tmp, "exp3_standin.json")
+    C.write_json(fake3, {"runs": [dict(v, name="EXP 3", args=dict(v["args"]))]})
+    rc, text = py("reeval.py", "--out", out, "--exp3", fake3, "--num_workers", "0",
+                  cwd=tmp)
+    re_ = C.read_json(os.path.join(out, "pred", "reeval.json")) if rc == 0 else {}
+    check("reeval.py saves val/test probabilities of vanilla_pemb and EXP 3, and the "
+          "recomputed accuracy equals the recorded one",
+          rc == 0 and all(re_[t]["matches_recorded"] for t in ("vanilla_pemb", "EXP3"))
+          and all(os.path.exists(f"{out}/pred/{t}_{s}.npz") for t in ("vanilla_pemb", "EXP3")
+                  for s in ("val", "test")), text[-2000:])
+    vp = np.load(f"{out}/pred/vanilla_pemb_test.npz")
+    check("their probabilities give the recorded predictions",
+          vp["prob_pattern"].shape[0] == e["test"]["nodes"]
+          and abs(float(((vp["prob_pattern"] > 0.5) == vp["label"]).mean())
+                  - e["test"]["acc"]) < 2e-3)
+    rc, text = py("reeval.py", "--out", out, "--exp3", fake3, cwd=tmp)
+    check("rerunning reeval.py skips what is saved", rc == 0 and text.count("[skip]") == 2,
+          text[-800:])
+
+    rc, text = py("report.py", "--out", out, "--exp3", fake3, cwd=tmp)
     md = open(os.path.join(out, "REPORT.md"), encoding="utf-8").read() if rc == 0 else ""
     check("report.py writes REPORT.md", rc == 0, text[-1500:])
     head = ("| run | seed(s) | plain acc (val / test) | weighted acc (val / test) | "
+            "AUROC (val / test) | cutoff-tuned weighted acc, diagnostic (val / test) | "
             "pattern recall | non-pattern recall | predicted pattern | "
             "path gates (layer 1…4) | MERW gate | params | sec/epoch |")
+    table_rows = [l for l in md.split("## Results")[1].split("\n\n")[1].splitlines()[2:]]
+    check("every row has AUROC and the cutoff-tuned diagnostic", len(table_rows) == 8
+          and all(l.split("|")[5].strip() != "n/a / n/a" and "n/a / n/a" not in
+                  l.split("|")[6] for l in table_rows), table_rows[:2])
+    means = [l for l in table_rows if ", mean" in l]
+    check("mean rows show the mean |gate|, per seed rows the signed gates",
+          len(means) == 2 and all("\\|g\\| " in l for l in means)
+          and not any("\\|g\\|" in l for l in table_rows if l not in means))
+    g1 = [abs(x) for x in res["EXP1", 0]["gates"]["path"]]
+    g2 = [abs(x) for x in res["EXP1", 1]["gates"]["path"]]
+    want = " / ".join(f"{(a + b) / 2:.3f}" for a, b in zip(g1, g2))
+    check("the mean |gate| is the mean of the absolute values", want in means[0],
+          f"{want} not in {means[0][:200]}")
+    check("the sec/epoch caveat is in the report",
+          "Compare it only between EXP 1 and EXP 2" in md
+          and "does not show that the current code is faster" in md)
+    check("conclusions (a)-(c) carry the diagnostics",
+          md.count("Diagnostics (test): AUROC") == 3)
+    rows = list(__import__("csv").DictReader(open(os.path.join(out, "results.csv"),
+                                                  encoding="utf-8")))
+    check("results.csv has AUROC, the cutoff, the tuned accuracy and |gates|",
+          all(r["auroc_test"] and r["tuned_test_weighted_acc"] and r["path_gates_abs"]
+              for r in rows) and all(r["cutoff"] for r in rows if "mean" not in r["run"]))
+    rc, text = py("report.py", "--out", out, "--exp3", EXP3_RESULTS, cwd=tmp)
+    md = open(os.path.join(out, "REPORT.md"), encoding="utf-8").read() if rc == 0 else ""
     check("one table with the requested columns and every run (EXP 3, vanilla_pemb, "
           "2 seeds + mean for EXP 1 and EXP 2)", head in md and all(
               n in md for n in ("EXP 3 (MERW only", "vanilla_pemb (old path",
@@ -314,6 +361,61 @@ def test_pipeline(tmp):
     check("rerunning resumes: every finished step is skipped",
           p.returncode == 0 and text.count("[skip]") == 4, f"{time.time() - t0:.0f} s")
 
+    # diag.sh on the finished results; EXP 3's checkpoint is missing here on purpose.
+    shutil.copytree(base, tmp + "/o/results/pattern_pemb")
+    v = C.read_json(f"{base}/vanilla_pemb.json")
+    fake3 = tmp + "/exp3_missing.json"
+    C.write_json(fake3, {"runs": [dict(v, name="EXP 3", checkpoint=tmp + "/nowhere.pt")]})
+    p = subprocess.run(["bash", "scripts/pattern_pemb/diag.sh"], cwd=C.EXP_DIR,
+                       env=dict(env, PEMB_EXP3=fake3), stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    md = open(tmp + "/o/results/pattern_pemb/REPORT.md", encoding="utf-8").read()
+    rows = {l.split("|")[1].strip(): l for l in md.splitlines() if l.startswith("| ")}
+    van = [l for k, l in rows.items() if k.startswith("vanilla_pemb")]
+    e3 = [l for k, l in rows.items() if k.startswith("EXP 3")]
+    check("diag.sh: vanilla_pemb gets diagnostics, a missing EXP 3 checkpoint is "
+          "reported and leaves n/a, and nothing is pushed",
+          p.returncode == 0 and "CANNOT RE-EVALUATE" in text and "not pushed" in text
+          and van and "n/a / n/a" not in van[0].split("|")[5]
+          and e3 and e3[0].split("|")[5].strip() == "n/a / n/a", text[-2000:])
+
+
+def test_diag(tmp):
+    print("diag: AUROC and the val-chosen cutoff against brute force")
+    from scripts.pattern_pemb import diag as D
+    rng = np.random.default_rng(0)
+    for trial in range(3):
+        y = rng.random(400) < 0.2
+        p = np.round(np.clip(0.3 * y + rng.random(400) * 0.8, 0, 1), 2)   # many ties
+        pos, neg = p[y], p[~y]
+        brute = ((pos[:, None] > neg[None]).sum() + 0.5 * (pos[:, None] == neg[None]).sum()
+                 ) / (pos.size * neg.size)
+        check(f"AUROC = pair counting with ties as half (trial {trial})",
+              abs(D.auroc(p, y) - brute) < 1e-12, f"{D.auroc(p, y)} vs {brute}")
+        cands = np.concatenate([np.unique(p), [p.max() + 1]])
+        best = max(D.weighted_at(p, y, c)["weighted_acc"] for c in cands)
+        cut = D.best_cutoff(p, y)
+        check(f"the cutoff reaches the best weighted accuracy over every cutoff "
+              f"(trial {trial})", abs(D.weighted_at(p, y, cut)["weighted_acc"] - best)
+              < 1e-12 and not np.isin(cut, p))
+    check("a perfect ranking has AUROC 1 and a cutoff between the classes",
+          D.auroc([0.1, 0.2, 0.8, 0.9], [0, 0, 1, 1]) == 1.0
+          and 0.2 < D.best_cutoff([0.1, 0.2, 0.8, 0.9], [0, 0, 1, 1]) < 0.8)
+    pre = os.path.join(tmp, "r")
+    for s, (pp, yy) in {"val": ([0.1, 0.4, 0.6], [0, 1, 1]),
+                        "test": ([0.2, 0.35, 0.1], [0, 1, 0])}.items():
+        np.savez(f"{pre}_{s}.npz", prob_pattern=np.array(pp, np.float16),
+                 label=np.array(yy, np.uint8))
+    d = D.diagnostics(pre)
+    check("the cutoff is chosen on val and applied unchanged to test",
+          0.1 < d["cutoff"] < 0.4 and d["tuned_test_weighted_acc"] == 1.0
+          and d["auroc_test"] == 1.0, d)
+    check("missing prediction files give no diagnostics",
+          D.diagnostics(os.path.join(tmp, "none")) == {})
+    check("gates: absolute values", D.abs_gates([-0.3, 0.2]) == [0.3, 0.2]
+          and D.abs_gates(None) is None)
+
 
 def test_hygiene(tmp):
     print("hygiene: repository rules")
@@ -345,8 +447,8 @@ def test_hygiene(tmp):
 
 
 GROUPS = {"old47": test_old47, "old74": test_old74, "pipeline": test_pipeline,
-          "hygiene": test_hygiene}
-LANES = [["old47"], ["old74", "pipeline", "hygiene"]]      # 2 at a time (2 cores)
+          "hygiene": test_hygiene, "diag": test_diag}
+LANES = [["old47", "diag"], ["old74", "pipeline", "hygiene"]]   # 2 at a time (2 cores)
 
 
 def main() -> int:
