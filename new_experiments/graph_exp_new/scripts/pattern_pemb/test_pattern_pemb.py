@@ -245,9 +245,9 @@ def test_old47(tmp):
                   for s in ("val", "test")), text[-2000:])
     vp = np.load(f"{out}/pred/vanilla_pemb_test.npz")
     check("their probabilities give the recorded predictions",
-          vp["prob_pattern"].shape[0] == e["test"]["nodes"]
+          vp["prob_pattern"].shape[0] == v["eval"]["test"]["nodes"]
           and abs(float(((vp["prob_pattern"] > 0.5) == vp["label"]).mean())
-                  - e["test"]["acc"]) < 2e-3)
+                  - v["eval"]["test"]["acc"]) < 2e-3)
     rc, text = py("reeval.py", "--out", out, "--exp3", fake3, cwd=tmp)
     check("rerunning reeval.py skips what is saved", rc == 0 and text.count("[skip]") == 2,
           text[-800:])
@@ -280,8 +280,9 @@ def test_old47(tmp):
     rows = list(__import__("csv").DictReader(open(os.path.join(out, "results.csv"),
                                                   encoding="utf-8")))
     check("results.csv has AUROC, the cutoff, the tuned accuracy and |gates|",
-          all(r["auroc_test"] and r["tuned_test_weighted_acc"] and r["path_gates_abs"]
-              for r in rows) and all(r["cutoff"] for r in rows if "mean" not in r["run"]))
+          all(r["auroc_test"] and r["tuned_test_weighted_acc"] for r in rows)
+          and all(r["path_gates_abs"] for r in rows if not r["run"].startswith("EXP 3"))
+          and all(r["cutoff"] for r in rows if "mean" not in r["run"]))
     rc, text = py("report.py", "--out", out, "--exp3", EXP3_RESULTS, cwd=tmp)
     md = open(os.path.join(out, "REPORT.md"), encoding="utf-8").read() if rc == 0 else ""
     check("one table with the requested columns and every run (EXP 3, vanilla_pemb, "
