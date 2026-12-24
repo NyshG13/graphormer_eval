@@ -31,8 +31,8 @@ SKIP = {"data", "node_modules", "site-packages", "miniconda3", "anaconda3", "env
 # flag -> (commit that added it to train_hop_masked_light.py, date, line of history)
 MARKERS = [
     ("use_path_embeddings", "6ed649d", "2026-10-01", "mentor"),
-    ("use_merw", "9a663b3", "2026-10-20", "yours"),
-    ("random_global_prob", "097d08b", "2026-10-21", "mentor"),
+    ("use_merw", "9a663b3", "2026-10-20 23:57", "yours"),
+    ("amp", "47c00b4", "2026-10-20 13:40", "mentor"),
     ("no_random_global", "9f94fd5", "2026-10-27", "yours"),
     ("embed_dropout", "7e0e614", "2026-10-28", "yours"),
     ("attn_dropout", "c9ac1ea", "2026-10-29", "yours"),
@@ -43,6 +43,7 @@ MARKERS = [
     ("path_pool", "0993655", "2026-11-22", "mentor"),
 ]
 FIX = "6e95f62"        # 2026-10-25, sajan-gohil: "added edge pos correction"
+FIX_DATE = "2026-10-25 16:33"
 
 
 def walk(roots, want, depth=7):
@@ -86,18 +87,21 @@ def scan_log(path):
             "finished": bool(best)}
 
 
-def code_era(args):
+def code_era(args, written=None):
     have = [m for m in MARKERS if m[0] in args]
     lack = [m for m in MARKERS if m[0] not in args]
     newest = max(have, key=lambda m: m[2]) if have else None
-    oldest_missing = min(lack, key=lambda m: m[2]) if lack else None
+    later = [m for m in lack if not newest or m[2] > newest[2]]
+    oldest_missing = min(later, key=lambda m: m[2]) if later else None
     era = (f"after {newest[1]} ({newest[2]})" if newest else "before 2026-10-01")
-    if oldest_missing and (not newest or oldest_missing[2] > newest[2]):
+    if oldest_missing:
         era += f", before {oldest_missing[1]} ({oldest_missing[2]})"
     if "path_node_terms" in args:
         fix = "yes"
     elif "use_merw" in args:
         fix = "no (your line before the 418556e merge)"
+    elif written and written < FIX_DATE:
+        fix = "no (log written before the fix was committed)"
     else:
         fix = "unknown (code before 2026-11-02)"
     return era, fix
@@ -159,7 +163,8 @@ def main(argv) -> int:
     for p, a in sorted(logs, key=lambda x: os.path.getmtime(x[0])):
         s = scan_log(p)
         d = os.path.dirname(p)
-        era, fix = code_era(a)
+        written = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p)))
+        era, fix = code_era(a, written)
         sd = a.get("save_dir") or ""
         ck = os.path.join(d, sd, f"best_{a.get('dataset', 'PATTERN')}.pt")
         if os.path.exists(ck):
@@ -170,8 +175,7 @@ def main(argv) -> int:
             gates = "no checkpoint at save_dir"
         b = s["best"]
         print(row([os.path.relpath(p, roots[0]) if p.startswith(roots[0]) else p,
-                   time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p))),
-                   git_head(d), a.get("use_path_embeddings", "(no flag)"),
+                   written, git_head(d), a.get("use_path_embeddings", "(no flag)"),
                    a.get("use_merw", "(no flag)"),
                    a.get("merw_feature_type", "–") if a.get("use_merw") else "–",
                    a.get("max_hops"), a.get("hop_mode"), era, fix,

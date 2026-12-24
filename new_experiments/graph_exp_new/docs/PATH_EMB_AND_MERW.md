@@ -4,16 +4,23 @@ Read-only investigation: no training and no code changes. File:line references a
 to branch `pattern-eval` (4b5bb6e), unless a commit is named. "The model" is
 `model_hop_masked_light.py`; "the training script" is `train_hop_masked_light.py`.
 
+The VM results come from `scripts/inspect_pattern_runs.sh ~`, run on 2026-12-24 (section 5).
+All earlier runs live in `~/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new`.
+
 ## Answers first
 
-1. **No PATTERN run in the repository used path embeddings.**
-   - EXP 3 and EXP 4 both ran with `use_path_embeddings=False`. So did the two
-     gate runs built on EXP 3.
+1. **Exactly one PATTERN run used path embeddings: `log_pattern_vanilla_pemb.log`.**
+   - Configuration: path embeddings on, no MERW, K=8, contiguous.
+   - It finished on 2026-10-20 at 21:59, so it ran on the path-embedding code from
+     **before the `6e95f62` correction**.
+   - Its learned path gates are far from 0 (+0.349, +0.365, −0.373, −0.374), so the
+     path embeddings really were used.
+   - Its test plain accuracy, **0.9100**, is the highest of all PATTERN runs
+     (EXP 3: 0.9020). Its weighted accuracy has not been measured.
+   - Every other run had path embeddings off: EXP 3, EXP 4, and the two gate runs
+     built on EXP 3.
    - The two K=3 gate experiments used a different model file,
      `model_hop_masked_transformer.py`, which has neither path embeddings nor MERW.
-   - One checkpoint folder on the VM is called `checkpoints_pattern_vanilla_pemb`.
-     "pemb" may mean path embeddings, but its log is not in the repository. Run
-     `scripts/inspect_pattern_runs.sh` (section 5) to see its configuration.
 2. **MERW and path embeddings are separate mechanisms.**
    - Path embeddings always follow **shortest paths**, using Floyd–Warshall
      predecessors.
@@ -29,9 +36,15 @@ to branch `pattern-eval` (4b5bb6e), unless a commit is named. "The model" is
      gradient. Once it is nonzero, the output depends on the walks.
    - The code path is the same in `9a663b3`, the code EXP 3 and EXP 4 were trained
      with. I checked all of this on CPU (section 2).
-   - Whether MERW actually reached EXP 3 depends on the gate value EXP 3 learned,
-     and that value is only in its checkpoint on the VM. `inspect_pattern_runs.sh`
-     prints it. A value far from 0 means the walks reached the model.
+   - **It did reach EXP 3 and EXP 4.** Their checkpoints learned MERW gates of
+     **−0.796 (EXP 3)** and **+0.365 (EXP 4)**. The two retrained EXP 3 gate runs
+     learned −0.730 and −0.710.
+     - The gate multiplies a LayerNorm-ed vector, so a gate around 0.4–0.8 adds a
+       term on the scale of the node features. The sign does not matter: the
+       LayerNorm's own weights can flip the direction.
+     - Reaching the model is not the same as helping. The path-embedding run without
+       MERW scored higher (0.9100), and no PATTERN run has MERW and path embeddings
+       both off, so MERW's own gain has not been measured.
 4. **The "corrected path embeddings" commit is `6e95f62`** (2026-10-25,
    sajan-gohil, "added edge pos correction").
    - Before it, a path's embedding was a sum of linear per-edge terms, with position
@@ -43,6 +56,10 @@ to branch `pattern-eval` (4b5bb6e), unless a commit is named. "The model" is
    - EXP 3 and EXP 4 ran on your line of commits before that fix arrived (it came in
      with the merge `418556e`, 2026-11-30). This does not matter for them, because
      they had path embeddings off.
+   - **It does matter for `vanilla_pemb`.** That run used the old, order-blind version.
+     On PATTERN this probably matters little: nearly every pair is at distance 1 or 2,
+     and a 2-edge path s→p→t is still told apart by its middle node p. The old version
+     only loses track of which edge came first.
 
 ## 1. Path embeddings
 
@@ -252,27 +269,50 @@ its argument list:
 - So it is your line between those two commits. The checkpoints also reproduce their
   logs exactly with the `9a663b3` model code (results/pattern_eval).
 
+`vanilla_pemb` is dated the same way: it has `use_path_embeddings` but no `use_merw`,
+and its log was finished at 21:59 on 2026-10-20.
+- So its code is the mentor's path-embedding code as of `7431735` (2026-10-17) or
+  `47c00b4` (2026-10-20 13:40).
+- Both of those have the old linear per-edge terms, the LayerNorm, and the
+  zero-initialised path gates. Neither has the `6e95f62` correction.
+- An `'amp'` key in the log's first line would mean `47c00b4`.
+
+"Log written" is the time the log file was last modified, i.e. when the run ended.
+
 | run | date | code | use_path_embeddings | use_merw | merw mode | K | hop_mode | path fix `6e95f62` included? | MERW code `9a663b3` included? | test plain | test weighted |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| EXP 3, job 1442282, `log_pattern_merw_node.log` (VM) | trained with code from 2026-10-20…27; log date on the VM | `9a663b3` (your line) | False | True | node | 8 | contiguous | no (irrelevant: path embeddings off) | yes | 0.9020 | 0.7919 |
-| EXP 4, job 1591899, `log_pattern_merw_edge.log` (VM) | same code window | `9a663b3` (your line) | False | True | edge (constant edge input on PATTERN) | 8 | contiguous | no (irrelevant) | yes | 0.9015 | 0.7746 |
-| `checkpoints_pattern_vanilla_pemb` (VM, no log in the repo) | ? | ? | ? ("pemb"?) | ? | ? | ? | ? | ? | ? | ? | ? |
+| EXP 3, job 1442282, `log_pattern_merw_node.log` (VM) | log written 2026-10-21 00:42 | `9a663b3` (your line) | False | True | node | 8 | contiguous | no (irrelevant: path embeddings off) | yes | 0.9020 | 0.7919 |
+| EXP 4, job 1591899, `log_pattern_merw_edge.log` (VM) | log written 2026-10-21 12:56 | `9a663b3` (your line) | False | True | edge (constant edge input on PATTERN) | 8 | contiguous | no (irrelevant) | yes | 0.9015 | 0.7746 |
+| **`log_pattern_vanilla_pemb.log`** (VM) | log written 2026-10-20 21:59, best epoch 27 | mentor's path code, `7431735` / `47c00b4` era (before `9a663b3`) | **True** (gates +0.349 / +0.365 / −0.373 / −0.374) | – (no flag) | – | 8 | contiguous | **no**: the run ended 5 days before the fix | no | **0.9100** (val 0.9094) | not measured |
 | pattern_gate K=3, A s0 / s1 (softmax) | results 2026-12-20 (`fba28ac`) | `model_hop_masked_transformer.py` (has no path-embedding or MERW code) | – | – | – | 3 | contiguous | n/a | n/a | not recorded | 0.508 / 0.516 |
 | pattern_gate K=3, B2 s0 / s1 (IB gate) | 2026-12-20 | same | – | – | – | 3 | contiguous | n/a | n/a | not recorded | 0.520 / 0.500 |
-| pattern_gate_merw, B2 s0 / s1 (EXP 3 + IB gate, retrained) | results 2026-12-21 (`e6ff54e`) | model `9a663b3` (`git show`), driver on `pattern-gate-merw` | False | True | node | 8 | contiguous | no (irrelevant) | yes | 0.8962 / 0.9025 | 0.7741 / 0.8011 |
+| pattern_gate_merw, B2 s0 / s1 (EXP 3 + IB gate, retrained) | results 2026-12-21 (`e6ff54e`) | model `9a663b3` (`git show`), driver on `pattern-gate-merw` | False | True (gates −0.730 / −0.710) | node | 8 | contiguous | no (irrelevant) | yes | 0.8962 / 0.9025 | 0.7741 / 0.8011 |
 | pattern_eval (evaluation of EXP 3 / EXP 4, no training) | 2026-12-22…24 | `9a663b3` model code | – | – | – | – | – | – | – | as EXP 3 / EXP 4 | as EXP 3 / EXP 4 |
 
+The MERW gates are those learned in each run's checkpoint: EXP 3 **−0.796**,
+EXP 4 **+0.365**.
+
 **Conclusions:**
-- **No PATTERN run so far used path embeddings**, apart from the unknown
-  `vanilla_pemb`, which needs checking on the VM.
-- **"MERW node features" in EXP 3 reached the data pipeline and the model call.**
-  The model used them only to the extent that `merw_path_encoder.path_gate` moved
-  away from 0 during training. The inspection script reads that value from the
-  checkpoint.
-- The pattern-eval run is indirect evidence that the walks matter for these
-  checkpoints, but not proof: EXP 3 reproduced its log exactly only when evaluated
-  with its own walk cache. The first, failed evaluation also used the wrong model
-  code, so that run does not separate the two causes.
+- **Exactly one PATTERN run used path embeddings: `vanilla_pemb`.**
+  - It used the pre-correction version, with no MERW.
+  - It has the best plain test accuracy so far (0.9100, against 0.9020 for EXP 3).
+  - Its path gates moved well away from 0, so the path embeddings were in use.
+- **"MERW node features" in EXP 3 reached the model.** Its learned gate is −0.796, on
+  a LayerNorm-ed term, so the walks contribute on the scale of the node features.
+  EXP 4's edge-mode walks reached it too (gate +0.365), although on PATTERN they
+  carry only walk structure, because the edge input is constant.
+- **Whether MERW helps is not established.**
+  - The only run without MERW also had path embeddings, so it differs from EXP 3 in
+    two ways at once.
+  - Its higher plain accuracy (+0.8 points) does not separate the two.
+  - The clean comparison would be EXP 3 with `--use_merw` off and nothing else
+    changed.
+  - The weighted accuracy of `vanilla_pemb` is also still unknown. It can be measured
+    from its checkpoint, the same way pattern_eval measured EXP 3 and EXP 4.
+- The rows without a log in the scan (the `checkpoints_pattern_gate_k3*` and
+  `checkpoints_pattern_gate_merw` files) are this repository's gate experiments. Their
+  checkpoints store a `config` instead of `args`, so the script shows "?". Their
+  configuration is in the table above, from their result files.
 
 ## 5. Logs that live only on the VM
 
@@ -298,6 +338,11 @@ cd ~/graphormer_eval && git fetch origin && git checkout doc-path-emb && git pul
 cd new_experiments/graph_exp_new && conda activate s2gnn
 bash scripts/inspect_pattern_runs.sh ~ | tee logs/inspect_pattern_runs.md
 ```
+
+Run it from this clone, which has the script. Searching `~` covers the earlier runs in
+`~/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new`, which does not
+have the script. To scan only that folder, pass it as the root:
+`bash scripts/inspect_pattern_runs.sh ~/graphormer_eval/graphormer_ensemble`.
 
 Tested locally on a 1-epoch run with MERW and path embeddings both on. It found the
 log, read the configuration, dated the code to after `0993655`, and read the gates
