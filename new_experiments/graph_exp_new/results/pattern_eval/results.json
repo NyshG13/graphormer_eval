@@ -71,8 +71,8 @@
     "metric": "accuracy",
     "random_global": null
    },
-   "model_code": "the run folder's model_hop_masked_light.py",
-   "model_revision": "run folder",
+   "model_code": "revision 9a663b3 (identified by the checkpoint's argument list)",
+   "model_revision": "9a663b3",
    "model_code_tried": [],
    "provenance": {
     "run_dir": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new",
@@ -144,134 +144,170 @@
    "hop_sets": [
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ]
    ],
    "eval": {
     "train": {
      "nodes": 1189120,
-     "acc": 0.8646688307319699,
-     "weighted_acc": 0.7217180142474484,
-     "acc_non_pattern": 0.9426737607483507,
-     "acc_pattern": 0.500762267746546,
-     "pred_pattern_share": 0.13560027583423034,
+     "acc": 0.9022007871367062,
+     "weighted_acc": 0.7927176591894965,
+     "acc_non_pattern": 0.9619431792651294,
+     "acc_pattern": 0.6234921391138637,
+     "pred_pattern_share": 0.1413961585037675,
      "true_pattern_share": 0.17651708826695373
     },
     "val": {
      "nodes": 237146,
-     "acc": 0.8648090206033414,
-     "weighted_acc": 0.7201718110094006,
-     "acc_non_pattern": 0.9440834981502926,
-     "acc_pattern": 0.4962601238685088,
-     "pred_pattern_share": 0.1338669005591492,
+     "acc": 0.9005971005203546,
+     "weighted_acc": 0.7914432560328544,
+     "acc_non_pattern": 0.960423434409682,
+     "acc_pattern": 0.6224630776560267,
+     "pred_pattern_share": 0.1427601561907011,
      "true_pattern_share": 0.17702175031415246
     },
     "test": {
      "nodes": 238225,
-     "acc": 0.8643089516213663,
-     "weighted_acc": 0.7212232718965077,
-     "acc_non_pattern": 0.9421845142551403,
-     "acc_pattern": 0.5002620295378751,
-     "pred_pattern_share": 0.1357833980480638,
+     "acc": 0.9019666281876377,
+     "weighted_acc": 0.7918666050015191,
+     "acc_non_pattern": 0.96188947489108,
+     "acc_pattern": 0.6218437351119581,
+     "pred_pattern_share": 0.1409759680973869,
      "true_pattern_share": 0.17621996012173366
     }
    },
-   "delta_test": -0.037691048378633685,
-   "delta_val": -0.03579097939665854,
-   "reproduces": "no",
-   "seconds": 21.429040908813477
+   "delta_test": -3.337181236229281e-05,
+   "delta_val": -2.8994796453796212e-06,
+   "reproduces": "exactly",
+   "seconds": 15.890434741973877
   },
   {
    "name": "EXP 4",
@@ -342,8 +378,8 @@
     "metric": "accuracy",
     "random_global": null
    },
-   "model_code": "the run folder's model_hop_masked_light.py",
-   "model_revision": "run folder",
+   "model_code": "revision 9a663b3 (identified by the checkpoint's argument list)",
+   "model_revision": "9a663b3",
    "model_code_tried": [],
    "provenance": {
     "run_dir": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new",
@@ -395,134 +431,170 @@
    "hop_sets": [
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ],
     [
      [
+      0,
       1
      ],
      [
+      0,
       2
      ],
      [
+      0,
       3
      ],
      [
+      0,
       4
      ],
      [
+      0,
       5
      ],
      [
+      0,
       6
      ],
      [
+      0,
       7
      ],
-     []
+     [
+      0
+     ]
     ]
    ],
    "eval": {
     "train": {
      "nodes": 1189120,
-     "acc": 0.824597181108719,
-     "weighted_acc": 0.5040265013312994,
-     "acc_non_pattern": 0.9995251322481159,
-     "acc_pattern": 0.008527870414483087,
-     "pred_pattern_share": 0.001896360333692142,
+     "acc": 0.9025926735737352,
+     "weighted_acc": 0.7771023285988607,
+     "acc_non_pattern": 0.9710698310900513,
+     "acc_pattern": 0.5831348261076703,
+     "pred_pattern_share": 0.1267567613024758,
      "true_pattern_share": 0.17651708826695373
     },
     "val": {
      "nodes": 237146,
-     "acc": 0.8240577534514603,
-     "weighted_acc": 0.5038249974733521,
-     "acc_non_pattern": 0.9995747210067327,
-     "acc_pattern": 0.008075273939971416,
-     "pred_pattern_share": 0.001779494488627259,
+     "acc": 0.9007952906648226,
+     "weighted_acc": 0.7740539035735265,
+     "acc_non_pattern": 0.9702612135310453,
+     "acc_pattern": 0.5778465936160077,
+     "pred_pattern_share": 0.1267657898509779,
      "true_pattern_share": 0.17702175031415246
     },
     "test": {
      "nodes": 238225,
-     "acc": 0.825064539825795,
-     "weighted_acc": 0.5045246768682295,
-     "acc_non_pattern": 0.9995210069046345,
-     "acc_pattern": 0.009528346831824679,
-     "pred_pattern_share": 0.002073669849931787,
+     "acc": 0.9015342638262147,
+     "weighted_acc": 0.7746204252953053,
+     "acc_non_pattern": 0.9706081683609773,
+     "acc_pattern": 0.5786326822296332,
+     "pred_pattern_share": 0.12617903242732711,
      "true_pattern_share": 0.17621996012173366
     }
    },
-   "delta_test": -0.076435460174205,
-   "delta_val": -0.07674224654853978,
-   "reproduces": "no",
-   "seconds": 11.95023488998413
+   "delta_test": 3.426382621474211e-05,
+   "delta_val": -4.709335177488505e-06,
+   "reproduces": "exactly",
+   "seconds": 12.332036018371582
   }
  ],
  "dataset": {

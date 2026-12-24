@@ -8,28 +8,28 @@ Evaluation only: every number below comes from each run's own checkpoint, evalua
 
 | run | K | loss | selection metric | plain acc (val / test) | weighted acc (val / test) | per-class acc, test (pattern / non-pattern) |
 |---|---|---|---|---|---|---|
-| EXP 3 | 8 | plain CE | plain accuracy | 0.8648 / 0.8643 | **0.7202 / 0.7212** | 0.5003 / 0.9422 |
-| EXP 4 | 8 | plain CE | plain accuracy | 0.8241 / 0.8251 | **0.5038 / 0.5045** | 0.0095 / 0.9995 |
+| EXP 3 | 8 | plain CE | plain accuracy | 0.9006 / 0.9020 | **0.7914 / 0.7919** | 0.6218 / 0.9619 |
+| EXP 4 | 8 | plain CE | plain accuracy | 0.9008 / 0.9015 | **0.7741 / 0.7746** | 0.5786 / 0.9706 |
 
 ### All splits
 
 | run | split | nodes | plain acc | weighted acc | pattern acc | non-pattern acc | predicted pattern | true pattern |
 |---|---|---|---|---|---|---|---|---|
-| EXP 3 | train | 1,189,120 | 0.8647 | 0.7217 | 0.5008 | 0.9427 | 13.6% | 17.7% |
-| EXP 3 | val | 237,146 | 0.8648 | 0.7202 | 0.4963 | 0.9441 | 13.4% | 17.7% |
-| EXP 3 | test | 238,225 | 0.8643 | 0.7212 | 0.5003 | 0.9422 | 13.6% | 17.6% |
-| EXP 4 | train | 1,189,120 | 0.8246 | 0.5040 | 0.0085 | 0.9995 | 0.2% | 17.7% |
-| EXP 4 | val | 237,146 | 0.8241 | 0.5038 | 0.0081 | 0.9996 | 0.2% | 17.7% |
-| EXP 4 | test | 238,225 | 0.8251 | 0.5045 | 0.0095 | 0.9995 | 0.2% | 17.6% |
+| EXP 3 | train | 1,189,120 | 0.9022 | 0.7927 | 0.6235 | 0.9619 | 14.1% | 17.7% |
+| EXP 3 | val | 237,146 | 0.9006 | 0.7914 | 0.6225 | 0.9604 | 14.3% | 17.7% |
+| EXP 3 | test | 238,225 | 0.9020 | 0.7919 | 0.6218 | 0.9619 | 14.1% | 17.6% |
+| EXP 4 | train | 1,189,120 | 0.9026 | 0.7771 | 0.5831 | 0.9711 | 12.7% | 17.7% |
+| EXP 4 | val | 237,146 | 0.9008 | 0.7741 | 0.5778 | 0.9703 | 12.7% | 17.7% |
+| EXP 4 | test | 238,225 | 0.9015 | 0.7746 | 0.5786 | 0.9706 | 12.6% | 17.6% |
 
 ### Does the checkpoint reproduce the log?
 
 | run | logged val | evaluated val | logged test | evaluated test | difference (test) | reproduces |
 |---|---|---|---|---|---|---|
-| EXP 3 | 0.9006 | 0.8648 | 0.9020 | 0.8643 | -0.0377 | no |
-| EXP 4 | 0.9008 | 0.8241 | 0.9015 | 0.8251 | -0.0764 | no |
+| EXP 3 | 0.9006 | 0.9006 | 0.9020 | 0.9020 | -0.0000 | exactly |
+| EXP 4 | 0.9008 | 0.9008 | 0.9015 | 0.9015 | +0.0000 | exactly |
 
-"exactly" means within 6e-05 (the logs print 4 decimals); "closely" within 0.002. MERW walks are sampled once per graph and cached, so a cache sampled again gives slightly different inputs.
+"exactly" means within 6e-05 (the logs print 4 decimals); "closely" within 0.002. MERW walks are sampled once per graph and cached, so a cache sampled again gives slightly different inputs. Each checkpoint is run with every version of the model code that loads it, and the version whose val accuracy matches the log is kept (see *Where each number comes from*).
 
 ## Why plain and weighted accuracy differ
 
@@ -37,8 +37,8 @@ Evaluation only: every number below comes from each run's own checkpoint, evalua
 
 A model that answers "non-pattern" for every node scores 0.8238 plain and 0.5000 weighted. So plain accuracy starts at 0.82, and a model can score high on it while missing many pattern nodes.
 
-- **EXP 3** gets 94.2% of the non-pattern nodes and 50.0% of the pattern nodes right. It predicts 13.6% of the nodes as pattern; 17.6% are.
-- **EXP 4** gets 100.0% of the non-pattern nodes and 1.0% of the pattern nodes right. It predicts 0.2% of the nodes as pattern; 17.6% are.
+- **EXP 3** gets 96.2% of the non-pattern nodes and 62.2% of the pattern nodes right. It predicts 14.1% of the nodes as pattern; 17.6% are.
+- **EXP 4** gets 97.1% of the non-pattern nodes and 57.9% of the pattern nodes right. It predicts 12.6% of the nodes as pattern; 17.6% are.
 
 ## Against published results
 
@@ -52,8 +52,8 @@ Published values (test, weighted accuracy in percent, mean ± s.d. over seeds), 
 | GAT | 78.271 ± 0.186 | same |
 | GCN | 71.892 ± 0.334 | same |
 
-- **EXP 3**: 72.12 weighted accuracy on test, 14.6 points below GPS (86.685) and 15.1 points below GRIT (87.196).
-- **EXP 4**: 50.45 weighted accuracy on test, 36.2 points below GPS (86.685) and 36.7 points below GRIT (87.196).
+- **EXP 3**: 79.19 weighted accuracy on test, 7.5 points below GPS (86.685) and 8.0 points below GRIT (87.196).
+- **EXP 4**: 77.46 weighted accuracy on test, 9.2 points below GPS (86.685) and 9.7 points below GRIT (87.196).
 
 The published level is indeed about 86–87%: GPS 86.685, GRIT 87.196.
 
@@ -70,7 +70,7 @@ How the comparison is not exact:
 | EXP 3 | max hops K | 8, set explicitly in the command |
 | EXP 3 | hop_mode | contiguous |
 | EXP 3 | layers / heads / hidden dim | 4 / 8 / 64 |
-| EXP 3 | heads that never see a real neighbour | 5 of 8 heads in every layer (their hops all exceed the largest distance, 3, in PATTERN) |
+| EXP 3 | heads that never see a real neighbour | 5 of 8 heads in every layer (their hops all exceed the largest distance, 3, in PATTERN, or they attend only to the node itself); the code it was trained with turns such heads into global heads, which attend to every node |
 | EXP 3 | loss | plain CE |
 | EXP 3 | selection metric | plain accuracy on val (the log's metric is `accuracy`) |
 | EXP 3 | node input | the 3 PATTERN node features (linear encoder) |
@@ -80,7 +80,7 @@ How the comparison is not exact:
 | EXP 4 | max hops K | 8, set explicitly in the command |
 | EXP 4 | hop_mode | contiguous |
 | EXP 4 | layers / heads / hidden dim | 4 / 8 / 64 |
-| EXP 4 | heads that never see a real neighbour | 5 of 8 heads in every layer (their hops all exceed the largest distance, 3, in PATTERN) |
+| EXP 4 | heads that never see a real neighbour | 5 of 8 heads in every layer (their hops all exceed the largest distance, 3, in PATTERN, or they attend only to the node itself); the code it was trained with turns such heads into global heads, which attend to every node |
 | EXP 4 | loss | plain CE |
 | EXP 4 | selection metric | plain accuracy on val (the log's metric is `accuracy`) |
 | EXP 4 | node input | the 3 PATTERN node features (linear encoder) |
@@ -97,7 +97,7 @@ The model code was checked for degree, centrality and Laplacian encodings: `use_
 - Log: `/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_node.log`
 - Checkpoint: `/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_node/best_PATTERN.pt` (arguments and best epoch, val and test all match the log)
 - Run folder: git b660b69 2026-12-09 12:23:09 +0530 Add Cora Exp 14 (error-overlap diagnostic, TAPE exact splits, bge-large OOF LM), branch `virtual_node`
-- Model code used: the run folder's model_hop_masked_light.py
+- Model code used: revision 9a663b3 (identified by the checkpoint's argument list)
 - `train_hop_masked_light.py`: same file as in commit 418556e 2026-11-30 of this repository; **changed after the log was written**
 - `model_hop_masked_light.py`: same file as in commit 418556e 2026-11-30 of this repository; **changed after the log was written**
 - `data.py`: same file as in commit 6cb36e9 2026-11-30 of this repository; **changed after the log was written**
@@ -117,7 +117,7 @@ The model code was checked for degree, centrality and Laplacian encodings: `use_
 - Log: `/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_edge.log`
 - Checkpoint: `/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_edge/best_PATTERN.pt` (arguments and best epoch, val and test all match the log)
 - Run folder: git b660b69 2026-12-09 12:23:09 +0530 Add Cora Exp 14 (error-overlap diagnostic, TAPE exact splits, bge-large OOF LM), branch `virtual_node`
-- Model code used: the run folder's model_hop_masked_light.py
+- Model code used: revision 9a663b3 (identified by the checkpoint's argument list)
 - `train_hop_masked_light.py`: same file as in commit 418556e 2026-11-30 of this repository; **changed after the log was written**
 - `model_hop_masked_light.py`: same file as in commit 418556e 2026-11-30 of this repository; **changed after the log was written**
 - `data.py`: same file as in commit 6cb36e9 2026-11-30 of this repository; **changed after the log was written**
