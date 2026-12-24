@@ -1,0 +1,58 @@
+{
+ "vanilla_pemb": {
+  "run": "vanilla_pemb",
+  "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_vanilla_pemb/best_PATTERN.pt",
+  "model_revision": "b3e26d0",
+  "splits": {
+   "val": {
+    "nodes": 237146,
+    "acc": 0.9094355376013089,
+    "weighted_acc": 0.8063952684941975,
+    "diff": {
+     "acc": 0.0,
+     "weighted_acc": 0.0
+    }
+   },
+   "test": {
+    "nodes": 238225,
+    "acc": 0.910017840277049,
+    "weighted_acc": 0.8073799023546553,
+    "diff": {
+     "acc": 0.0,
+     "weighted_acc": 0.0
+    }
+   }
+  },
+  "matches_recorded": true,
+  "largest_diff": 0.0,
+  "seconds": 124.2
+ },
+ "EXP3": {
+  "run": "EXP3",
+  "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_node/best_PATTERN.pt",
+  "model_revision": "9a663b3",
+  "splits": {
+   "val": {
+    "nodes": 237146,
+    "acc": 0.9005971005203546,
+    "weighted_acc": 0.7914432560328544,
+    "diff": {
+     "acc": 0.0,
+     "weighted_acc": 0.0
+    }
+   },
+   "test": {
+    "nodes": 238225,
+    "acc": 0.9019666281876377,
+    "weighted_acc": 0.7918666050015191,
+    "diff": {
+     "acc": 0.0,
+     "weighted_acc": 0.0
+    }
+   }
+  },
+  "matches_recorded": true,
+  "largest_diff": 0.0,
+  "seconds": 39.7
+ }
+}

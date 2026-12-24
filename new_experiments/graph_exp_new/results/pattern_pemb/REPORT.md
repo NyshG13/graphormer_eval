@@ -1,21 +1,25 @@
 # PATTERN: corrected path embeddings, with and without MERW
 
-**Weighted accuracy** is the benchmarking-gnns SBM metric: the mean of the pattern and non-pattern recall, over the whole split. **Plain accuracy** is the share of all nodes that are right (what the logs report and what the best epoch is selected on). Recall and predicted-pattern share are on test.
+**Weighted accuracy** is the benchmarking-gnns SBM metric: the mean of the pattern and non-pattern recall, over the whole split, from the model's own predictions (argmax, i.e. pattern probability above 0.5). It is the reported metric. **Plain accuracy** is the share of all nodes that are right (what the logs report and what the best epoch is selected on). Recall and predicted-pattern share are on test.
+
+Two **diagnostics** that do not depend on the 0.5 cutoff: **AUROC**, how well the pattern probability ranks pattern nodes above the others (1 = perfectly, 0.5 = chance); and the **cutoff-tuned weighted accuracy (diagnostic)**: the cutoff on the pattern probability with the highest weighted accuracy on val, applied unchanged to test. It is not a result to compare with published numbers; it shows how much of a weighted-accuracy difference is only where the cutoff falls.
 
 ## Results
 
-| run | seed(s) | plain acc (val / test) | weighted acc (val / test) | pattern recall | non-pattern recall | predicted pattern | path gates (layer 1…4) | MERW gate | params | sec/epoch |
-|---|---|---|---|---|---|---|---|---|---|---|
-| EXP 3 (MERW only, pattern_eval) | 0 | 0.9006 / 0.9020 | 0.7914 / 0.7919 | 0.6218 | 0.9619 | 14.1% | n/a | -0.796 | 0.239M | 22.1 |
-| vanilla_pemb (old path embeddings) | 0 | 0.9094 / 0.9100 | 0.8064 / 0.8074 | 0.6489 | 0.9659 | 14.2% | +0.349 / +0.365 / -0.373 / -0.374 | n/a | 0.222M | 82.5 |
-| EXP 1: corrected path embeddings, seed 0 | 0 | 0.9095 / 0.9101 | 0.8074 / 0.8084 | 0.6513 | 0.9654 | 14.3% | +0.334 / +0.358 / -0.353 / +0.353 | n/a | 0.227M | 44.5 |
-| EXP 1: corrected path embeddings, seed 1 | 1 | 0.9096 / 0.9101 | 0.8131 / 0.8138 | 0.6652 | 0.9625 | 14.8% | -0.355 / -0.339 / -0.388 / -0.339 | n/a | 0.227M | 44.5 |
-| **EXP 1: corrected path embeddings, mean** | 0,1 | 0.9095 ± 0.0000 / 0.9101 ± 0.0000 | **0.8103 ± 0.0040 / 0.8111 ± 0.0039** | 0.6582 ± 0.0098 | 0.9640 ± 0.0021 | 14.6% | -0.010 / +0.009 / -0.371 / +0.007 | n/a | 0.227M | 44.5 |
-| EXP 2: corrected path embeddings + MERW, seed 0 | 0 | 0.9096 / 0.9101 | 0.8077 / 0.8086 | 0.6518 | 0.9653 | 14.3% | -0.307 / -0.422 / +0.368 / +0.366 | +0.064 | 0.261M | 54.4 |
-| EXP 2: corrected path embeddings + MERW, seed 1 | 1 | 0.9094 / 0.9097 | 0.8161 / 0.8164 | 0.6724 | 0.9605 | 15.1% | +0.341 / -0.375 / +0.430 / +0.367 | +0.056 | 0.261M | 54.1 |
-| **EXP 2: corrected path embeddings + MERW, mean** | 0,1 | 0.9095 ± 0.0001 / 0.9099 ± 0.0002 | **0.8119 ± 0.0059 / 0.8125 ± 0.0056** | 0.6621 ± 0.0146 | 0.9629 ± 0.0034 | 14.7% | +0.017 / -0.398 / +0.399 / +0.366 | +0.060 | 0.261M | 54.2 |
+| run | seed(s) | plain acc (val / test) | weighted acc (val / test) | AUROC (val / test) | cutoff-tuned weighted acc, diagnostic (val / test) | pattern recall | non-pattern recall | predicted pattern | path gates (layer 1…4) | MERW gate | params | sec/epoch |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EXP 3 (MERW only, pattern_eval) | 0 | 0.9006 / 0.9020 | 0.7914 / 0.7919 | 0.9303 / 0.9317 | 0.8523 / 0.8539 (cutoff 0.164) | 0.6218 | 0.9619 | 14.1% | n/a | -0.796 | 0.239M | 22.1 |
+| vanilla_pemb (old path embeddings) | 0 | 0.9094 / 0.9100 | 0.8064 / 0.8074 | 0.9421 / 0.9429 | 0.8665 / 0.8680 (cutoff 0.163) | 0.6489 | 0.9659 | 14.2% | +0.349 / +0.365 / -0.373 / -0.374 | n/a | 0.222M | 82.5 |
+| EXP 1: corrected path embeddings, seed 0 | 0 | 0.9095 / 0.9101 | 0.8074 / 0.8084 | 0.9420 / 0.9427 | 0.8664 / 0.8679 (cutoff 0.169) | 0.6513 | 0.9654 | 14.3% | +0.334 / +0.358 / -0.353 / +0.353 | n/a | 0.227M | 44.5 |
+| EXP 1: corrected path embeddings, seed 1 | 1 | 0.9096 / 0.9101 | 0.8131 / 0.8138 | 0.9423 / 0.9431 | 0.8673 / 0.8677 (cutoff 0.151) | 0.6652 | 0.9625 | 14.8% | -0.355 / -0.339 / -0.388 / -0.339 | n/a | 0.227M | 44.5 |
+| **EXP 1: corrected path embeddings, mean** | 0,1 | 0.9095 ± 0.0000 / 0.9101 ± 0.0000 | **0.8103 ± 0.0040 / 0.8111 ± 0.0039** | 0.9422 ± 0.0002 / 0.9429 ± 0.0003 | 0.8669 ± 0.0006 / 0.8678 ± 0.0002 | 0.6582 ± 0.0098 | 0.9640 ± 0.0021 | 14.6% | \|g\| 0.345 / 0.349 / 0.371 / 0.346 | n/a | 0.227M | 44.5 |
+| EXP 2: corrected path embeddings + MERW, seed 0 | 0 | 0.9096 / 0.9101 | 0.8077 / 0.8086 | 0.9419 / 0.9427 | 0.8663 / 0.8680 (cutoff 0.168) | 0.6518 | 0.9653 | 14.3% | -0.307 / -0.422 / +0.368 / +0.366 | +0.064 | 0.261M | 54.4 |
+| EXP 2: corrected path embeddings + MERW, seed 1 | 1 | 0.9094 / 0.9097 | 0.8161 / 0.8164 | 0.9422 / 0.9429 | 0.8670 / 0.8677 (cutoff 0.144) | 0.6724 | 0.9605 | 15.1% | +0.341 / -0.375 / +0.430 / +0.367 | +0.056 | 0.261M | 54.1 |
+| **EXP 2: corrected path embeddings + MERW, mean** | 0,1 | 0.9095 ± 0.0001 / 0.9099 ± 0.0002 | **0.8119 ± 0.0059 / 0.8125 ± 0.0056** | 0.9421 ± 0.0002 / 0.9428 ± 0.0002 | 0.8666 ± 0.0005 / 0.8678 ± 0.0002 | 0.6621 ± 0.0146 | 0.9629 ± 0.0034 | 14.7% | \|g\| 0.324 / 0.398 / 0.399 / 0.366 | +0.060 | 0.261M | 54.2 |
 
-17.6% of test nodes are pattern nodes. Mean rows: mean ± standard deviation over the seeds. EXP 1 and EXP 2 use the best val epoch (plain accuracy) and evaluate test once on it. EXP 3 and vanilla_pemb are single earlier runs, evaluated again from their checkpoints. sec/epoch is one pass over train, val and test, as in the logs; the runs shared the machine with other jobs, so it is approximate.
+17.6% of test nodes are pattern nodes. Mean rows: mean ± standard deviation over the seeds; their path gates are the mean of the absolute values (\|g\|), because a gate's sign is arbitrary: the weights it scales can flip sign with it, so signed gates of two seeds can cancel. EXP 1 and EXP 2 use the best val epoch (plain accuracy) and evaluate test once on it. EXP 3 and vanilla_pemb are single earlier runs, evaluated again from their checkpoints.
+
+**sec/epoch** is one pass over train, val and test. Compare it only between EXP 1 and EXP 2, which ran with the same code at the same time. EXP 3's and vanilla_pemb's come from their old logs: older code, run at another time on a GPU shared with other jobs. A smaller number for EXP 1 than for vanilla_pemb does not show that the current code is faster.
 
 GPU time used by EXP 1 and EXP 2: 3.34 GPU-hours (budget 8).
 
@@ -25,11 +29,11 @@ Epochs: EXP1 s0: 52 epochs, best 21, stopped by early stopping; EXP1 s1: 72 epoc
 
 A difference counts only if it is larger than the seed-to-seed spread: the largest gap between two seeds of the same experiment, 0.0079 weighted accuracy (at least 0.002). With two seeds this is a rough yardstick.
 
-**(a) Did the path-embedding fix change the results?** No clear change. EXP 1 (corrected) has test weighted accuracy 0.8111; vanilla_pemb (old code, one run) has 0.8074 (+0.0037). Plain test accuracy: 0.9101 vs 0.9100 (+0.0001, no clear difference). The two differ in the path-embedding code and in no other part of the model (see *Is EXP 1 vanilla_pemb's configuration?*), but vanilla_pemb is a single seed, so a difference this size can also be the seed.
+**(a) Did the path-embedding fix change the results?** No clear change. EXP 1 (corrected) has test weighted accuracy 0.8111; vanilla_pemb (old code, one run) has 0.8074 (+0.0037). Plain test accuracy: 0.9101 vs 0.9100 (+0.0001, no clear difference). The two differ in the path-embedding code and in no other part of the model (see *Is EXP 1 vanilla_pemb's configuration?*), but vanilla_pemb is a single seed, so a difference this size can also be the seed. Diagnostics (test): AUROC EXP 1 0.9429 vs vanilla_pemb 0.9429 (-0.0000); cutoff-tuned weighted accuracy 0.8678 vs 0.8680 (-0.0002).
 
-**(b) Do corrected path embeddings beat EXP 3 on weighted accuracy?** Yes. EXP 1 0.8111 vs EXP 3 0.7919 on test (+0.0192); val 0.8103 vs 0.7914. Pattern recall 0.658 vs 0.622.
+**(b) Do corrected path embeddings beat EXP 3 on weighted accuracy?** Yes. EXP 1 0.8111 vs EXP 3 0.7919 on test (+0.0192); val 0.8103 vs 0.7914. Pattern recall 0.658 vs 0.622. Diagnostics (test): AUROC EXP 1 0.9429 vs EXP 3 0.9317 (+0.0111); cutoff-tuned weighted accuracy 0.8678 vs 0.8539 (+0.0139).
 
-**(c) Does MERW add anything on top of path embeddings?** No clear gain. EXP 2 0.8125 vs EXP 1 0.8111 on test (+0.0014); val 0.8119 vs 0.8103. The MERW gate ended at +0.060 (EXP 3's: -0.796); a gate far from 0 means MERW reaches the model, not that it helps.
+**(c) Does MERW add anything on top of path embeddings?** No clear gain. EXP 2 0.8125 vs EXP 1 0.8111 on test (+0.0014); val 0.8119 vs 0.8103. The MERW gate ended at +0.060 (EXP 3's: -0.796); a gate far from 0 means MERW reaches the model, not that it helps. Diagnostics (test): AUROC EXP 2 0.9428 vs EXP 1 0.9429 (-0.0000); cutoff-tuned weighted accuracy 0.8678 vs 0.8678 (+0.0000).
 
 **(d) Which run should be the base for the next experiment?** EXP 1 (corrected path embeddings, no MERW): EXP 2 is ahead on val by no more than the seed spread, so the simpler model without MERW (val weighted accuracy: EXP 1 0.8103, EXP 2 0.8119, EXP 3 0.7914). The choice uses val only; test played no part. All of them select epochs on plain accuracy with an unweighted loss, which is what keeps pattern recall low.
 
