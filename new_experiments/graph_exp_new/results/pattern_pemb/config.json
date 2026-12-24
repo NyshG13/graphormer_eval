@@ -1,0 +1,720 @@
+{
+ "EXP1": {
+  "dataset": "PATTERN",
+  "max_hops": 8,
+  "hidden_dim": 64,
+  "num_heads": 8,
+  "ffn_ratio": 4.0,
+  "num_layers": 4,
+  "dropout": 0.2,
+  "attn_dropout": null,
+  "embed_dropout": 0.0,
+  "graph_pool": "sum",
+  "norm_type": "layer",
+  "block_diag_out": false,
+  "dynamic_cross_hop": false,
+  "blend_adj_power": false,
+  "use_edge_bias": false,
+  "use_edge_features": false,
+  "hop_mode": "contiguous",
+  "hop_window": 1,
+  "num_global_heads": 1,
+  "hop_file": null,
+  "no_random_global": false,
+  "random_global_prob": null,
+  "multihop_attn": false,
+  "multihop_readout": "sum",
+  "multihop_no_global": false,
+  "mask_type": "shortest_path",
+  "adj_self_loops": false,
+  "num_post_gat_layers": 0,
+  "num_gat_heads": 4,
+  "use_pos_weight": false,
+  "use_path_embeddings": true,
+  "path_node_terms": "all",
+  "path_ties": "single",
+  "path_pool": "sum",
+  "path_attn_heads": 4,
+  "path_rebuild": "none",
+  "linear_head": false,
+  "one_linear": false,
+  "one_linear_path": false,
+  "one_linear_crosshop": false,
+  "head_dropout": null,
+  "head_norm": "layer",
+  "final_norm": false,
+  "path_norm": "sum",
+  "random_mask": "off",
+  "use_merw": false,
+  "merw_feature_type": "node",
+  "merw_num_paths": 20,
+  "merw_path_len": 3,
+  "merw_merge": "concat",
+  "lr": 0.001,
+  "lr_min": 1e-06,
+  "weight_decay": 0.0003,
+  "batch_size": 32,
+  "max_epochs": 150,
+  "patience": 30,
+  "lr_scheduler": "cosine",
+  "cosine_epochs": 150,
+  "mrr_mode": "raw",
+  "link_num_neg": 1,
+  "reduce_lr_patience": 10,
+  "warmup_ratio": 0.01,
+  "grad_clip": 5.0,
+  "amp": false,
+  "subgraph_mode": "partition",
+  "num_parts": 3,
+  "egonet_hops": 2,
+  "egonet_max_nodes": 1024,
+  "normalize_features": false
+ },
+ "EXP2": {
+  "dataset": "PATTERN",
+  "max_hops": 8,
+  "hidden_dim": 64,
+  "num_heads": 8,
+  "ffn_ratio": 4.0,
+  "num_layers": 4,
+  "dropout": 0.2,
+  "attn_dropout": null,
+  "embed_dropout": 0.0,
+  "graph_pool": "sum",
+  "norm_type": "layer",
+  "block_diag_out": false,
+  "dynamic_cross_hop": false,
+  "blend_adj_power": false,
+  "use_edge_bias": false,
+  "use_edge_features": false,
+  "hop_mode": "contiguous",
+  "hop_window": 1,
+  "num_global_heads": 1,
+  "hop_file": null,
+  "no_random_global": false,
+  "random_global_prob": null,
+  "multihop_attn": false,
+  "multihop_readout": "sum",
+  "multihop_no_global": false,
+  "mask_type": "shortest_path",
+  "adj_self_loops": false,
+  "num_post_gat_layers": 0,
+  "num_gat_heads": 4,
+  "use_pos_weight": false,
+  "use_path_embeddings": true,
+  "path_node_terms": "all",
+  "path_ties": "single",
+  "path_pool": "sum",
+  "path_attn_heads": 4,
+  "path_rebuild": "none",
+  "linear_head": false,
+  "one_linear": false,
+  "one_linear_path": false,
+  "one_linear_crosshop": false,
+  "head_dropout": null,
+  "head_norm": "layer",
+  "final_norm": false,
+  "path_norm": "sum",
+  "random_mask": "off",
+  "use_merw": true,
+  "merw_feature_type": "node",
+  "merw_num_paths": 20,
+  "merw_path_len": 3,
+  "merw_merge": "concat",
+  "lr": 0.001,
+  "lr_min": 1e-06,
+  "weight_decay": 0.0003,
+  "batch_size": 32,
+  "max_epochs": 150,
+  "patience": 30,
+  "lr_scheduler": "cosine",
+  "cosine_epochs": 150,
+  "mrr_mode": "raw",
+  "link_num_neg": 1,
+  "reduce_lr_patience": 10,
+  "warmup_ratio": 0.01,
+  "grad_clip": 5.0,
+  "amp": false,
+  "subgraph_mode": "partition",
+  "num_parts": 3,
+  "egonet_hops": 2,
+  "egonet_max_nodes": 1024,
+  "normalize_features": false
+ },
+ "options": [
+  {
+   "option": "adj_self_loops",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "amp",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "attn_dropout",
+   "EXP1": null,
+   "EXP2": null,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "batch_size",
+   "EXP1": 32,
+   "EXP2": 32,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 32
+  },
+  {
+   "option": "blend_adj_power",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "block_diag_out",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "cosine_epochs",
+   "EXP1": 150,
+   "EXP2": 150,
+   "source": "set: vanilla_pemb's script always ran a per-step warmup + cosine over max_epochs",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "dataset",
+   "EXP1": "PATTERN",
+   "EXP2": "PATTERN",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "PATTERN"
+  },
+  {
+   "option": "dropout",
+   "EXP1": 0.2,
+   "EXP2": 0.2,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 0.2
+  },
+  {
+   "option": "dynamic_cross_hop",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "egonet_hops",
+   "EXP1": 2,
+   "EXP2": 2,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 2
+  },
+  {
+   "option": "egonet_max_nodes",
+   "EXP1": 1024,
+   "EXP2": 1024,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 1024
+  },
+  {
+   "option": "embed_dropout",
+   "EXP1": 0.0,
+   "EXP2": 0.0,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "ffn_ratio",
+   "EXP1": 4.0,
+   "EXP2": 4.0,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 4.0
+  },
+  {
+   "option": "final_norm",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "grad_clip",
+   "EXP1": 5.0,
+   "EXP2": 5.0,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 5.0
+  },
+  {
+   "option": "graph_pool",
+   "EXP1": "sum",
+   "EXP2": "sum",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "sum"
+  },
+  {
+   "option": "head_dropout",
+   "EXP1": null,
+   "EXP2": null,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "head_norm",
+   "EXP1": "layer",
+   "EXP2": "layer",
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "hidden_dim",
+   "EXP1": 64,
+   "EXP2": 64,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 64
+  },
+  {
+   "option": "hop_file",
+   "EXP1": null,
+   "EXP2": null,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": null
+  },
+  {
+   "option": "hop_mode",
+   "EXP1": "contiguous",
+   "EXP2": "contiguous",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "contiguous"
+  },
+  {
+   "option": "hop_window",
+   "EXP1": 1,
+   "EXP2": 1,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 1
+  },
+  {
+   "option": "linear_head",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "link_num_neg",
+   "EXP1": 1,
+   "EXP2": 1,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "lr",
+   "EXP1": 0.001,
+   "EXP2": 0.001,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 0.001
+  },
+  {
+   "option": "lr_min",
+   "EXP1": 1e-06,
+   "EXP2": 1e-06,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 1e-06
+  },
+  {
+   "option": "lr_scheduler",
+   "EXP1": "cosine",
+   "EXP2": "cosine",
+   "source": "set: vanilla_pemb's script always ran a per-step warmup + cosine over max_epochs",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "mask_type",
+   "EXP1": "shortest_path",
+   "EXP2": "shortest_path",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "shortest_path"
+  },
+  {
+   "option": "max_epochs",
+   "EXP1": 150,
+   "EXP2": 150,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 150
+  },
+  {
+   "option": "max_hops",
+   "EXP1": 8,
+   "EXP2": 8,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 8
+  },
+  {
+   "option": "merw_feature_type",
+   "EXP1": "node",
+   "EXP2": "node",
+   "source": "as EXP 3 (used by EXP 2 only)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "merw_merge",
+   "EXP1": "concat",
+   "EXP2": "concat",
+   "source": "as EXP 3 (used by EXP 2 only)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "merw_num_paths",
+   "EXP1": 20,
+   "EXP2": 20,
+   "source": "as EXP 3 (used by EXP 2 only)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "merw_path_len",
+   "EXP1": 3,
+   "EXP2": 3,
+   "source": "as EXP 3 (used by EXP 2 only)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "mrr_mode",
+   "EXP1": "raw",
+   "EXP2": "raw",
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "multihop_attn",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "multihop_no_global",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "multihop_readout",
+   "EXP1": "sum",
+   "EXP2": "sum",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "sum"
+  },
+  {
+   "option": "no_random_global",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "norm_type",
+   "EXP1": "layer",
+   "EXP2": "layer",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "layer"
+  },
+  {
+   "option": "normalize_features",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "num_gat_heads",
+   "EXP1": 4,
+   "EXP2": 4,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 4
+  },
+  {
+   "option": "num_global_heads",
+   "EXP1": 1,
+   "EXP2": 1,
+   "source": "set to 1: vanilla_pemb's code made its 1 self-only head(s) (hop set [0]) global; the current code does not",
+   "vanilla_pemb": 0
+  },
+  {
+   "option": "num_heads",
+   "EXP1": 8,
+   "EXP2": 8,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 8
+  },
+  {
+   "option": "num_layers",
+   "EXP1": 4,
+   "EXP2": 4,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 4
+  },
+  {
+   "option": "num_parts",
+   "EXP1": 3,
+   "EXP2": 3,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 3
+  },
+  {
+   "option": "num_post_gat_layers",
+   "EXP1": 0,
+   "EXP2": 0,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 0
+  },
+  {
+   "option": "one_linear",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default: two-layer per-edge MLP; cross-hop mixer output as set by one_linear_crosshop",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "one_linear_crosshop",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "one_linear_path",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "default: the corrected per-edge term keeps its two-layer MLP (part of 6e95f62)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_attn_heads",
+   "EXP1": 4,
+   "EXP2": 4,
+   "source": "default: only used by path_pool attn",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_node_terms",
+   "EXP1": "all",
+   "EXP2": "all",
+   "source": "default: all inputs (x_u, edge, x_v) in the per-edge term; the old linear term also used all three",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_norm",
+   "EXP1": "sum",
+   "EXP2": "sum",
+   "source": "default: LayerNorm after the path sum, as before",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_pool",
+   "EXP1": "sum",
+   "EXP2": "sum",
+   "source": "default: the edges of a path summed with equal weight, as before",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_rebuild",
+   "EXP1": "none",
+   "EXP2": "none",
+   "source": "default: P built once from the encoder output and shared by all layers, as before",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "path_ties",
+   "EXP1": "single",
+   "EXP2": "single",
+   "source": "default: one Floyd-Warshall shortest path per pair, as before",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "patience",
+   "EXP1": 30,
+   "EXP2": 30,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 30
+  },
+  {
+   "option": "random_global_prob",
+   "EXP1": null,
+   "EXP2": null,
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "random_mask",
+   "EXP1": "off",
+   "EXP2": "off",
+   "source": "default (option added after vanilla_pemb; the default is what its code did)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "reduce_lr_patience",
+   "EXP1": 10,
+   "EXP2": 10,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 10
+  },
+  {
+   "option": "subgraph_mode",
+   "EXP1": "partition",
+   "EXP2": "partition",
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": "partition"
+  },
+  {
+   "option": "use_edge_bias",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "use_edge_features",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "use_merw",
+   "EXP1": false,
+   "EXP2": true,
+   "source": "EXP 2 only (MERW on)",
+   "vanilla_pemb": "(no such option)"
+  },
+  {
+   "option": "use_path_embeddings",
+   "EXP1": true,
+   "EXP2": true,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": true
+  },
+  {
+   "option": "use_pos_weight",
+   "EXP1": false,
+   "EXP2": false,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": false
+  },
+  {
+   "option": "warmup_ratio",
+   "EXP1": 0.01,
+   "EXP2": 0.01,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 0.01
+  },
+  {
+   "option": "weight_decay",
+   "EXP1": 0.0003,
+   "EXP2": 0.0003,
+   "source": "vanilla_pemb's log",
+   "vanilla_pemb": 0.0003
+  }
+ ],
+ "heads": {
+  "vanilla_pemb": [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   null
+  ],
+  "EXP1": [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   null
+  ]
+ },
+ "check": {
+  "max_logit_diff": {
+   "eval": 0.0,
+   "train": 0.0
+  },
+  "batches": 2,
+  "shared_tensors": 84,
+  "path_embedder_old_only": [
+   "path_embedder.W_e.weight",
+   "path_embedder.edge_enc.proj.weight"
+  ],
+  "path_embedder_new_only": [
+   "path_embedder.edge_enc.proj.weight",
+   "path_embedder.edge_pos_in_e.weight",
+   "path_embedder.edge_pos_in_p.weight",
+   "path_embedder.edge_pos_out.bias",
+   "path_embedder.edge_pos_out.weight"
+  ],
+  "params": {
+   "vanilla_pemb": 222406,
+   "EXP1": 226630
+  },
+  "weight_decay_changed": [
+   "path_embedder.hop_emb.weight",
+   "path_embedder.pos_emb.weight"
+  ]
+ }
+}

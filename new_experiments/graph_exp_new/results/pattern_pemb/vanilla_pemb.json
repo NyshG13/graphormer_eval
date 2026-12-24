@@ -1,0 +1,316 @@
+{
+ "name": "vanilla_pemb",
+ "job": "vanilla_pemb",
+ "feature": null,
+ "log": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_vanilla_pemb.log",
+ "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_vanilla_pemb/best_PATTERN.pt",
+ "checkpoint_check": "arguments and best epoch, val and test all match the log",
+ "checkpoints_rejected": [
+  "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_edge/best_PATTERN.pt: other arguments (dropout, max_epochs, merw_feature_type, merw_merge, merw_num_paths, merw_path_len)",
+  "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_node/best_PATTERN.pt: other arguments (dropout, max_epochs, merw_feature_type, merw_merge, merw_num_paths, merw_path_len)"
+ ],
+ "best_logged": [
+  27,
+  0.9094,
+  0.91
+ ],
+ "n_params": "0.222M",
+ "epochs_logged": 58,
+ "args": {
+  "dataset": "PATTERN",
+  "max_hops": 8,
+  "hidden_dim": 64,
+  "num_heads": 8,
+  "ffn_ratio": 4.0,
+  "num_layers": 4,
+  "dropout": 0.2,
+  "graph_pool": "sum",
+  "norm_type": "layer",
+  "block_diag_out": false,
+  "dynamic_cross_hop": false,
+  "blend_adj_power": false,
+  "use_edge_bias": false,
+  "use_edge_features": false,
+  "hop_mode": "contiguous",
+  "hop_window": 1,
+  "num_global_heads": 0,
+  "hop_file": null,
+  "multihop_attn": false,
+  "multihop_readout": "sum",
+  "multihop_no_global": false,
+  "mask_type": "shortest_path",
+  "adj_self_loops": false,
+  "num_post_gat_layers": 0,
+  "num_gat_heads": 4,
+  "use_pos_weight": false,
+  "use_path_embeddings": true,
+  "lr": 0.001,
+  "lr_min": 1e-06,
+  "weight_decay": 0.0003,
+  "batch_size": 32,
+  "max_epochs": 150,
+  "patience": 30,
+  "reduce_lr_patience": 10,
+  "warmup_ratio": 0.01,
+  "grad_clip": 5.0,
+  "amp": false,
+  "subgraph_mode": "partition",
+  "num_parts": 3,
+  "egonet_hops": 2,
+  "egonet_max_nodes": 1024
+ },
+ "log_facts": {
+  "class_weight": null,
+  "pos_weight": null,
+  "metric": "accuracy",
+  "random_global": null
+ },
+ "model_code": "revision b3e26d0 (its training script has exactly the checkpoint's options)",
+ "model_revision": "b3e26d0",
+ "model_kwargs": {
+  "edge_feat_dim": null
+ },
+ "model_code_tried": [],
+ "provenance": {
+  "run_dir": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new",
+  "git_toplevel": "/home/naysha_g/graphormer_eval/graphormer_ensemble",
+  "head": "b660b69 2026-12-09 12:23:09 +0530 Add Cora Exp 14 (error-overlap diagnostic, TAPE exact splits, bge-large OOF LM)",
+  "branch": "virtual_node",
+  "files": {
+   "train_hop_masked_light.py": {
+    "blob": "224f1bacb093e9d64b71b6ad2b2a9a15a08c04e2",
+    "in_this_repo": "418556e 2026-11-30",
+    "uncommitted_changes": false,
+    "changed_after_log": true
+   },
+   "model_hop_masked_light.py": {
+    "blob": "fde87f751f2f5903a3d4a51d85748a18f1d92fc7",
+    "in_this_repo": "418556e 2026-11-30",
+    "uncommitted_changes": false,
+    "changed_after_log": true
+   },
+   "data.py": {
+    "blob": "562490f821ecda2ab9cf61dfa854c8c401716d59",
+    "in_this_repo": "6cb36e9 2026-11-30",
+    "uncommitted_changes": false,
+    "changed_after_log": true
+   },
+   "metrics.py": {
+    "blob": "f02fc619083061d7f5b8d579826b396d4726cda0",
+    "in_this_repo": "418556e 2026-11-30",
+    "uncommitted_changes": false,
+    "changed_after_log": true
+   }
+  }
+ },
+ "max_hops_default": 40,
+ "commands": [
+  {
+   "file": "/home/naysha_g/.bash_history",
+   "line": "CUDA_VISIBLE_DEVICES=2 nohup python -u train_hop_masked_light.py   --dataset PATTERN   --hidden_dim 64   --num_heads 8   --num_layers 4   --max_hops 8   --batch_size 32   --lr 0.001   --max_epochs 150   --patience 30   --use_path_embeddings   --save_dir checkpoints_pattern_vanilla_pemb   --seed 0 > log_pattern_vanilla_pemb.log 2>&1 &"
+  },
+  {
+   "file": "/home/naysha_g/.bash_history",
+   "line": "tail -f log_pattern_vanilla_pemb.log"
+  },
+  {
+   "file": "/home/naysha_g/.bash_history",
+   "line": "tail -100 log_pattern_vanilla_pemb.log"
+  },
+  {
+   "file": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_vanilla_pemb.log",
+   "line": "{'dataset': 'PATTERN', 'max_hops': 8, 'hidden_dim': 64, 'num_heads': 8, 'ffn_ratio': 4.0, 'num_layers': 4, 'dropout': 0.2, 'graph_pool': 'sum', 'norm_type': 'layer', 'block_diag_out': False, 'dynamic_cross_hop': False, 'blend_adj_power': False, 'use_edge_bias': False, 'use_edge_features': False, 'hop_mode': 'contiguous', 'hop_window': 1, 'num_global_heads': 0, 'hop_file': None, 'multihop_attn': Fa"
+  }
+ ],
+ "hop_sets": [
+  [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   [
+    0
+   ]
+  ],
+  [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   [
+    0
+   ]
+  ],
+  [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   [
+    0
+   ]
+  ],
+  [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    0,
+    6
+   ],
+   [
+    0,
+    7
+   ],
+   [
+    0
+   ]
+  ]
+ ],
+ "eval": {
+  "train": {
+   "nodes": 1189120,
+   "acc": 0.9102773479547901,
+   "weighted_acc": 0.807551615130297,
+   "acc_non_pattern": 0.9663323870018995,
+   "acc_pattern": 0.6487708432586946,
+   "pred_pattern_share": 0.14224384418729816,
+   "true_pattern_share": 0.17651708826695373
+  },
+  "val": {
+   "nodes": 237146,
+   "acc": 0.9094355376013089,
+   "weighted_acc": 0.8063952684941975,
+   "acc_non_pattern": 0.9659110705758175,
+   "acc_pattern": 0.6468794664125774,
+   "pred_pattern_share": 0.14256618285781755,
+   "true_pattern_share": 0.17702175031415246
+  },
+  "test": {
+   "nodes": 238225,
+   "acc": 0.910017840277049,
+   "weighted_acc": 0.8073799023546553,
+   "acc_non_pattern": 0.96587938546205,
+   "acc_pattern": 0.6488804192472606,
+   "pred_pattern_share": 0.14245356280826948,
+   "true_pattern_share": 0.17621996012173366
+  }
+ },
+ "delta_test": 1.7840277048986053e-05,
+ "delta_val": 3.5537601308921474e-05,
+ "reproduces": "exactly",
+ "seconds": 21.67594337463379,
+ "seed": 0,
+ "sec_per_epoch": 82.5,
+ "gates": {
+  "path": [
+   0.3492477238178253,
+   0.3646898865699768,
+   -0.3729265034198761,
+   -0.37356317043304443
+  ],
+  "merw": null
+ },
+ "has_path_embedder": true,
+ "env": "python 3.10.12 | torch 1.13.1 | cuda 11.7 | gpu NVIDIA RTX A6000",
+ "exp3": {
+  "log": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/log_pattern_merw_node.log",
+  "checkpoint": "/home/naysha_g/graphormer_eval/graphormer_ensemble/new_experiments/graph_exp_new/checkpoints_pattern_merw_node/best_PATTERN.pt",
+  "gates": {
+   "path": [],
+   "merw": -0.7962433099746704
+  },
+  "sec_per_epoch": 22.1,
+  "n_params": "0.239M",
+  "epochs": 89
+ }
+}
