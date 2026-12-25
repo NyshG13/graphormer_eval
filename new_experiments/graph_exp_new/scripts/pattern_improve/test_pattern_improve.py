@@ -684,11 +684,162 @@ def test_followup(tmp):
           and FU.THRESHOLD == 0.8720)
 
 
+def test_final(tmp):
+    print("final: R7 = R6 with GRIT's optimisation, the val rule, final.sh, FINAL_REPORT")
+    from scripts.pattern_improve import final as FI
+    os.environ.setdefault("PI_DIST_WORKERS", "1")
+    tiny_data(tmp)
+    main = os.path.join(tmp, "main")
+    fu = os.path.join(tmp, "fu")
+    os.makedirs(main)
+    os.makedirs(fu)
+    shutil.copy(make_config(tmp), os.path.join(main, "config.json"))
+    rc, text = py("followup.py", "config", "--main", f"{main}/config.json",
+                  "--out", f"{fu}/config.json", cwd=tmp)
+    if rc:
+        check("tiny R6 config", False, text[-1500:])
+        return
+    out = os.path.join(tmp, "fu_out.json")
+    rc, text = py("final.py", "config", "--main", f"{main}/config.json", "--src",
+                  f"{fu}/config.json", "--out", out, cwd=tmp)
+    check("final config runs", rc == 0, text[-2000:])
+    if rc:
+        return
+    f = C.read_json(out)
+    r6, r7 = f["runs"]["R6"], f["runs"]["R7"]
+    diff = sorted(k for k in set(r6["args"]) | set(r7["args"])
+                  if r6["args"].get(k) != r7["args"].get(k))
+    a7 = r7["args"]
+    check("R7 is R6 with only dropout 0, attention dropout 0.2, weight decay 1e-5, "
+          "lr 5e-4 and 5 warmup epochs; R6 unchanged; same training options",
+          diff == ["attn_dropout", "dropout", "lr", "warmup_ratio", "weight_decay"]
+          and a7["dropout"] == 0.0 and a7["attn_dropout"] == 0.2
+          and a7["weight_decay"] == 1e-5 and a7["lr"] == 5e-4
+          and abs(a7["warmup_ratio"] * a7["cosine_epochs"] - 5) < 1e-9
+          and r7["train"] == r6["train"] and r6 == C.read_json(f"{fu}/config.json")["runs"]["R6"],
+          diff)
+    check("R7 has R6's size", f["checks"]["params"]["R7"] == f["checks"]["params"]["R6"]
+          and f["checks"]["r7"]["warmup_epochs"] == 5.0, f["checks"])
+    rc, text = py("final.py", "config", "--main", f"{main}/config.json", "--src",
+                  f"{fu}/config.json", "--out", out, "--no_check", cwd=tmp)
+    check("rerunning config keeps R7 and changes nothing", rc == 0 and "[skip]" in text
+          and C.read_json(out) == f, text[-500:])
+    bad = C.read_json(f"{fu}/config.json")
+    bad["runs"]["R6"]["args"]["lr"] = 0.1
+    C.write_json(f"{tmp}/bad.json", bad)
+    rc, text = py("final.py", "config", "--main", f"{main}/config.json", "--src",
+                  f"{tmp}/bad.json", "--out", f"{tmp}/bad_out.json", "--no_check", cwd=tmp)
+    check("an R6 that is not R4 + 8 layers + dropout 0.1 is refused",
+          rc == 3 and "refusing" in text and not os.path.exists(f"{tmp}/bad_out.json"))
+
+    # the real R6 config: R7's real size, the dropout modules and the warmup
+    real = os.path.join(C.EXP_DIR, "results", "pattern_improve", "followup", "config.json")
+    if os.path.exists(real):
+        r7real = FI.r7_from(C.read_json(real)["runs"]["R6"])
+        ns, (tr, _, _), task, model = CF.build_current(PC.resolved(r7real["args"]), 0,
+                                                       "cpu", 0)
+        n = PC.n_params(model)
+        drops = sorted({round(m.p, 3) for m in model.modules()
+                        if isinstance(m, torch.nn.Dropout)})
+        attn_p = sorted({round(m.attn_dropout.p if hasattr(m.attn_dropout, "p")
+                               else m.attn_dropout, 3) for m in model.modules()
+                         if hasattr(m, "rrwp_bias") and hasattr(m, "attn_dropout")})
+        opt, sched, _ = TL.build_optimizer_and_schedulers(model, ns, 10, True)
+        lrs = []
+        for _ in range(60):
+            lrs.append(opt.param_groups[0]["lr"])
+            opt.step()
+            sched.step()
+        wds = sorted({g["weight_decay"] for g in opt.param_groups})
+        check("real size: R7 427,594 parameters like R6", n == 427594, n)
+        check("R7: residual and head dropout 0, attention dropout 0.2", drops and
+              set(drops) <= {0.0, 0.2} and (attn_p == [0.2] or 0.2 in drops),
+              (drops, attn_p))
+        check("R7: weight decay 1e-5 (and 0 for the no-decay group), lr peaks at 5e-4 "
+              "after 5 warmup epochs (10 steps per epoch here)",
+              max(wds) == 1e-5 and abs(max(lrs) - 5e-4) < 1e-9
+              and lrs.index(max(lrs)) in (49, 50) and lrs[10] < lrs[40] < lrs[49],
+              (wds, [round(x, 7) for x in lrs[::10]]))
+        del model
+    else:
+        check("results/pattern_improve/followup/config.json is in the repository", False)
+
+    def fake(v):
+        return {"val": {"weighted_acc": v}}
+    res = lambda v6, v7: {("R6", 0): fake(v6[0]), ("R6", 1): fake(v6[1]),  # noqa: E731
+                          ("R7", 0): fake(v7[0]), ("R7", 1): fake(v7[1])}
+    got = [FI.decision(res((0.86, 0.87), (0.87, 0.865)))[0],
+           FI.decision(res((0.86, 0.87), (0.86, 0.87)))[0],
+           FI.decision(res((0.86, 0.87), (0.85, 0.87)))[0],
+           FI.decision({("R6", 0): fake(0.9)})[0]]
+    check("decision: R7 must have the higher mean val weighted accuracy over seeds 0-1 "
+          "(a tie keeps R6); a missing run decides nothing",
+          got == ["more", "stop", "stop", "missing"], got)
+
+    shutil.copy(out, f"{fu}/config.json")      # final.sh's config step then has R7 already
+    real_main = os.path.join(C.EXP_DIR, "results", "pattern_improve")
+    for sub in ("train", "pred"):               # the real R1-R5 results: the full table
+        if os.path.isdir(os.path.join(real_main, sub)):
+            shutil.copytree(os.path.join(real_main, sub), os.path.join(main, sub))
+    for margin, final, want in (("-1", "R7", {("R6", s) for s in "0123"}
+                                 | {("R7", s) for s in "0123"}),
+                                ("1", "R6", {("R6", s) for s in "0123"}
+                                 | {("R7", "0"), ("R7", "1")})):
+        root = f"{tmp}/o{margin}"
+        env = dict(ENV, GPUS="0 1", PI_WORKDIR=tmp, PI_ROOT=root, PI_WORKERS="0",
+                   PI_MAIN=main, PI_FOLLOWUP=fu, PI_MARGIN=margin,
+                   PI_PYTHON=sys.executable.replace(os.sep, "/"))
+        p = subprocess.run(["bash", "scripts/pattern_improve/final.sh", "--quick"],
+                           cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT)
+        text = p.stdout.decode("utf-8", "replace")
+        starts = set(re.findall(r"start (R\d) seed (\d)", text))
+        dest = f"{root}/results/pattern_improve_quick"
+        check(f"final.sh --quick, margin {margin}: the right runs, each once",
+              p.returncode == 0 and starts == want
+              and len(re.findall(r"start R\d seed \d", text)) == len(want),
+              text[-2500:] if p.returncode else sorted(starts))
+        if margin == "-1":
+            check("R7 seeds 2-3 start only after stage G1 has ended",
+                  "start R7 seed 2" in text
+                  and text.index("== stage G1 finished") < text.index("start R7 seed 2"))
+        md = (open(f"{dest}/FINAL_REPORT.md", encoding="utf-8").read()
+              if os.path.exists(f"{dest}/FINAL_REPORT.md") else "")
+        need = ["QUICK RUN", "## Ablation: one change at a time", "| **EXP1** |",
+                "| **R1** |", "| **R5** |", "| **R6** |", "| **R7** |",
+                f"## Final model: {final}, 4 seeds", "**Outcome:** " + final,
+                "## Test weighted accuracy vs published", "| GRIT |", "| GPS (GraphGPS) |",
+                "| GatedGCN |", f"**{final} (this work, 4 seeds)**",
+                "## How many configurations were tried", "**8 configurations**",
+                "## Configuration vs GRIT and GPS", "+0.0", "vs R4"]
+        miss = [x for x in need if x not in md]
+        check(f"FINAL_REPORT (margin {margin}): ablation EXP 1 -> R7, {final} with 4 "
+              "seeds, published, configurations tried", not miss, miss)
+        check(f"final CSV and ablation JSON (margin {margin})",
+              os.path.exists(f"{dest}/final_results.csv")
+              and set(C.read_json(f"{dest}/final_ablation.json")) >= {"R6", "R7"})
+        check(f"nothing was pushed (margin {margin})", "pushed to" not in
+              text.replace("not pushed", "") and "quick run done (not pushed)" in text)
+    p = subprocess.run(["bash", "scripts/pattern_improve/final.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    check("rerunning resumes: nothing is trained again",
+          p.returncode == 0 and "start R" not in text and "[skip]" in text, text[-1500:])
+    sh = open(os.path.join(HERE, "final.sh"), encoding="utf-8").read()
+    check("final.sh: GPUs from GPUS (default 1 3), TMPDIR external/tmp, pushes to "
+          "pattern-improve, real R6 seeds 0-1 reused",
+          'read -r -a GPU_LIST <<< "${GPUS:-1 3}"' in sh and 'CUDA_VISIBLE_DEVICES="$gpu"'
+          in sh and 'export TMPDIR="$REPO/external/tmp"' in sh
+          and "BRANCH=pattern-improve" in sh and 'PI_MARGIN:-0' in sh
+          and "stage G1 R7:0 R7:1 R6:2 R6:3 R6:0 R6:1" in sh)
+
+
 GROUPS = {"flags": test_flags, "rw": test_rw, "model": test_model, "loss": test_loss,
           "config": test_config, "train": test_train, "pipeline": test_pipeline,
-          "hygiene": test_hygiene, "followup": test_followup}
+          "hygiene": test_hygiene, "followup": test_followup, "final": test_final}
 LANES = [["flags", "rw", "model", "loss", "hygiene", "followup"],
-         ["config", "train", "pipeline"]]
+         ["config", "train", "pipeline", "final"]]
 
 
 def main() -> int:
