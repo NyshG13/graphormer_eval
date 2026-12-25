@@ -562,10 +562,133 @@ def test_hygiene(tmp):
     check("no token is written anywhere", not re.search(r"ghp_|github_pat_|token=", new_code))
 
 
+def test_followup(tmp):
+    print("followup: R6 = R4 with 8 layers and dropout 0.1, the decision rule, followup.sh")
+    from scripts.pattern_improve import followup as FU
+    os.environ.setdefault("PI_DIST_WORKERS", "1")
+    tiny_data(tmp)
+    main = os.path.join(tmp, "main")
+    os.makedirs(os.path.join(main, "train"))
+    shutil.copy(make_config(tmp), os.path.join(main, "config.json"))
+    mcfg = C.read_json(os.path.join(main, "config.json"))
+    fcfg = os.path.join(tmp, "fcfg.json")
+    rc, text = py("followup.py", "config", "--main", os.path.join(main, "config.json"),
+                  "--out", fcfg, cwd=tmp)
+    check("followup config runs", rc == 0, text[-2000:])
+    if rc:
+        return
+    f = C.read_json(fcfg)
+    r4, r6 = mcfg["runs"]["R4"], f["runs"]["R6"]
+    diff = sorted(k for k in set(r4["args"]) | set(r6["args"])
+                  if r4["args"].get(k) != r6["args"].get(k))
+    check("R6 is R4 with only num_layers 8 and dropout 0.1; same training options",
+          diff == ["dropout", "num_layers"] and r6["args"]["num_layers"] == 8
+          and r6["args"]["dropout"] == 0.1 and r6["train"] == r4["train"]
+          and r6["args"]["attn_dropout"] is None and r6["args"]["head_dropout"] is None,
+          diff)
+    check("the check builds 8 layers with dropout 0.1, within the budget",
+          f["checks"]["num_layers"] == 8 and f["checks"]["dropout"] == 0.1
+          and f["checks"]["params"]["R6"] > mcfg["checks"]["params"]["R4"]
+          and f["checks"]["params"]["R6"] <= PC.PARAM_BUDGET, f["checks"])
+
+    # the real sizes: R4's recorded config of the full run, built here on tiny graphs
+    real = os.path.join(C.EXP_DIR, "results", "pattern_improve", "config.json")
+    if os.path.exists(real):
+        rc_ = C.read_json(real)
+        n = {}
+        for name, args in (("R4", rc_["runs"]["R4"]["args"]),
+                           ("R6", FU.build(rc_)["R6"]["args"])):
+            _, _, _, model = CF.build_current(PC.resolved(args), 0, "cpu", 0)
+            n[name] = PC.n_params(model)
+            if name == "R6":
+                attn = [m for m in model.modules() if hasattr(m, "rrwp_bias")]
+                drops = sorted({round(m.p, 3) for m in model.modules()
+                                if isinstance(m, torch.nn.Dropout)})
+            del model
+        check("real sizes: R4 as recorded, R6 within 500k", n["R4"] ==
+              rc_["checks"]["params"]["R4"] and n["R6"] <= PC.PARAM_BUDGET, n)
+        check("R6 has 8 attention layers, each with the RRWP bias, and every dropout "
+              "at 0.1 (attention and head follow --dropout)",
+              len(attn) == 8 and all(m.rrwp_bias is not None for m in attn)
+              and set(drops) <= {0.0, 0.1} and 0.1 in drops, (len(attn), drops))
+        print(f"  R4 {n['R4']:,} parameters, R6 {n['R6']:,}", flush=True)
+    else:
+        check("results/pattern_improve/config.json is in the repository", False)
+
+    def fake(seed, tw):
+        return {"test": {"weighted_acc": tw}, "seed": seed, "stopped_by": "max_epochs"}
+    cases = [({0: 0.873, 1: 0.8725}, "more"), ({0: 0.873, 1: 0.8720}, "stop"),
+             ({0: 0.871, 1: 0.880}, "stop"), ({0: 0.880}, "missing")]
+    got = [FU.decision({("R6", s): fake(s, v) for s, v in c.items()})[0] for c, _ in cases]
+    check("decision: more only if both seeds beat 0.8720 (strictly); a missing seed "
+          "decides nothing", got == [w for _, w in cases], got)
+
+    # R4 on two seeds (2 epochs) so the report has something to compare with
+    for s in (0, 1):
+        rc, text = py("train.py", "--config", os.path.join(main, "config.json"), "--run",
+                      "R4", "--seed", str(s), "--out", f"{main}/train/R4_s{s}.json",
+                      "--ckpt", f"{tmp}/ck/R4_s{s}.pt", "--pred", f"{main}/pred/R4_s{s}",
+                      "--num_workers", "0", "--max_epochs", "2", cwd=tmp)
+        if rc:
+            check("tiny R4 trains", False, text[-1500:])
+            return
+    for thr, want in (("0", ["0", "1", "2", "3"]), ("1", ["0", "1"])):
+        root = f"{tmp}/o{thr}"
+        env = dict(ENV, GPUS="0 1", PI_WORKDIR=tmp, PI_ROOT=root, PI_WORKERS="0",
+                   PI_MAIN=main, PI_THRESHOLD=thr,
+                   PI_PYTHON=sys.executable.replace(os.sep, "/"))
+        p = subprocess.run(["bash", "scripts/pattern_improve/followup.sh", "--quick"],
+                           cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT)
+        text = p.stdout.decode("utf-8", "replace")
+        base = f"{root}/results/pattern_improve_quick/followup"
+        starts = re.findall(r"start R6 seed (\d)", text)
+        check(f"followup.sh --quick, threshold {thr}: seeds {want}, each once, "
+              f"one worker per GPU", p.returncode == 0 and sorted(starts) == want
+              and text.count("[GPU 0] start") + text.count("[GPU 1] start") == len(want)
+              and os.path.exists(f"{base}/REPORT.md") and os.path.exists(f"{base}/results.csv"),
+              text[-2500:])
+        if thr == "0":
+            check("seeds 2 and 3 start only after seeds 0 and 1 have ended",
+                  p.returncode == 0 and "start R6 seed 2" in text
+                  and text.index("== stage F1 finished") < text.index("start R6 seed 2"))
+        md = open(f"{base}/REPORT.md", encoding="utf-8").read() if p.returncode == 0 else ""
+        need = ("QUICK RUN", "## R6 vs R4", "**Decision rule:**",
+                "**Outcome:**", "### Underfitting check",
+                "## Our configuration vs the published", "GRIT",
+                "GPS", "10 (GritTransformer", "6 (GatedGCN",
+                "**Parameters:** R6", "R4 (Stage C), seed 0",
+                "Same seeds, R6 minus R4")
+        miss = [x for x in need if x not in md]
+        outcome = re.search(r"\*\*Outcome:\*\*.*", md)
+        check(f"report (threshold {thr}): R6 vs R4, decision, underfitting check, "
+              "published configs, parameters",
+              not miss and outcome is not None and outcome.group(0).startswith(
+                  "**Outcome:** seeds 2 and 3 run" if thr == "0"
+                  else "**Outcome:** stop at 2 seeds"),
+              f"missing {miss}; {outcome.group(0) if outcome else 'no outcome'}")
+        check(f"nothing was pushed (threshold {thr})", "pushed to" not in
+              text.replace("not pushed", "") and "quick run done (not pushed)" in text)
+    p = subprocess.run(["bash", "scripts/pattern_improve/followup.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    check("rerunning resumes: nothing is trained again",
+          p.returncode == 0 and "start R6" not in text and "[skip]" in text, text[-1500:])
+    sh = open(os.path.join(HERE, "followup.sh"), encoding="utf-8").read()
+    check("followup.sh: GPUs from GPUS (default 1 3), TMPDIR external/tmp, pushes to "
+          "pattern-improve, 0.8720",
+          'read -r -a GPU_LIST <<< "${GPUS:-1 3}"' in sh and 'CUDA_VISIBLE_DEVICES="$gpu"'
+          in sh and 'export TMPDIR="$REPO/external/tmp"' in sh
+          and "BRANCH=pattern-improve" in sh and 'PI_THRESHOLD:-0.8720' in sh
+          and FU.THRESHOLD == 0.8720)
+
+
 GROUPS = {"flags": test_flags, "rw": test_rw, "model": test_model, "loss": test_loss,
           "config": test_config, "train": test_train, "pipeline": test_pipeline,
-          "hygiene": test_hygiene}
-LANES = [["flags", "rw", "model", "loss", "hygiene"], ["config", "train", "pipeline"]]
+          "hygiene": test_hygiene, "followup": test_followup}
+LANES = [["flags", "rw", "model", "loss", "hygiene", "followup"],
+         ["config", "train", "pipeline"]]
 
 
 def main() -> int:

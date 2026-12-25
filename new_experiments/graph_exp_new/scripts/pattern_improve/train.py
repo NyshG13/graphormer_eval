@@ -48,7 +48,8 @@ def build_parser():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True, help="JSON written by config.py.")
-    p.add_argument("--run", required=True, choices=PC.RUNS)
+    p.add_argument("--run", required=True,
+                   help="A run of the config: R1..R5, or R6 (followup.py).")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", required=True, help="Result JSON; exists -> no-op.")
     p.add_argument("--ckpt", required=True)
@@ -78,6 +79,8 @@ def structure_stats(state: dict) -> dict:
 def train(a) -> dict:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     cfg_all = C.read_json(a.config)
+    if a.run not in cfg_all["runs"]:
+        raise PC.ConfigError(f"{a.run} is not in {a.config}: {sorted(cfg_all['runs'])}")
     run = cfg_all["runs"][a.run]
     cfg = {"run": a.run, "seed": a.seed, "args": dict(run["args"]),
            "train": dict(run["train"])}
