@@ -248,6 +248,10 @@ DATASET_ALIASES = {
     "pcqm-contact": "PCQM-Contact",
 }
 
+from pair_tasks import registry as pair_registry
+GRAPH_DATASETS.update(pair_registry())
+DATASET_ALIASES.update({"QM9": "QM9-Distance", "qm9": "QM9-Distance",
+                        "cora-link": "Cora-Link"})
 DATASET_CHOICES = sorted(set(GRAPH_DATASETS.keys()) | set(DATASET_ALIASES.keys()))
 
 
@@ -937,7 +941,8 @@ def get_loaders(batch_size=256, num_workers=4, use_dist_masks=False, max_hops=40
                 dataset_name="Peptides-func", return_info=False,
                 subgraph_mode="partition", num_parts=128, egonet_hops=2,
                 egonet_max_nodes=1024, max_egonet_samples=None, seed=0,
-                use_path_embeddings=False, dist_as_index=False, path_ties="single"):
+                use_path_embeddings=False, dist_as_index=False, path_ties="single",
+                pair_nodes=32, pair_sdf=None):
     """Load train/val/test splits and return loaders + datasets.
 
     Args:
@@ -964,6 +969,12 @@ def get_loaders(batch_size=256, num_workers=4, use_dist_masks=False, max_hops=40
     dataset_name = info["name"]
     source = info.get("source", "lrgb")
     pyg_name = info.get("pyg_name", dataset_name)
+
+    if source == "pairs":
+        from pair_tasks import loaders
+        result = loaders(info, batch_size, num_workers, max_hops, use_path_embeddings,
+                         dist_as_index, path_ties, pair_nodes, pair_sdf)
+        return (*result, info) if return_info else result
 
     if source == "unsupported":
         raise NotImplementedError(

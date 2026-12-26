@@ -89,6 +89,8 @@ def build_parser():
     # Dataset
     p.add_argument("--dataset", type=str, default="Peptides-func",
                    choices=DATASET_CHOICES)
+    p.add_argument("--pair_nodes", type=int, default=32, help="Max nodes per network query")
+    p.add_argument("--pair_sdf", help="3D SDF for GEOM or PCQM4Mv2-Contact")
     p.add_argument("--max_hops", type=int, default=40,
                    help="K — total hop levels in the precomputed dist_masks.")
 
@@ -311,6 +313,8 @@ def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
     losses = []
     rr_total = torch.zeros((), dtype=torch.float64, device=device)
     rr_count = 0
+    pair_predictions, pair_labels = [], []
+    direct = getattr(task, "pair_task", False)
     for batch in loader:
         pyg, dm, nm, path_data = _move_batch_to_device(
             batch, device, model.max_hops
@@ -328,13 +332,15 @@ def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
                 h, _, aux, pair_bias = model(pyg, dm, nm)
 
             h = h.float()
-            if not is_train and (pyg.edge_label == 0).any():
+            if direct or (not is_train and (pyg.edge_label == 0).any()):
                 edges, labels = pyg.edge_label_index, pyg.edge_label.reshape(-1)
             elif sampler == "reference":
                 edges, labels = build_reference_link_targets(pyg)
             else:
                 edges, labels = build_pairs(pyg, num_neg_per_pos=num_neg)
             logits = pcqm_pair_logits(h, edges, pyg, pair_bias)
+            if direct and task.metric_name == "mae":
+                logits = torch.nn.functional.softplus(logits)
             loss = (task.loss_fn(logits, labels.float()) if labels.numel()
                     else logits.sum() * 0.0) + aux.float()
 
@@ -346,11 +352,21 @@ def _run_link_epoch(model, loader, task, device, optimizer=None, scheduler=None,
             if scheduler is not None:
                 scheduler.step()
 
+        if direct:
+            pair_predictions.append(logits.detach())
+            pair_labels.append(labels.float())
+            losses.append((loss.detach() - aux.detach()) * labels.numel())
+            continue
         losses.append(loss.detach())
         rr = pcqm_graph_mrr(h.detach(), pyg, pair_bias, mode)
         rr_total += rr.double().sum()
         rr_count += rr.numel()
 
+    if direct:
+        from pair_tasks import pair_metric
+        targets = torch.cat(pair_labels).cpu()
+        metric = pair_metric(task.metric_name, torch.cat(pair_predictions).cpu(), targets)
+        return torch.stack(losses).sum().item() / targets.numel(), float(metric)
     mean_loss = torch.stack(losses).mean().item() if losses else 0.0
     return mean_loss, (rr_total.item() / rr_count if rr_count else 0.0)
 
@@ -517,6 +533,8 @@ def build_data_task_model(args):
         use_lap_pe=False,
         lap_pe_dim=0,
         dataset_name=args.dataset,
+        pair_nodes=getattr(args, "pair_nodes", 32),
+        pair_sdf=getattr(args, "pair_sdf", None),
         return_info=True,
         seed=args.seed,
         use_path_embeddings=args.use_path_embeddings,

@@ -392,6 +392,7 @@ class Task:
         self.node_encoder = info["node_encoder"]
         self.node_feat_dim = info["node_feat_dim"]
         self.metric_name = info["metric_name"]
+        self.pair_task = info.get("source") == "pairs"
         # ogbg-molpcba leaves most (molecule, task) pairs unmeasured as NaN.
         # Those positions must be excluded from the loss, not coerced to 0.
         self.nan_labels = bool(info.get("nan_labels", False))
@@ -556,7 +557,7 @@ class Task:
     def higher_is_better(self) -> bool:
         # AP, F1, accuracy, ROC-AUC and MRR are higher-is-better; MAE is lower.
         return self.metric_name in ("macro_ap", "node_f1_macro", "accuracy",
-                                    "rocauc", "mrr")
+                                    "rocauc", "mrr", "hits20", "hits50")
 
     @property
     def metric_label(self) -> str:
@@ -567,6 +568,8 @@ class Task:
             "accuracy": "Acc",
             "rocauc": "ROC-AUC",
             "mrr": "MRR",
+            "hits20": "Hits@20",
+            "hits50": "Hits@50",
         }[self.metric_name]
 
 
