@@ -2,9 +2,22 @@
 
 **Reported metric: test weighted accuracy** (the benchmarking-gnns SBM metric: the mean of pattern and non-pattern recall over the split), from the model's own predictions (argmax), at the epoch with the best **val** weighted accuracy (EXP 1: best plain val accuracy). Each run: up to 100 epochs, early stopping not before epoch 60 (R1 on).
 
+## Summary
+
+Final model **R7**: test weighted accuracy **87.00 ± 0.04** (4 seeds), +5.89 points over EXP 1; -0.20 vs GRIT, +0.31 vs GPS, +1.43 vs GatedGCN. Where the gain came from (differences of means, test weighted accuracy, points):
+
+- class-weighted loss and selection on val weighted accuracy (EXP 1 -> R1): +5.67
+- K=3 heads, RWSE and RRWP (R1 -> R4): +0.08
+- 8 layers and dropout 0.1 (R4 -> R6): +0.12
+- GRIT's optimisation settings (R6 -> R7): +0.02
+
+AUROC went from 0.9429 (EXP 1) to 0.9444 (R7): almost all of the weighted-accuracy gain is the class-weighted loss moving the decision cutoff (EXP 1's cutoff-tuned diagnostic was already 0.8678). The ranking itself improved a little, mostly with depth: AUROC +0.0005 from R1 to R4, +0.0009 from R4 to R6, +0.0002 from R6 to R7.
+
+R7 and R6 differ by +0.02 points on test and were chosen apart by +0.0004 in val weighted accuracy over 4 seeds (the rule used seeds 0-1): within the seed-to-seed range, so GRIT's optimisation settings neither helped nor hurt.
+
 ## Ablation: one change at a time
 
-Each row is the run above it plus its change, except R6 (from R4: R5's degree scaler did not help) and R7 (from R6). Values are means over the seeds listed (± s.d. with 2+ seeds); *step* is the change in mean test weighted accuracy from the row above. AUROC does not depend on any cutoff; the cutoff-tuned accuracy (cutoff chosen on val, applied to test) is a diagnostic, not a result. *train − val*: train weighted accuracy at the best epoch (logged with dropout on) minus val; at or below 0 means the model fits the training graphs no better than unseen ones.
+Each row is the run above it plus its change, except R6 (from R4: R5's degree scaler did not help) and R7 (from R6). Values are means over the seeds listed (± s.d. with 2+ seeds); *step* is the change in mean test weighted accuracy from the run it was built from (its parent: the row above, R4 for R6). AUROC does not depend on any cutoff; the cutoff-tuned accuracy (cutoff chosen on val, applied to test) is a diagnostic, not a result. *train − val*: train weighted accuracy at the best epoch (logged with dropout on) minus val; at or below 0 means the model fits the training graphs no better than unseen ones.
 
 | run | change | seeds | **test weighted acc** | step vs parent (test w.) | val weighted acc | AUROC (test) | cutoff-tuned, diagnostic (test) | predicted pattern | train − val (best epoch) | params | sec/epoch |
 |---|---|---|---|---|---|---|---|---|---|---|---|

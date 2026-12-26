@@ -211,6 +211,46 @@ def earlier_runs() -> list:
     return out
 
 
+def summary_text(data: dict, final: str, d: str) -> list:
+    """Where the gain over EXP 1 came from, from the ablation's means."""
+    need = ("EXP1", "R1", "R4", "R6", final)
+    if d not in ("more", "stop") or any(n not in data for n in need):
+        return []
+    t = {n: data[n]["test_w"][0] for n in data}
+    au = {n: data[n]["auroc"][0] for n in data if data[n]["auroc"]}
+    parts = [("class-weighted loss and selection on val weighted accuracy (EXP 1 -> R1)",
+              t["R1"] - t["EXP1"]),
+             ("K=3 heads, RWSE and RRWP (R1 -> R4)", t["R4"] - t["R1"]),
+             ("8 layers and dropout 0.1 (R4 -> R6)", t["R6"] - t["R4"])]
+    if final == R7:
+        parts.append(("GRIT's optimisation settings (R6 -> R7)", t["R7"] - t["R6"]))
+    pub = {p[0]: p[1] / 100 for p in PUBLISHED}
+    sd = data[final]["test_w"][1]
+    md = ["## Summary", "",
+          f"Final model **{final}**: test weighted accuracy **{100 * t[final]:.2f} ± "
+          f"{100 * sd:.2f}** (4 seeds), {100 * (t[final] - t['EXP1']):+.2f} points over "
+          f"EXP 1; {100 * (t[final] - pub['GRIT']):+.2f} vs GRIT, "
+          f"{100 * (t[final] - pub['GPS (GraphGPS)']):+.2f} vs GPS, "
+          f"{100 * (t[final] - pub['GatedGCN']):+.2f} vs GatedGCN. Where the gain came from "
+          "(differences of means, test weighted accuracy, points):", ""]
+    md += [f"- {text}: {100 * v:+.2f}" for text, v in parts]
+    if final in au and "EXP1" in au:
+        md += ["", f"AUROC went from {au['EXP1']:.4f} (EXP 1) to {au[final]:.4f} ({final}): "
+               "almost all of the weighted-accuracy gain is the class-weighted loss moving "
+               "the decision cutoff (EXP 1's cutoff-tuned diagnostic was already "
+               f"{data['EXP1']['tuned'][0]:.4f}). The ranking itself improved a little, "
+               f"mostly with depth: AUROC {au['R4'] - au['R1']:+.4f} from R1 to R4, "
+               f"{au['R6'] - au['R4']:+.4f} from R4 to R6"
+               + (f", {au['R7'] - au['R6']:+.4f} from R6 to R7" if final == R7 else "")
+               + "."]
+    if final == R7:
+        md += ["", f"R7 and R6 differ by {100 * (t['R7'] - t['R6']):+.2f} points on test and "
+               f"were chosen apart by {data['R7']['val_w'][0] - data['R6']['val_w'][0]:+.4f} "
+               "in val weighted accuracy over 4 seeds (the rule used seeds 0-1): within the "
+               "seed-to-seed range, so GRIT's optimisation settings neither helped nor hurt."]
+    return md + [""]
+
+
 def build_report(out: str, main_out: str, quick: bool, margin: float = 0.0) -> tuple:
     fu_res = {k: v for k, v in R.load_runs(out).items() if k[0] in (R6, R7)}
     main_res = R.load_runs(main_out) if os.path.isdir(main_out) else {}
@@ -228,11 +268,12 @@ def build_report(out: str, main_out: str, quick: bool, margin: float = 0.0) -> t
            "(EXP 1: best plain val accuracy). Each run: up to 100 epochs, early stopping not "
            "before epoch 60 (R1 on).", ""]
     tab, data = ablation(main_res, fu_res, ref)
+    md += summary_text(data, final, d)
     md += ["## Ablation: one change at a time", "",
            "Each row is the run above it plus its change, except R6 (from R4: R5's degree "
            "scaler did not help) and R7 (from R6). Values are means over the seeds listed "
            "(± s.d. with 2+ seeds); *step* is the change in mean test weighted accuracy from "
-           "the row above. AUROC does not depend on any cutoff; the cutoff-tuned accuracy "
+           "the run it was built from (its parent: the row above, R4 for R6). AUROC does not depend on any cutoff; the cutoff-tuned accuracy "
            "(cutoff chosen on val, applied to test) is a diagnostic, not a result. "
            "*train − val*: train weighted accuracy at the best epoch (logged with dropout on) "
            "minus val; at or below 0 means the model fits the training graphs no better than "
