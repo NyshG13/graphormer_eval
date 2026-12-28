@@ -384,6 +384,9 @@ class PathEmbedder(nn.Module):
     one_linear=True drops the MLP's output layer: GELU(W[x_u ; e ; x_v ; pos]).
     path_node_terms selects the MLP inputs besides pos: 'all' or a comma list
     of edge, src, dst (an omitted input contributes 0).
+    path_scale: the path sum's divisor, 'sqrt_k' (1/sqrt(k), the default) or 'k'
+    (1/k, the mean of the k edge terms). With path_norm 'sum' it only changes the
+    sum's size relative to hop_emb[d] before the LayerNorm.
     hop_emb rows: 0..K-1 = distance, K = beyond K-1 / unreachable,
     K+1 = global-head tag for the cross-hop mixer.
     Edge term is used whenever batch.edge_attr is present.
@@ -397,8 +400,12 @@ class PathEmbedder(nn.Module):
                  path_norm: str = "sum",
                  path_ties: str = "single",
                  path_pool: str = "sum",
-                 path_attn_heads: int = 4):
+                 path_attn_heads: int = 4,
+                 path_scale: str = "sqrt_k"):
         super().__init__()
+        if path_scale not in ("sqrt_k", "k"):
+            raise ValueError(f"path_scale must be 'sqrt_k' or 'k', got {path_scale!r}")
+        self.path_scale = path_scale
         # 'sum': edges of a path weighted equally (sum / sqrt(k)).
         # 'attn': also a query-weighted summary A[s,t] = sum_r a_r v_r with
         # a_r = softmax_r(q_s . k_r) over the path's edges, query from the start
@@ -456,6 +463,10 @@ class PathEmbedder(nn.Module):
         # Categorical encoders (embedding lookups) are used as is.
         self.edge_act = (nn.GELU() if isinstance(self.edge_enc, LinearBondEncoder)
                          else nn.Identity())
+
+    def _divisor(self, k: int) -> float:
+        """The path sum of a k-edge path is divided by this: sqrt(k) or k."""
+        return float(k) if self.path_scale == "k" else math.sqrt(k)
 
     def _edge_pos_terms(self, Ein: torch.Tensor, Pin: torch.Tensor, k: int):
         """MLP([x_u ; e ; x_v ; pos_{k-1}]) for every edge (E+1, d); Ein holds the
@@ -582,7 +593,7 @@ class PathEmbedder(nn.Module):
                     C = C + prev[tpar[a:z]]
                 S = C.new_zeros(hi - lo, d).index_add_(0, tch[a:z], C * tw[a:z, None])
                 prev = S
-                out[lb[lo:hi], ls[lo:hi], lt[lo:hi]] = S / math.sqrt(k)
+                out[lb[lo:hi], ls[lo:hi], lt[lo:hi]] = S / self._divisor(k)
                 if attn:
                     # Extend each predecessor's state by its edge p->t, then merge
                     # the states of all tied predecessors with weights w_p:
@@ -615,7 +626,7 @@ class PathEmbedder(nn.Module):
                 if k > 1:
                     S = S + prev[lpar[lo:hi] - ptr[k - 2]]  # parent is in level k-1
                 prev = S
-                out[b, s, t] = S / math.sqrt(k)
+                out[b, s, t] = S / self._divisor(k)
                 if attn:
                     za, va = self._att_scores(Q, T, b, s, eid)
                     par = None if k == 1 else tuple(
@@ -636,7 +647,7 @@ class PathEmbedder(nn.Module):
                     S = S + prev[row_of[b, s, p]]
                 row_of[b, s, t] = torch.arange(b.numel(), device=dev)
                 prev = S
-                out[b, s, t] = S / math.sqrt(k)
+                out[b, s, t] = S / self._divisor(k)
 
         # Pair-distance embedding d(s,t); K = beyond K-1 / unreachable.
         has = dist_masks.bool().any(1)
@@ -1384,6 +1395,7 @@ class HopMaskedTransformerModel(nn.Module):
         head_norm: str = "layer",
         final_norm: bool = False,
         path_norm: str = "sum",
+        path_scale: str = "sqrt_k",
         path_ties: str = "single",
         path_pool: str = "sum",
         path_attn_heads: int = 4,
@@ -1526,6 +1538,7 @@ class HopMaskedTransformerModel(nn.Module):
                 path_node_terms=path_node_terms,
                 one_linear=one_linear_path,
                 path_norm=path_norm,
+                path_scale=path_scale,
                 path_ties=path_ties,
                 path_pool=path_pool,
                 path_attn_heads=path_attn_heads,

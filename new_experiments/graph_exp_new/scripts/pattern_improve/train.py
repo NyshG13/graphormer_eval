@@ -49,7 +49,8 @@ def build_parser():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True, help="JSON written by config.py.")
     p.add_argument("--run", required=True,
-                   help="A run of the config: R1..R5, or R6 (followup.py).")
+                   help="A run of the config: R1..R5, R6/R7 (followup.py, final.py), "
+                        "R8/R9 (adjblend.py).")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", required=True, help="Result JSON; exists -> no-op.")
     p.add_argument("--ckpt", required=True)
@@ -65,7 +66,8 @@ def build_parser():
 
 def structure_stats(state: dict) -> dict:
     """Learned values of the new parts, per layer: degree-scaler theta2 (mean |.|),
-    theta1 (mean), RRWP bias weight norm; and the RWSE projection's weight norm."""
+    theta1 (mean), RRWP bias weight norm, the adjacency-blend gamma (one per head);
+    and the RWSE projection's weight norm."""
     def per(suffix, fn):
         v = [fn(t) for k, t in sorted(state.items()) if k.endswith(suffix)]
         return v or None
@@ -73,7 +75,8 @@ def structure_stats(state: dict) -> dict:
     return {"deg_theta2_abs": per("deg_scale_2", lambda t: float(t.abs().mean())),
             "deg_theta1_mean": per("deg_scale_1", lambda t: float(t.mean())),
             "rrwp_weight_norm": per("rrwp_bias.weight", lambda t: float(t.norm())),
-            "rwse_weight_norm": rw[0] if rw else None}
+            "rwse_weight_norm": rw[0] if rw else None,
+            "adj_blend_gamma": per("adj_blend_gamma", lambda t: [float(x) for x in t])}
 
 
 def train(a) -> dict:

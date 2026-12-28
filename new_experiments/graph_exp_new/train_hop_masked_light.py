@@ -184,6 +184,9 @@ def build_parser():
     p.add_argument("--path_norm", choices=["sum", "term", "none"], default="sum",
                    help="Path-embedding LayerNorm: after the path sum (default; "
                         "cancels the 1/sqrt(k) scale), on each edge term, or none.")
+    p.add_argument("--path_scale", choices=["sqrt_k", "k"], default="sqrt_k",
+                   help="Divide a k-edge path's sum by sqrt(k) (default) or by k "
+                        "(the mean of its edge terms).")
     p.add_argument("--random_mask", choices=["off", "fixed", "resample"], default="off",
                    help="Ablation: shuffle each query's keys before building hop masks, "
                         "so heads see the same number of nodes but from any hop. "
@@ -625,6 +628,7 @@ def build_data_task_model(args):
         head_norm=args.head_norm,
         final_norm=args.final_norm,
         path_norm=args.path_norm,
+        path_scale=args.path_scale,
         path_ties=args.path_ties,
         path_pool=args.path_pool,
         path_attn_heads=args.path_attn_heads,

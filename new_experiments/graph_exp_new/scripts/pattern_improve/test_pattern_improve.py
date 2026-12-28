@@ -835,10 +835,189 @@ def test_final(tmp):
           and "stage G1 R7:0 R7:1 R6:2 R6:3 R6:0 R6:1" in sh)
 
 
+def test_adjblend(tmp):
+    print("adjblend: R8 = R7 + blend_adj_power, R9 = R8 + path_scale k, adjblend.sh")
+    from scripts.pattern_improve import adjblend as AB
+    from scripts.pattern_improve import final as FI
+    os.environ.setdefault("PI_DIST_WORKERS", "1")
+    # the divisor itself
+    pe_k = tiny_model(path_scale="k").path_embedder
+    pe_s = tiny_model().path_embedder
+    check("path_scale: k divides a k-edge path by k, the default by sqrt(k)",
+          [pe_k._divisor(k) for k in (1, 2, 4)] == [1.0, 2.0, 4.0]
+          and [pe_s._divisor(k) for k in (1, 2, 4)] == [1.0, 2 ** 0.5, 2.0]
+          and pe_s.path_scale == "sqrt_k" and TL.build_parser().parse_args([]).path_scale
+          == "sqrt_k")
+    try:
+        tiny_model(path_scale="mean")
+        check("an unknown path_scale is refused", False)
+    except ValueError:
+        check("an unknown path_scale is refused", True)
+
+    # tiny configs: R6 (followup.py) -> R7 (final.py) -> R8, R9 (adjblend.py)
+    tiny_data(tmp)
+    main, fu = os.path.join(tmp, "main"), os.path.join(tmp, "fu")
+    os.makedirs(main)
+    os.makedirs(fu)
+    shutil.copy(make_config(tmp), os.path.join(main, "config.json"))
+    rc, text = py("followup.py", "config", "--main", f"{main}/config.json",
+                  "--out", f"{fu}/config.json", cwd=tmp)
+    rc2, text2 = py("final.py", "config", "--main", f"{main}/config.json", "--src",
+                    f"{fu}/config.json", "--out", f"{fu}/config.json", cwd=tmp)
+    if rc or rc2:
+        check("tiny R6/R7 config", False, (text + text2)[-1500:])
+        return
+    out = os.path.join(tmp, "ab", "config.json")
+    rc, text = py("adjblend.py", "config", "--src", f"{fu}/config.json", "--out", out,
+                  cwd=tmp)
+    check("adjblend config runs", rc == 0, text[-2000:])
+    if rc:
+        return
+    f = C.read_json(out)
+    r7 = C.read_json(f"{fu}/config.json")["runs"]["R7"]
+    r8, r9 = f["runs"]["R8"], f["runs"]["R9"]
+
+    def diff(x, y):
+        return sorted(k for k in set(x["args"]) | set(y["args"])
+                      if x["args"].get(k) != y["args"].get(k))
+    check("R8 is R7 with only blend_adj_power on (masks stay shortest_path); R9 is R8 "
+          "with only path_scale k; same training options",
+          diff(r7, r8) == ["blend_adj_power"] and r8["args"]["blend_adj_power"] is True
+          and r8["args"]["mask_type"] == "shortest_path" and diff(r8, r9) == ["path_scale"]
+          and r9["args"]["path_scale"] == "k" and r7["train"] == r8["train"] == r9["train"],
+          (diff(r7, r8), diff(r8, r9)))
+    p, mc = f["checks"]["params"], f["checks"]["model"]
+    L, H = r8["args"]["num_layers"], r8["args"]["num_heads"]
+    check("R8 = R7 + one gamma per head and layer; R9 the same size; the built models "
+          "blend in every layer and divide by k (R9) or sqrt(k) (R8)",
+          p["R8"] == p["R7"] + L * H and p["R9"] == p["R8"]
+          and mc["R8"]["blend_layers"] == L and mc["R8"]["gamma_params"] == L * H
+          and mc["R8"]["path_scale"] == "sqrt_k" and mc["R9"]["path_scale"] == "k"
+          and mc["R9"]["divisor_k2"] == 2.0, (p, mc))
+    rc, text = py("adjblend.py", "config", "--src", f"{fu}/config.json", "--out", out,
+                  "--no_check", cwd=tmp)
+    check("rerunning config changes nothing", rc == 0 and "[skip]" in text
+          and C.read_json(out) == f, text[-500:])
+    bad = C.read_json(f"{fu}/config.json")
+    bad["runs"]["R7"]["args"]["lr"] = 0.1
+    C.write_json(f"{tmp}/bad.json", bad)
+    rc, text = py("adjblend.py", "config", "--src", f"{tmp}/bad.json", "--out",
+                  f"{tmp}/bad_out.json", "--no_check", cwd=tmp)
+    check("a source whose R7 is not R6 + GRIT's optimisation is refused",
+          rc == 3 and "refusing" in text and not os.path.exists(f"{tmp}/bad_out.json"))
+
+    # same seed: R8 starts as R7 exactly; R9's path embeddings differ only at distance 2
+    def built(run):
+        ns, (tr, _, _), _, m = CF.build_current(PC.resolved(run["args"]), 0, "cpu", 0)
+        return m, [b for _, b in zip(range(2), tr)]
+    m7, batches = built(r7)
+    m8, _ = built(r8)
+    m9, _ = built(r9)
+    s7, s8 = m7.state_dict(), m8.state_dict()
+    extra = sorted(set(s8) - set(s7))
+    same_w = set(s7) <= set(s8) and all(torch.equal(s7[k], s8[k]) for k in s7)
+    o7, o8 = CF._outputs(m7, batches, False), CF._outputs(m8, batches, False)
+    check("R8 at initialisation: R7's weights plus zero gammas, the same outputs",
+          same_w and len(extra) == L and all(k.endswith("adj_blend_gamma") and
+                                             not s8[k].any() for k in extra)
+          and all(torch.equal(a, b) for a, b in zip(o7, o8)), extra)
+    caught = {}
+
+    def hook(name):
+        def f(mod, inp, outp):
+            caught.setdefault(name, (inp[3].detach().clone(), outp.detach().clone()))
+        return f
+    for name, m in (("R8", m8), ("R9", m9)):
+        m.path_embedder.register_forward_hook(hook(name))
+        CF._outputs(m, batches[:1], False)
+    (dm, p8), (_, p9) = caught["R8"], caught["R9"]
+    d2 = dm[:, 2] > 0
+    other = ~d2
+    check("R9 vs R8 (same weights): path embeddings equal except at distance-2 pairs, "
+          "which all differ",
+          bool(d2.any()) and torch.allclose(p8[other], p9[other], atol=0, rtol=0)
+          and bool((p8[d2] - p9[d2]).abs().amax(-1).gt(1e-6).all()),
+          (int(d2.sum()), float((p8[other] - p9[other]).abs().max())))
+    del m7, m8, m9
+
+    # the real R7: R8's size
+    real = os.path.join(C.EXP_DIR, "results", "pattern_improve", "followup", "config.json")
+    if os.path.exists(real):
+        rr = AB.build(C.read_json(real))
+        _, _, _, model = CF.build_current(PC.resolved(rr["R8"]["args"]), 0, "cpu", 0)
+        n, mcr = PC.n_params(model), AB.model_checks(model)
+        del model
+        check("real size: R8 = R7's 427,594 + 64 gammas = 427,658, under 500k; the blend "
+              "in all 8 layers", n == 427658 and n <= PC.PARAM_BUDGET
+              and mcr["blend_layers"] == 8 and mcr["gamma_params"] == 64, (n, mcr))
+    else:
+        check("results/pattern_improve/followup/config.json is in the repository", False)
+
+    # adjblend.sh --quick, with the real R7 results as the reference
+    real_fu = os.path.join(C.EXP_DIR, "results", "pattern_improve", "followup")
+    for sub in ("train", "pred"):
+        d = os.path.join(real_fu, sub)
+        if os.path.isdir(d):
+            os.makedirs(os.path.join(fu, sub), exist_ok=True)
+            for x in os.listdir(d):
+                if x.startswith("R7_"):
+                    shutil.copy(os.path.join(d, x), os.path.join(fu, sub, x))
+    root = f"{tmp}/o"
+    env = dict(ENV, GPUS="0 1", PI_WORKDIR=tmp, PI_ROOT=root, PI_WORKERS="0",
+               PI_FOLLOWUP=fu, PI_PYTHON=sys.executable.replace(os.sep, "/"))
+    p = subprocess.run(["bash", "scripts/pattern_improve/adjblend.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    starts = set(re.findall(r"start (R\d) seed (\d)", text))
+    want = {(r, s) for r in ("R8", "R9") for s in "0123"}
+    check("adjblend.sh --quick: R8 and R9, seeds 0-3, each once",
+          p.returncode == 0 and starts == want
+          and len(re.findall(r"start R\d seed \d", text)) == len(want),
+          text[-2500:] if p.returncode else sorted(starts))
+    check("seeds 2-3 start only after stage H1 has ended",
+          "start R8 seed 2" in text
+          and text.index("== stage H1 finished") < text.index("start R8 seed 2"))
+    dest = f"{root}/results/pattern_improve_quick/adjblend"
+    md = (open(f"{dest}/REPORT.md", encoding="utf-8").read()
+          if os.path.exists(f"{dest}/REPORT.md") else "")
+    need = ["QUICK RUN", "## Results", "| **R7** |", "| **R8** |", "| **R9** |",
+            "vs R7", "vs R8", "## Per seed", "R7, mean", "R8, mean", "R9, mean",
+            "## Learned blend weights", "hop 1 (4 heads)", "hop 2 (3 heads)",
+            "global (1 heads)", "## Size and stopping", "For scale"]
+    miss = [x for x in need if x not in md]
+    check("REPORT: R7 (4 real seeds), R8 and R9, steps, per seed, gammas, size", not miss,
+          miss)
+    res = PR.load_runs(dest)
+    g = [r["structure"]["adj_blend_gamma"] for (n, _), r in res.items() if n == "R8"]
+    check("R8's results record gamma per layer and head; R9's path scale is k",
+          len(g) == 4 and all(len(x) == L and len(x[0]) == H for x in g)
+          and all(r["config"]["args"]["path_scale"] == "k"
+                  for (n, _), r in res.items() if n == "R9"), g[:1])
+    check("CSV and summary written; nothing was pushed",
+          os.path.exists(f"{dest}/results.csv")
+          and set(C.read_json(f"{dest}/summary.json")) == {"R7", "R8", "R9"}
+          and "pushed to" not in text.replace("not pushed", "")
+          and "quick run done (not pushed)" in text)
+    p = subprocess.run(["bash", "scripts/pattern_improve/adjblend.sh", "--quick"],
+                       cwd=C.EXP_DIR, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    text = p.stdout.decode("utf-8", "replace")
+    check("rerunning resumes: nothing is trained again",
+          p.returncode == 0 and "start R" not in text and "[skip]" in text, text[-1500:])
+    sh = open(os.path.join(HERE, "adjblend.sh"), encoding="utf-8").read()
+    check("adjblend.sh: GPUs from GPUS (default 1 3), TMPDIR external/tmp, pushes to "
+          "pattern-improve after each stage",
+          'read -r -a GPU_LIST <<< "${GPUS:-1 3}"' in sh and 'CUDA_VISIBLE_DEVICES="$gpu"'
+          in sh and 'export TMPDIR="$REPO/external/tmp"' in sh
+          and "BRANCH=pattern-improve" in sh and sh.count('push "PATTERN R8') == 2)
+
+
 GROUPS = {"flags": test_flags, "rw": test_rw, "model": test_model, "loss": test_loss,
           "config": test_config, "train": test_train, "pipeline": test_pipeline,
-          "hygiene": test_hygiene, "followup": test_followup, "final": test_final}
-LANES = [["flags", "rw", "model", "loss", "hygiene", "followup"],
+          "hygiene": test_hygiene, "followup": test_followup, "final": test_final,
+          "adjblend": test_adjblend}
+LANES = [["flags", "rw", "model", "loss", "hygiene", "followup", "adjblend"],
          ["config", "train", "pipeline", "final"]]
 
 

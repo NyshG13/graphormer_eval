@@ -50,7 +50,7 @@ _C = _B | {"embed_dropout", "normalize_features"}
 _D = _C | {"no_random_global", "random_global_prob"}
 # Added on pattern-improve; off by default, where the model computes exactly what it
 # did before (unit-tested), so a log without them is still "current" code.
-_NEW = {"degree_scaler", "rrwp_steps", "rwse_steps"}
+_NEW = {"degree_scaler", "rrwp_steps", "rwse_steps", "path_scale"}
 REVISIONS = {frozenset(): "current", frozenset(_NEW): "current",
              frozenset(_A | _NEW): "c9ac1ea", frozenset(_B | _NEW): "792aa6c",
              frozenset(_C | _NEW): "9f94fd5", frozenset(_D | _NEW): "9a663b3"}
