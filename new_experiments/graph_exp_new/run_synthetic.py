@@ -65,8 +65,18 @@ def build_loaders(root, args):
     return loaders, splits["train"].meta
 
 
-def build_model(args, info):
-    return HopMaskedTransformerModel(
+# Flags of build_parser() that the synthetic runner cannot honour: refuse them
+# instead of ignoring them silently.
+UNSUPPORTED = {"use_merw": "the synthetic loaders do not sample MERW walks",
+               "use_pos_weight": "labels are balanced; the loss has no class weights"}
+
+
+def model_kwargs(args, info) -> dict:
+    """Constructor arguments of the model: every model flag of build_parser()."""
+    for flag, why in UNSUPPORTED.items():
+        if getattr(args, flag, False):
+            raise ValueError(f"--{flag} has no effect in run_synthetic.py: {why}")
+    return dict(
         hidden_dim=args.hidden_dim, num_heads=args.num_heads, ffn_ratio=args.ffn_ratio,
         num_layers=args.num_layers, dropout=args.dropout, max_hops=args.max_hops,
         hop_mode=args.hop_mode, hop_window=args.hop_window, hop_file=args.hop_file,
@@ -80,6 +90,10 @@ def build_model(args, info):
         blend_adj_power=args.blend_adj_power, use_edge_bias=args.use_edge_bias,
         multihop_attn=args.multihop_attn, multihop_readout=args.multihop_readout,
         multihop_include_global=not args.multihop_no_global,
+        embed_dropout=args.embed_dropout,
+        attn_dropout=args.attn_dropout,
+        use_random_global=not args.no_random_global,
+        random_global_prob=args.random_global_prob,
         use_path_embeddings=args.use_path_embeddings,
         path_node_terms=args.path_node_terms,
         linear_head=args.linear_head,
@@ -94,7 +108,12 @@ def build_model(args, info):
         path_ties=args.path_ties,
         path_pool=args.path_pool,
         path_attn_heads=args.path_attn_heads,
-    ).to(args.device)
+        path_rebuild=args.path_rebuild,
+    )
+
+
+def build_model(args, info):
+    return HopMaskedTransformerModel(**model_kwargs(args, info)).to(args.device)
 
 
 def train_one_seed(args, info, loaders, seed):
@@ -108,6 +127,7 @@ def train_one_seed(args, info, loaders, seed):
 
     best = {"val": -1.0, "test": None, "train": None, "epoch": -1}
     best_state, since = None, 0
+    epoch_seconds = []
     for epoch in range(args.max_epochs):
         t0 = time.time()
         _, tr = run_epoch(model, loaders["train"], task, args.device, optimizer=optimizer,
@@ -122,7 +142,8 @@ def train_one_seed(args, info, loaders, seed):
             since = 0
         else:
             since += 1
-        print(f"seed {seed} epoch {epoch:03d} | {time.time() - t0:5.1f}s | "
+        epoch_seconds.append(round(time.time() - t0, 2))
+        print(f"seed {seed} epoch {epoch:03d} | {epoch_seconds[-1]:5.1f}s | "
               f"train acc {tr:.4f} | val acc {va:.4f} | test acc {te:.4f} | "
               f"best val {best['val']:.4f} (ep {best['epoch']})", flush=True)
         if since >= args.patience:
@@ -137,10 +158,14 @@ def train_one_seed(args, info, loaders, seed):
             print(f"seed {seed} path gates (best ckpt): {best['path_gates']}", flush=True)
         if args.diagnostics:
             attn_diagnostics(model, loaders["val"], args.device, tag=f"seed {seed} best")
+    best["epochs_run"] = len(epoch_seconds)
+    best["epoch_seconds"] = epoch_seconds
+    if str(args.device).startswith("cuda"):
+        best["peak_mem_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
     return best
 
 
-def main():
+def make_parser():
     p = build_parser()                       # all train_hop_masked_light flags
     p.add_argument("--data", required=True, help="Dataset dir from synthetic_suite.py")
     p.add_argument("--seeds", type=str, default="0,1,2")
@@ -152,7 +177,11 @@ def main():
                         "--max_hops_cap) from the dataset's meta.json")
     p.add_argument("--max_hops_cap", type=int, default=48)
     p.set_defaults(dataset="Peptides-func")  # unused; dataset comes from --data
-    args = p.parse_args()
+    return p
+
+
+def main():
+    args = make_parser().parse_args()
     if args.device is None:
         args.device = "cuda" if torch.cuda.is_available() else "cpu"
 

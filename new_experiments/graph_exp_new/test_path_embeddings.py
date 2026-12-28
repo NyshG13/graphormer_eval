@@ -129,7 +129,7 @@ dist_idx = torch.full((B, N, N), -1, dtype=torch.int16)
 for i, d_ in enumerate(dists):
     n = graphs[i].num_nodes
     dist_idx[i, :n, :n] = torch.from_numpy(np.where(d_ < K, d_, -1).astype(np.int16))
-_, dm_built, _, _ = _move_batch_to_device((batch, dist_idx, nm), "cpu", K)
+_, dm_built, *_ = _move_batch_to_device((batch, dist_idx, nm), "cpu", K)
 batch.path_data = {"pred": pred}  # _move_batch_to_device removes it
 assert torch.equal(dm_built, dm), "hop masks differ"
 print("device-built hop masks == collate masks")
