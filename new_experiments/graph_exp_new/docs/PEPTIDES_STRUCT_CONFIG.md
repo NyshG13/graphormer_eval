@@ -22,7 +22,7 @@ Read-only audit, 2026-12-29. Nothing was trained and no model code was changed.
 | Script | `optuna_hop_masked_search.py`, `hyperparam_tuning` branch. The log records neither the exact command nor the commit; by date, 9d6fc1e or a neighbour is most likely. Building #103 at eight nearby commits gives 850,059 parameters every time. |
 | PART A | Branch `struct-sparse-attn`, results in commit 6909918. Command: `python scripts/struct_sparse/train_struct_sparse.py --variant A --seed S --eval_test` for S = 0, 1, 2, 3 |
 | Checkpoints | `checkpoints_struct_sparse/A_s0.pt` to `A_s3.pt`, on the VM only. The fingerprint run used these same four files and reproduced their test scores. |
-| Settings inside the checkpoints | By the training code, each file stores only the weights, epoch, best val, variant, seed and attention options. The full settings are in the result files (`results/struct_sparse/partA/A_s*.json`) and the training script. |
+| Settings inside the checkpoints | Checked on the VM: each file stores only the weights, epoch, best val, variant, seed and attention options. The full settings are in the result files (`results/struct_sparse/partA/A_s*.json`) and the training script. |
 
 Search space: width {128, 256, 320, 384, 512, 640}; heads {4, 8, 16, 20, 32, 40}; FFN ratio {2, 4}; layers 1–6; dropout 0.05–0.40 in steps of 0.05; hop mode {contiguous, window}; hop window 1–5; global heads 0–4; pooling {sum, mean}; learning rate 3e-4 to 3e-3 (log); weight decay 1e-5 to 1e-2 (log).
 
@@ -30,7 +30,7 @@ The first search in the same log (50 trials, half the training set, 20 epochs) p
 
 ## 2. Every setting
 
-"Sampled" = chosen by Optuna. "Set" = given explicitly. "Default" = left at the code's default. "Absent" = the option did not exist in #103's code. The PART A column comes from the result files and the training code; `scripts/inspect_struct_config.sh` prints what the checkpoint files themselves store.
+"Sampled" = chosen by Optuna. "Set" = given explicitly. "Default" = left at the code's default. "Absent" = the option did not exist in #103's code. The PART A column comes from the result files and the training code; the checkpoint files agree on everything they store.
 
 ### Model
 
@@ -187,7 +187,14 @@ Higher is better. Published test AP: fingerprints + LightGBM 0.7460, S2GCN + PE 
 2. Four seeds, with the mean test score at the best-validation epoch.
 3. Settings chosen on validation only.
 
-## 7. Not checked directly
+## 7. Checked on the VM, and what is still missing
 
-- The checkpoints, any Optuna database and G16a's files are not on this machine. Run `bash scripts/inspect_struct_config.sh` on the VM to print them.
-- #103's exact commit and command are inferred, as noted in section 1.
+`bash scripts/inspect_struct_config.sh` was run on the VM:
+
+- **Checkpoints:** all four PART A files hold 850,059 numbers, softmax attention, and the epochs and val scores in section 4.
+- **Data:** 10,873 / 2,331 / 2,331 graphs. Per-target means are within 0.03 of 0 and standard deviations are 0.94 to 1.03, so the targets are standardised.
+
+Still missing:
+
+- **Optuna database:** not on the VM, so #103's exact commit and command stay inferred (section 1).
+- **G16a checkpoint and log:** not on the VM, and the mentor's folder was missing or not readable. Section 5 rests on `result_summary.txt` and the sweep script; the parameter count comes from building the model.
