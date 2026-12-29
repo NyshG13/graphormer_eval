@@ -3,13 +3,19 @@
 
 Nothing is trained and no file of the trained model's repository is written.
 The model code is imported from a snapshot folder (--code_dirs, tried in order);
-the first snapshot that reproduces the recorded val/test score is used.
+the first snapshot that reproduces the recorded val/test score is used. A
+snapshot can be a copy of a working tree or a `git archive` of a commit: the
+tool only imports it, so it does not care which.
 
     python fingerprint_v2.py --code_dirs DIR[,DIR...] --ckpt best_ZINC12k.pt \
         --data_root ~/graphormer_eval/data/ZINC12k --out ~/fingerprint_zinc_v2 \
         --device cuda
 
-Each run writes fingerprint.csv, REPORT.md and figures/fingerprint.png under --out.
+The dataset, the metric, the trivial predictor, the heads and which channels
+exist all come from the checkpoint's own args, so one run works for a ZINC
+regression model and for a Peptides-func multi-label model alike.
+
+Each run writes fingerprint.csv, REPORT.md and figures/<figure> under --out.
 The gate is the checkpoint's own best_val / best_test unless --recorded_val and
 --recorded_test say otherwise: a line copied from a training log can come from an
 earlier epoch than the saved file.
@@ -29,8 +35,13 @@ import subprocess
 import sys
 import time
 
-VERSION = 1
+VERSION = 2
 GATE_TOL = 1e-4
+# Head groups for a model with many heads: the largest hop a head sees decides
+# its group. Only groups that hold at least two heads are reported.
+HOP_BINS = ((1, 2), (3, 5), (6, 10), (11, 20), (21, 29), (30, 10 ** 6))
+METRIC_NAMES = {"mae": "MAE", "macro_ap": "macro AP", "rocauc": "ROC-AUC",
+                "accuracy": "accuracy", "node_f1_macro": "macro F1"}
 
 
 # ---------------------------------------------------------------- environment
@@ -55,11 +66,12 @@ def _link(src, dst):
         (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
 
 
-def relink_raw_only(out, zinc_root):
+def relink_raw_only(out, raw_root):
     """Link the raw dataset but not its processed files, so this environment's
     PyG rebuilds them under --out. Needed when the processed files were written
     by a different PyG version from the one running now."""
     import shutil
+    zinc_root = raw_root
     dst_root = os.path.join(out, "work", "data", os.path.basename(zinc_root))
     if os.path.islink(dst_root):
         os.unlink(dst_root)
@@ -95,7 +107,30 @@ def clear_dist_cache(out, dataset):
               flush=True)
 
 
-def prepare_workdir(out, data_root, zinc_root, dataset):
+def _plain(name):
+    return "".join(c for c in name.lower() if c.isalnum())
+
+
+def find_raw_roots(data_root, dataset):
+    """The PyG dataset folders that belong to this dataset, next to --data_root.
+
+    The trainer calls e.g. LRGBDataset(root="./data", name="Peptides-func"),
+    which keeps its files in data/peptides-func, while the distance cache lives
+    in data/Peptides-func. Both have to be visible in the work folder.
+    """
+    parent = os.path.dirname(data_root)
+    want = {_plain(dataset), "zinc" if _plain(dataset).startswith("zinc") else None}
+    out = []
+    for name in sorted(os.listdir(parent)) if os.path.isdir(parent) else []:
+        p = os.path.join(parent, name)
+        if not os.path.isdir(p) or os.path.realpath(p) == os.path.realpath(data_root):
+            continue
+        if _plain(name) in want:
+            out.append(p)
+    return out
+
+
+def prepare_workdir(out, data_root, raw_roots, dataset):
     """A work folder with a data/ tree of symlinks, so nothing is written to the
     model's own folders. Returns its path; the process chdirs there.
 
@@ -107,8 +142,8 @@ def prepare_workdir(out, data_root, zinc_root, dataset):
     os.makedirs(data, exist_ok=True)
     link = _link
 
-    if zinc_root:
-        link(os.path.realpath(zinc_root), os.path.join(data, os.path.basename(zinc_root)))
+    for raw in raw_roots:
+        link(os.path.realpath(raw), os.path.join(data, os.path.basename(raw)))
     ds_dir = os.path.join(data, dataset)
     os.makedirs(ds_dir, exist_ok=True)
     for sub in sorted(os.listdir(data_root)) if os.path.isdir(data_root) else []:
@@ -184,31 +219,93 @@ def _mean_over_nodes(x):
 
 @contextlib.contextmanager
 def heads_off(model, head, mode, layers=None):
-    """Zero (or flatten to its mean) one head's output, before out_proj.
+    """Zero (or flatten to its mean) the output of one head, or of several.
 
     With no cross-hop mixer the input of out_proj is the per-head outputs side
     by side, so head h is the slice [h*Dh : (h+1)*Dh].
+
+    With --block_diag_out the projection is block-diagonal (BlockDiagLinear):
+    head h writes only block h of the output, so the head is switched off on
+    the output side instead. That also drops its own bias, which a shared
+    nn.Linear would keep; with a block-diagonal projection the bias belongs to
+    the head, so switching the head off has to take it with it.
     """
+    heads = [head] if isinstance(head, int) else sorted(set(head))
     handles = []
     idx = range(len(model.layers)) if layers is None else layers
+
+    def edit(x, D):
+        x = x.clone()
+        for h in heads:
+            sl = slice(h * D, (h + 1) * D)
+            x[..., sl] = 0 if mode == "zero" else _mean_over_nodes(x[..., sl])
+        return x
+
     for li in idx:
         attn = model.layers[li].attn
-        Dh = attn.head_dim
         if getattr(attn, "head_mixer", None) is not None:
             raise RuntimeError("head ablation assumes no --dynamic_cross_hop")
-
-        def pre(mod, inputs, h=head, Dh=Dh, mode=mode):
-            x = inputs[0].clone()
-            sl = slice(h * Dh, (h + 1) * Dh)
-            x[..., sl] = 0 if mode == "zero" else _mean_over_nodes(x[..., sl])
-            return (x,)
-
-        handles.append(attn.out_proj.register_forward_pre_hook(pre))
+        proj = attn.out_proj
+        if type(proj).__name__ == "BlockDiagLinear":
+            handles.append(proj.register_forward_hook(
+                lambda mod, inputs, output, D=proj.out_dim: edit(output, D)))
+        else:
+            handles.append(proj.register_forward_pre_hook(
+                lambda mod, inputs, D=attn.head_dim: (edit(inputs[0], D),)))
     try:
         yield
     finally:
         for h in handles:
             h.remove()
+
+
+def head_label(hop_set):
+    """'hops 1-2' / 'hop 5' / 'global', from a head's own hop set."""
+    if hop_set is None:
+        return "global"
+    k = sorted(h for h in hop_set if h > 0)
+    if not k:
+        return "self only"
+    return "hop %d" % k[0] if len(k) == 1 else "hops %d-%d" % (min(k), max(k))
+
+
+def head_max_hop(hop_set):
+    k = [h for h in (hop_set or []) if h > 0]
+    return max(k) if k else 0
+
+
+def heads_note(hop_sets):
+    """One sentence saying what each head attends to."""
+    lab = [head_label(s) for s in hop_sets]
+
+    def one(h):
+        return ("head %d is the global head" % h if lab[h] == "global"
+                else "head %d covers %s" % (h, lab[h]))
+    if len(lab) <= 8:
+        return ", ".join(one(h) for h in range(len(lab)))
+    res = [h for h in range(len(lab)) if lab[h] != "global"]
+    glob = [h for h in range(len(lab)) if lab[h] == "global"]
+    s = "%s, %s, ..., %s" % (one(res[0]), one(res[1]), one(res[-1]))
+    return s + ("; " + ", ".join(one(h) for h in glob) if glob else "")
+
+
+def head_groups(hop_sets, bins=HOP_BINS, min_heads=9):
+    """[(name, [heads])] by the largest hop each head sees, plus the global
+    heads. Groups with a single head are left out, and so are all groups for a
+    model with fewer than min_heads heads: there the per-head rows already say
+    what the groups would say."""
+    if len(hop_sets) < min_heads:
+        return []
+    groups, globals_ = [], [h for h, s in enumerate(hop_sets) if s is None]
+    for lo, hi in bins:
+        hs = [h for h, s in enumerate(hop_sets)
+              if s is not None and lo <= head_max_hop(s) <= hi]
+        if len(hs) > 1:
+            top = max(head_max_hop(hop_sets[h]) for h in hs)
+            groups.append(("heads: hops %d-%d" % (lo, min(hi, top)), hs))
+    if len(globals_) > 1:
+        groups.append(("heads: global heads", globals_))
+    return groups
 
 
 @contextlib.contextmanager
@@ -352,8 +449,27 @@ def evaluate(model, loader, task, device, tr, before=None, limit=0):
             STATE["nm"] = None
             preds.append(logits.detach().float().cpu())
             labels.append(pyg.y.detach().float().cpu().reshape(logits.shape[0], -1))
-    return float(task.compute_metric(torch.cat(preds).numpy(),
-                                    torch.cat(labels).numpy()))
+    # task.predict puts the logits in the form the metric wants (a sigmoid for
+    # multi-label, the value itself for regression).
+    return float(task.compute_metric(task.predict(torch.cat(preds)),
+                                     torch.cat(labels).numpy()))
+
+
+def trivial_score(task, train_loader, test_loader):
+    """The score of the best constant answer, and how to say what it is.
+
+    Regression: the training mean of each target. Multi-label: each label's
+    frequency in the training split. Both are one constant row repeated for
+    every test graph, scored with the dataset's own metric.
+    """
+    import numpy as np
+    y_train = split_targets(train_loader).numpy()
+    y_test = split_targets(test_loader).numpy()
+    const = np.nanmean(y_train, axis=0, keepdims=True)
+    preds = np.repeat(const.astype(np.float64), len(y_test), axis=0)
+    how = ("each label's frequency in the training split"
+           if task.task_type == "multi_label" else "the training mean")
+    return float(task.compute_metric(preds, y_test)), how
 
 
 def split_targets(loader):
@@ -429,11 +545,12 @@ def write_outputs(out, meta, rows, diag, base, trivial, val):
     os.makedirs(out, exist_ok=True)
     fig_dir = os.path.join(out, "figures")
     os.makedirs(fig_dir, exist_ok=True)
+    m = meta.get("metric", "MAE").lower().replace(" ", "_")
 
     with open(os.path.join(out, "fingerprint.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["channel", "group", "mode", "test_mae", "test_mae_std",
-                    "delta_mae", "normalised_loss_pct", "runs", "note"])
+        w.writerow(["channel", "group", "mode", "test_" + m, "test_%s_std" % m,
+                    "delta_" + m, "normalised_loss_pct", "runs", "note"])
         for r in rows:
             w.writerow([r["channel"], r.get("group", ""), r["mode"],
                         "%.4f" % r["mae"],
@@ -481,24 +598,71 @@ def plot(fig_dir, rows, meta):
     ax.set_yticklabels(names, fontsize=8)
     ax.invert_yaxis()
     ax.set_xlabel("score lost, % of the gap to a trivial predictor")
-    ax.set_title("ZINC12k signal fingerprint (channel switched off at test time)",
-                 fontsize=9)
+    ax.set_title("%s signal fingerprint (channel switched off at test time)"
+                 % meta.get("dataset", ""), fontsize=9)
     ax.axvline(10, color="#868e96", lw=0.8, ls="--")
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for i, v in zip(y, vals):
         ax.text(max(v, 0) + 0.6, i, "%.0f%%" % v, va="center", fontsize=7)
     fig.tight_layout()
-    path = os.path.join(fig_dir, "fingerprint.png")
+    path = os.path.join(fig_dir, meta.get("figure_name") or "fingerprint.png")
     fig.savefig(path)
     plt.close(fig)
     return path
 
 
+def expectations(meta, rows):
+    """What the dataset is known for, read against the rows that were measured."""
+    dataset = meta.get("dataset", "")
+    pct = {r["channel"]: r["pct"] for r in rows
+           if r["mode"] == "zero" and r["pct"] is not None}
+
+    def best(prefix):
+        v = [p for c, p in pct.items() if c.startswith(prefix)]
+        return max(v) if v else None
+
+    if dataset.startswith("Peptides-func"):
+        near = max(x for x in (best("heads: hops 1-2"), best("heads: hops 3-5"), 0)
+                   if x is not None)
+        far = max(x for x in (best("heads: hops 11-"), best("heads: hops 21-"), 0)
+                  if x is not None)
+        glob = best("heads: global")
+        verdict = ("agrees with" if far >= 10 or (glob or 0) >= 10
+                   else "does not agree with")
+        return ("Peptides-func is one of the Long Range Graph Benchmark (LRGB) "
+                "datasets: the ten peptide function labels are properties of the "
+                "whole chain, and the benchmark exists to show that models have to "
+                "carry information over long distances. If that holds here, the "
+                "heads that read far-apart residues (hops 11-20, 21-29) and the "
+                "global head should cost more than the near-hop heads. Measured: "
+                "the near-hop heads (1-5) cost %.0f%% of the gap, the far-hop heads "
+                "(11-29) %.0f%%, the global head %s. This %s the long-range "
+                "reading. Peptides-func is also known to be close to reachable by "
+                "node features alone, so read the atom-feature row next to the "
+                "attention rows, not instead of them."
+                % (near, far, "n/a" if glob is None else "%.0f%%" % glob, verdict))
+    if dataset.startswith("ZINC"):
+        return ("ZINC12k asks for constrained solubility, which is built from a "
+                "molecule's atoms, its ring count and its synthetic accessibility. "
+                "So atom identity and short-range bonding should matter most, rings "
+                "(short cycles, i.e. the exact path structure) should matter, and "
+                "very long paths should matter least. Read the table above against "
+                "that: a large loss for atom types and for the near-hop heads agrees "
+                "with it; a large loss for the path term says the model reads bonds "
+                "and path shape rather than distance alone; a small loss for the "
+                "longest-hop head says little of the signal sits at that range.")
+    return ("No expectation was written down for this dataset before the run, so "
+            "the table above is reported without a verdict.")
+
+
 def report_text(meta, rows, diag, base, trivial, val, chart):
+    metric = meta.get("metric", "MAE")
+    higher = meta.get("higher_is_better", False)
+
     def table(group):
-        out = ["| channel | test MAE | loss (% of gap) | mean instead of zero |",
-               "|---|---|---|---|"]
+        out = ["| channel | test %s | loss (%% of gap) | mean instead of zero |"
+               % metric, "|---|---|---|---|"]
         seen = [r for r in rows if r.get("group") == group and r["mode"] == "zero"]
         for r in seen:
             m = next((x for x in rows if x["channel"] == r["channel"]
@@ -521,11 +685,14 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
             and (r["pct"] or 0) < 10]
 
     L = []
-    L.append("# ZINC12k signal fingerprint: which channels does the model rely on?\n")
+    L.append("# %s signal fingerprint: which channels does the model rely on?\n"
+             % meta.get("dataset", ""))
     L.append("Each row switches one channel of the trained model off at test time. "
              "Nothing was retrained. The loss is the share of the gap between the "
-             "unchanged model and a trivial predictor (the training mean) that the "
-             "change costs: 0 = no loss, 100 = as bad as trivial. Lower MAE is better.\n")
+             "unchanged model and a trivial predictor (%s) that the change costs: "
+             "0 = no loss, 100 = as bad as trivial. %s %s is better.\n"
+             % (meta.get("trivial_how", "the training mean"),
+                "Higher" if higher else "Lower", metric))
     L.append("## The model\n")
     L.append("| item | value |\n|---|---|")
     for k in ("checkpoint", "code_dir", "commit", "params", "hop_sets", "epoch",
@@ -533,8 +700,11 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
               "recorded_val", "recorded_test", "device", "torch"):
         if meta.get(k) is not None:
             L.append("| %s | %s |" % (k.replace("_", " "), meta[k]))
+    L.append("| metric | %s (%s is better) |"
+             % (metric, "higher" if higher else "lower"))
     L.append("| unchanged, re-evaluated | val %.4f, test %.4f |" % (val, base))
-    L.append("| trivial (training mean) | test %.4f |" % trivial)
+    L.append("| trivial (%s) | test %.4f |"
+             % (meta.get("trivial_how", "training mean"), trivial))
     L.append("| random_global_prob | %s, train-time only (the model applies it "
              "under `self.training`; evaluation ran in eval mode) |"
              % meta.get("random_global_prob"))
@@ -547,33 +717,49 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
              "shuffled over all test nodes (mean ± standard deviation of 3 shuffles).")
     L.append("- Drops do not add up: channels overlap, and later layers can make up "
              "for a loss.")
-    L.append("- The adjacency-power blend row removes the score term only. The hop "
-             "masks themselves are still built from powers of the adjacency matrix "
-             "(`--mask_type adj_power`), which cannot be switched off without "
-             "changing which nodes each head sees. A constant bias cancels inside "
-             "the softmax, so its mean column equals its zero column.")
-    L.append("- Bonds enter this model **only** through the path embeddings "
-             "(`--use_edge_features` and `--use_edge_bias` are both off), so the "
-             "bond-content row is the whole bond signal.")
+    if any(r["channel"] == "adjacency-power blend" for r in rows):
+        L.append("- The adjacency-power blend row removes the score term only. The "
+                 "hop masks themselves are still built from powers of the adjacency "
+                 "matrix (`--mask_type adj_power`), which cannot be switched off "
+                 "without changing which nodes each head sees. A constant bias "
+                 "cancels inside the softmax, so its mean column equals its zero "
+                 "column.")
+    if any(r["channel"] == "path term, bond content" for r in rows) \
+            and meta.get("edge_flags_off"):
+        L.append("- Bonds enter this model **only** through the path embeddings "
+                 "(`--use_edge_features` and `--use_edge_bias` are both off), so the "
+                 "bond-content row is the whole bond signal.")
+    if meta.get("block_diag_out"):
+        L.append("- The output projection is block-diagonal (`--block_diag_out`), so "
+                 "each head writes its own block of the output. Switching a head off "
+                 "zeroes that block, its bias included.")
     L.append("")
     L.append("## Heads\n")
-    L.append("Head 0 covers hops 1-2, head 1 hops 3-4, head 2 hop 5, head 3 is the "
-             "global head; every restricted head also attends to the node itself.\n")
+    note = meta.get("head_note", "")
+    L.append("%s; every restricted head also attends to the node itself.\n"
+             % (note[:1].upper() + note[1:]))
     L.append(table("heads"))
     L.append("")
-    L.append("### One layer at a time\n")
-    L.append("| layer | " + " | ".join("head %d" % h for h in range(4)) + " |")
-    L.append("|---" * 5 + "|")
+    if any(r.get("group") == "groups" for r in rows):
+        L.append("### Heads by group\n")
+        L.append("Whole groups of heads switched off together.\n")
+        L.append(table("groups"))
+        L.append("")
     per_layer = {}
     for r in rows:
         if r.get("group") == "layer_heads" and r["mode"] == "zero":
             per_layer.setdefault(r["layer"], {})[r["head"]] = r["pct"]
-    for li in sorted(per_layer):
-        cells = ["%.1f" % per_layer[li][h] if per_layer[li].get(h) is not None
-                 else "n/a" for h in sorted(per_layer[li])]
-        L.append("| %d | %s |" % (li, " | ".join(cells)))
-    L.append("\nValues are the loss in % of the gap, with that head switched off in "
-             "that layer only.\n")
+    if per_layer:
+        heads = sorted(next(iter(per_layer.values())))
+        L.append("### One layer at a time\n")
+        L.append("| layer | " + " | ".join("head %d" % h for h in heads) + " |")
+        L.append("|---" * (len(heads) + 1) + "|")
+        for li in sorted(per_layer):
+            cells = ["%.1f" % per_layer[li][h] if per_layer[li].get(h) is not None
+                     else "n/a" for h in heads]
+            L.append("| %d | %s |" % (li, " | ".join(cells)))
+        L.append("\nValues are the loss in % of the gap, with that head switched off "
+                 "in that layer only.\n")
     L.append("## Sanity checks\n")
     L.append(table("sanity"))
     L.append("")
@@ -583,16 +769,8 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
     L.append("- **Relies on:** %s." % (", ".join(relied) if relied else "nothing"))
     L.append("- **Hardly uses:** %s." % (", ".join(weak) if weak else "nothing"))
     L.append("")
-    L.append("### Against chemistry expectations\n")
-    L.append("ZINC12k asks for constrained solubility, which is built from a "
-             "molecule's atoms, its ring count and its synthetic accessibility. So "
-             "atom identity and short-range bonding should matter most, rings (short "
-             "cycles, i.e. the exact path structure) should matter, and very long "
-             "paths should matter least. Read the table above against that: a large "
-             "loss for atom types and for the near-hop heads agrees with it; a large "
-             "loss for the path term says the model reads bonds and path shape "
-             "rather than distance alone; a small loss for the hop-5 head says little "
-             "of the signal sits at that range.")
+    L.append("### Against what the dataset is known for\n")
+    L.append(expectations(meta, rows))
     L.append("")
     L.append("## Learned path gates and attention shares\n")
     L.append("| layer | gate g | head | hops | \\|k\\| | \\|P\\| | \\|gP\\|/\\|k\\| | "
@@ -614,7 +792,7 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
                  "or with each other. Run without --limit_batches for the result.\n"
                  % meta["limit_batches"])
     if chart:
-        L.append("![fingerprint](figures/fingerprint.png)\n")
+        L.append("![fingerprint](figures/%s)\n" % os.path.basename(chart))
     L.append("Generated by `scripts/fingerprint_v2/fingerprint_v2.py` "
              "(VERSION %d), evaluation only.\n" % VERSION)
     return "\n".join(L)
@@ -627,14 +805,24 @@ def run(a):
     ckpt = torch_load(a.ckpt)
     saved = dict(ckpt.get("args") or {})
     dataset = saved.get("dataset", a.dataset)
-    work = prepare_workdir(a.out, a.data_root, a.zinc_root, dataset)
+    raw_roots = a.raw_roots or find_raw_roots(a.data_root, dataset)
+    print("dataset %s | cache folder %s | raw folders %s"
+          % (dataset, a.data_root, raw_roots or "none"), flush=True)
+    if not raw_roots:
+        parent = os.path.dirname(a.data_root)
+        near = [n for n in sorted(os.listdir(parent))[:40]
+                if os.path.isdir(os.path.join(parent, n))]
+        print("  no raw dataset folder was found next to --data_root. If the "
+              "dataset cannot be loaded, name it with --raw_roots. Folders "
+              "there: %s" % ", ".join(near), flush=True)
+    work = prepare_workdir(a.out, a.data_root, raw_roots, dataset)
     os.chdir(work)
     ns = load_snapshot(a.code_dir)
     # Files written by another environment (another PyTorch Geometric, numpy or
     # python) cannot always be read back. Each step rebuilds more of them under
     # --out; the model's own folders are never written to.
     steps = [("the processed dataset",
-              lambda: relink_raw_only(a.out, a.zinc_root) if a.zinc_root else None),
+              lambda: [relink_raw_only(a.out, r) for r in raw_roots]),
              ("the distance and path cache",
               lambda: clear_dist_cache(a.out, dataset))]
     built, first_error = None, None
@@ -683,20 +871,21 @@ def run(a):
     if not ok and not a.force:
         return 3
 
-    y_train = split_targets(train_loader)
-    trivial = float((split_targets(test_loader) - y_train.mean(0)).abs().mean())
-    print("trivial (training mean) test MAE %.4f" % trivial, flush=True)
+    trivial, trivial_how = trivial_score(task, train_loader, test_loader)
+    metric = METRIC_NAMES.get(task.metric_name, task.metric_name)
+    higher = bool(getattr(task, "higher_is_better", False))
+    print("trivial (%s) test %s %.4f" % (trivial_how, metric, trivial), flush=True)
 
     rows = []
 
-    def add(channel, group, mode, mae, std=None, runs=1, note="", **extra):
-        r = dict(channel=channel, group=group, mode=mode, mae=mae, std=std,
-                 runs=runs, note=note, pct=normalised(mae, base, trivial))
+    def add(channel, group, mode, score, std=None, runs=1, note="", **extra):
+        r = dict(channel=channel, group=group, mode=mode, mae=score, std=std,
+                 runs=runs, note=note, pct=normalised(score, base, trivial))
         r.update(extra)
         rows.append(r)
-        print("  %-34s %-5s MAE %.4f  loss %s%%"
-              % (channel, mode, mae, "n/a" if r["pct"] is None else "%.1f" % r["pct"]),
-              flush=True)
+        print("  %-34s %-5s %s %.4f  loss %s%%"
+              % (channel, mode, metric, score,
+                 "n/a" if r["pct"] is None else "%.1f" % r["pct"]), flush=True)
         return r
 
     def ev(before=None):
@@ -706,62 +895,90 @@ def run(a):
     print("sanity", flush=True)
     add("nothing off", "sanity", "zero", base, note="must equal the unchanged score")
 
-    print("heads, all layers", flush=True)
-    names = {0: "heads: hops 1-2 head", 1: "heads: hops 3-4 head",
-             2: "heads: hop 5 head", 3: "heads: global head"}
     H = model.num_heads
+    hop_sets = list(model.head_hop_sets)
+    head_note = heads_note(hop_sets)
+    block_diag = bool(getattr(args, "block_diag_out", False))
+    names = {h: "heads: %s head" % head_label(hop_sets[h]) for h in range(H)}
+    print("heads, one at a time (%d heads)" % H, flush=True)
     for h in range(H):
         for mode in ("zero", "mean"):
             with heads_off(model, h, mode):
-                add(names.get(h, "heads: head %d" % h), "heads", mode, ev(), head=h)
+                add(names[h], "heads", mode, ev(), head=h)
 
-    print("heads, one layer at a time", flush=True)
-    for li in range(len(model.layers)):
-        for h in range(H):
-            with heads_off(model, h, "zero", layers=[li]):
-                add("layer %d, head %d" % (li, h), "layer_heads", "zero", ev(),
-                    layer=li, head=h)
+    groups = head_groups(hop_sets)
+    if groups:
+        print("heads, by group", flush=True)
+    for name, hs in groups:
+        for mode in ("zero", "mean"):
+            with heads_off(model, hs, mode):
+                add("%s (%d heads)" % (name, len(hs)), "groups", mode, ev(),
+                    note="heads " + ",".join(str(x) for x in hs))
 
-    print("path embeddings, adjacency blend, atoms", flush=True)
-    for what, label in (("whole", "path term, whole"),
-                        ("content", "path term, content only (distance kept)"),
-                        ("bond", "path term, bond content")):
+    if len(model.layers) > 1:
+        print("heads, one layer at a time", flush=True)
+        for li in range(len(model.layers)):
+            for h in range(H):
+                with heads_off(model, h, "zero", layers=[li]):
+                    add("layer %d, head %d" % (li, h), "layer_heads", "zero", ev(),
+                        layer=li, head=h)
+
+    test_ds = getattr(test_loader.dataset, "pyg_dataset", test_loader.dataset)
+    has_bonds = getattr(model.path_embedder, "edge_enc", None) is not None and \
+        getattr(test_ds[0], "edge_attr", None) is not None
+    use_blend = bool(getattr(args, "blend_adj_power", False)) and \
+        getattr(model, "mask_type", None) == "adj_power"
+    print("path embeddings%s%s, node features"
+          % (", adjacency blend" if use_blend else "",
+             ", bonds" if has_bonds else ""), flush=True)
+    parts = [("whole", "path term, whole"),
+             ("content", "path term, content only (distance kept)")]
+    if has_bonds:
+        parts.append(("bond", "path term, bond content"))
+    for what, label in parts:
         for mode in ("zero", "mean"):
             with path_off(model, what, mode):
                 add(label, "main", mode, ev())
-    for mode in ("zero", "mean"):
-        with adj_blend_off(model, mode):
-            add("adjacency-power blend", "main", mode, ev())
+    if use_blend:
+        for mode in ("zero", "mean"):
+            with adj_blend_off(model, mode):
+                add("adjacency-power blend", "main", mode, ev())
     for mode in ("zero", "mean"):
         with node_features_off(model, mode):
             add("node (atom) features", "main", mode, ev())
     atoms = split_atom_types(test_loader)
-    maes = []
+    scores = []
     for seed in (0, 1, 2):
         setup, apply = shuffle_atoms(seed)
         setup(atoms)
-        maes.append(ev(apply))
-    mean = sum(maes) / len(maes)
-    sd = math.sqrt(sum((m - mean) ** 2 for m in maes) / max(len(maes) - 1, 1))
+        scores.append(ev(apply))
+    mean = sum(scores) / len(scores)
+    sd = math.sqrt(sum((m - mean) ** 2 for m in scores) / max(len(scores) - 1, 1))
     add("node (atom) features, shuffled", "main", "zero", mean, std=sd, runs=3,
         note="atom types permuted over all test nodes")
 
-    # main rows that repeat a head group, for the chart
-    for h in range(H):
-        src = next(r for r in rows if r["group"] == "heads" and r["mode"] == "zero"
-                   and r.get("head") == h)
-        for mode in ("zero", "mean"):
-            s = next(r for r in rows if r["group"] == "heads" and r["mode"] == mode
-                     and r.get("head") == h)
-            add(s["channel"], "main", mode, s["mae"], note="see Heads")
+    # The head rows repeated as main rows, for the chart: the groups when there
+    # are many heads, the heads themselves when there are few.
+    for src_group in (["groups"] if groups else ["heads"]):
+        for r in [x for x in rows if x["group"] == src_group and x["mode"] == "zero"]:
+            for mode in ("zero", "mean"):
+                s = next(x for x in rows if x["group"] == src_group
+                         and x["mode"] == mode and x["channel"] == r["channel"])
+                add(s["channel"], "main", mode, s["mae"], note="see Heads")
+    if groups:                                   # the global head is its own row
+        for h in [x for x, s in enumerate(hop_sets) if s is None]:
+            for mode in ("zero", "mean"):
+                s = next(x for x in rows if x["group"] == "heads"
+                         and x["mode"] == mode and x.get("head") == h)
+                add(s["channel"], "main", mode, s["mae"], note="see Heads")
 
     print("sanity: everything off", flush=True)
     for mode in ("zero", "mean"):
         with contextlib.ExitStack() as st:
-            for h in range(H):
-                st.enter_context(heads_off(model, h, mode))
+            st.enter_context(heads_off(model, list(range(H)), mode))
             st.enter_context(path_off(model, "whole", mode))
-            st.enter_context(adj_blend_off(model, mode))
+            if use_blend:
+                st.enter_context(adj_blend_off(model, mode))
             st.enter_context(node_features_off(model, mode))
             add("everything off", "sanity", mode, ev())
 
@@ -773,6 +990,11 @@ def run(a):
                 commit=a.commit, params=n_params, hop_sets=str(model.head_hop_sets),
                 epoch=ckpt.get("epoch"), recorded_val=rec_val, recorded_test=rec_test,
                 device=a.device, torch=torch.__version__, dataset=dataset,
+                metric=metric, higher_is_better=bool(higher), trivial_how=trivial_how,
+                figure_name=a.figure_name, block_diag_out=block_diag,
+                edge_flags_off=not (getattr(args, "use_edge_features", False)
+                                    or getattr(args, "use_edge_bias", False)),
+                head_note=head_note, head_groups=[(n, hs) for n, hs in groups],
                 diag_batches=a.diag_batches, version=VERSION,
                 limit_batches=a.limit_batches or None,
                 random_global_prob=getattr(model, "random_global_prob", None),
@@ -791,9 +1013,16 @@ def main(argv=None):
     p.add_argument("--code_dir", help="one snapshot (used internally per child)")
     p.add_argument("--ckpt", required=True)
     p.add_argument("--data_root", required=True,
-                   help="the dataset's folder, e.g. .../data/ZINC12k")
-    p.add_argument("--zinc_root", help="the raw PyG dataset folder, e.g. .../data/ZINC "
-                                       "(default: a sibling of --data_root named ZINC)")
+                   help="the dataset's folder, the one with dist_cache in it, "
+                        "e.g. .../data/ZINC12k or .../data/Peptides-func")
+    p.add_argument("--raw_roots", action="append", default=[],
+                   help="a raw PyG dataset folder to link as well, e.g. .../data/ZINC "
+                        "or .../data/peptides-func; repeatable, comma lists allowed. "
+                        "Default: the folders next to --data_root whose name matches "
+                        "the dataset.")
+    p.add_argument("--zinc_root", help="old name of --raw_roots; still accepted")
+    p.add_argument("--figure_name", default="fingerprint.png",
+                   help="the chart's file name under <out>/figures")
     p.add_argument("--out", required=True)
     p.add_argument("--device", default="cpu")
     p.add_argument("--num_workers", type=int, default=0)
@@ -821,11 +1050,9 @@ def main(argv=None):
     a.out = os.path.abspath(os.path.expanduser(a.out))
     a.ckpt = os.path.abspath(os.path.expanduser(a.ckpt))
     a.data_root = os.path.abspath(os.path.expanduser(a.data_root))
-    if a.zinc_root is None:
-        sibling = os.path.join(os.path.dirname(a.data_root), "ZINC")
-        a.zinc_root = sibling if os.path.isdir(sibling) else None
-    else:
-        a.zinc_root = os.path.abspath(os.path.expanduser(a.zinc_root))
+    given = list(a.raw_roots) + ([a.zinc_root] if a.zinc_root else [])
+    a.raw_roots = [os.path.abspath(os.path.expanduser(d.strip()))
+                   for group in given for d in group.split(",") if d.strip()]
     os.makedirs(a.out, exist_ok=True)
     tmp = os.path.join(a.out, "tmp")
     os.makedirs(tmp, exist_ok=True)
