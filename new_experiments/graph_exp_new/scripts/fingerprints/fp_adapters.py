@@ -33,7 +33,8 @@ class Setup:
 DATASETS = {
     "pattern": {"title": "PATTERN", "model": "R7", "metric": "weighted accuracy",
                 "higher": True, "revs": ["a04d062"], "tol": 5e-4},
-    "func": {"title": "peptides-func", "model": "G16a", "metric": "AP", "higher": True,
+    "func": {"title": "peptides-func", "model": "train_hop_v2, 1 layer, 30 hop heads",
+             "metric": "macro AP", "higher": True,
              "revs": ["a04d062", "9f94fd5", "bca9cf1", "32c09a9"], "tol": 2e-3},
     "struct": {"title": "peptides-struct", "model": "Optuna #103 (PART A)", "metric": "MAE",
                "higher": False, "revs": ["6909918"], "tol": 5e-4},

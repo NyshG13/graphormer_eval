@@ -10,13 +10,21 @@
  "recorded": 0.10413206643052399,
  "trivial": 1.5768,
  "scores": {
+  "head 0|zero": 0.9993,
   "heads: hops 1-2|zero": 0.9993,
+  "head 0|mean": 0.6582,
   "heads: hops 1-2|mean": 0.6582,
+  "head 1|zero": 0.2823,
   "heads: hops 3-4|zero": 0.2823,
+  "head 1|mean": 0.2987,
   "heads: hops 3-4|mean": 0.2987,
+  "head 2|zero": 0.1682,
   "heads: hops 5|zero": 0.1682,
+  "head 2|mean": 0.1938,
   "heads: hops 5|mean": 0.1938,
+  "head 3|zero": 0.4186,
   "heads: global|zero": 0.4186,
+  "head 3|mean": 0.3096,
   "heads: global|mean": 0.3096,
   "path term, whole|zero": 1.3008,
   "path term, whole|mean": 3.1615,
@@ -30,15 +38,7 @@
   "node features|mean": 1.7934,
   "everything off|zero": 6.3902,
   "everything off|mean": 3.9332,
-  "node features|shuffle": 1.9573,
-  "head 0|zero": 0.9993,
-  "head 0|mean": 0.6582,
-  "head 1|zero": 0.2823,
-  "head 1|mean": 0.2987,
-  "head 2|zero": 0.1682,
-  "head 2|mean": 0.1938,
-  "head 3|zero": 0.4186,
-  "head 3|mean": 0.3096
+  "node features|shuffle": 1.9573
  },
  "summary": {
   "hop_sets": [
@@ -58,20 +58,6 @@
    ],
    null
   ],
-  "head_groups": {
-   "hops 1-2": [
-    0
-   ],
-   "hops 3-4": [
-    1
-   ],
-   "hops 5": [
-    2
-   ],
-   "global": [
-    3
-   ]
-  },
   "path_gates": [
    -0.9003,
    0.9327,
@@ -111,7 +97,33 @@
    0.93,
    0.925,
    0.857
-  ]
+  ],
+  "path_by_head": {
+   "ratio": [
+    4.2865,
+    5.1656,
+    4.0135,
+    2.9158
+   ],
+   "share": [
+    0.8849,
+    0.9695,
+    0.9906,
+    0.9178
+   ],
+   "out_share": [
+    0.3305,
+    0.2066,
+    0.2946,
+    0.1684
+   ],
+   "hops": [
+    "[0, 1, 2]",
+    "[0, 3, 4]",
+    "[0, 5]",
+    "GLOBAL"
+   ]
+  }
  },
  "limit": 0,
  "device": "cuda",

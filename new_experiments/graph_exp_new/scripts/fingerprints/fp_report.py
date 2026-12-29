@@ -17,7 +17,7 @@ RELIES = 10.0          # % of the gap to trivial, in BOTH versions of "off"
 DISAGREE = 10.0        # points between the two versions that get a mark
 FEATURE_ROWS = ("node features", "text: title + abstract", "text: LLM explanation")
 ORDER = ["heads: self", "heads: 1", "heads: 2", "heads: 3-5", "heads: 6-10", "heads: 11+",
-         "heads: global", "messages: self", "messages: 1", "messages: 2", "messages: 3-5",
+         "heads: 11-20", "heads: 21-29", "heads: global", "messages: self", "messages: 1", "messages: 2", "messages: 3-5",
          "messages: 6-10", "messages: 11+", "messages: global head(s)",
          "all messages between nodes",
          "path term, whole", "path term, content only", "edge features (in the path term)",
@@ -74,7 +74,7 @@ def fmt(c, digits=1):
 def label(row):
     if row.startswith("heads: hops"):
         hops = row[len("heads: hops"):].strip()
-        return f"heads: hop {hops}" if "-" not in hops else f"heads: hops (mixed) {hops}"
+        return f"heads: hop {hops}" if "-" not in hops else f"heads: hops {hops}"
     return (row.replace("heads: ", "heads: hop ").replace("messages: ", "messages: hop ")
             .replace("hop global", "global").replace("hop self", "self only"))
 
@@ -115,6 +115,104 @@ def zinc_profile(runs, rows):
             f"{min(deep)} on the keys have grown and the two are comparable.", ""]
 
 
+GROUPS_FUNC = [("heads: hops 1-2", "1-2"), ("heads: 3-5", "3-5"),
+               ("heads: 6-10", "6-10"), ("heads: 11-20", "11-20"),
+               ("heads: 21-29", "21-29")]
+
+
+def func_profile(runs, rows, struct=None):
+    """The extra paragraphs for peptides-func: one head per hop, one layer."""
+    r = runs[0]
+    rank = ", ".join(f"{label(x)} ({v:.0f}%)" for v, x in
+                     sorted(((robust(runs, x), x) for x in rows
+                             if cell(runs, x, main_how(x))), reverse=True))
+    hops = r["summary"]["hop_sets"]
+    single = {h: norm(r, r["scores"][f"head {h}|zero"])
+              for h in range(len(hops)) if f"head {h}|zero" in r["scores"]}
+    rest = {h: v for h, v in single.items() if hops[h] is not None}
+    worst = max(rest, key=rest.get)
+    parts = []
+    for row, name in GROUPS_FUNC:
+        c = cell(runs, row, "zero")
+        if c is None:
+            continue
+        lo, hi = (int(x) for x in name.split("-"))
+        inside = [v for h, v in rest.items()
+                  if hops[h] is not None and lo <= max(hops[h]) <= hi]
+        parts.append(f"{name}: {c[0]:.0f}% together, {sum(inside):.0f}% added up")
+    ph = r["summary"].get("path_by_head", {})
+    glob = [i for i, h in enumerate(ph.get("hops", [])) if h == "GLOBAL"]
+    out = ["### peptides-func", "",
+           f"One seed, one layer, and run by the separate tool `{r['tool']}` on "
+           f"{r['machine']} (the training tree itself, uncommitted; checkpoint "
+           f"`{r['ckpt']}`, torch {r['torch']}; the gate reproduced the recorded "
+           f"val 0.7440 and test 0.7379 to within 1e-4). Its own full tables are in "
+           "[peptides_func/REPORT.md](peptides_func/REPORT.md).", "",
+           f"Ranked by the smaller of the two versions of off: {rank}.", "",
+           "**Atom features carry the task.** Shuffling the atom types across the test "
+           "set costs 88% of the gap and zeroing them 96%: this model's answer is mostly "
+           "a function of which residues a peptide is made of. Everything the attention "
+           "does sits in the remaining tenth or so.", "",
+           "**The distance it uses is long.** The hop groups rise with distance - "
+           + "; ".join(f"{label(row)} {cell(runs, row, 'zero')[0]:.0f}%"
+                       for row, _ in GROUPS_FUNC if cell(runs, row, "zero"))
+           + f", and the global head {robust(runs, 'heads: global'):.0f}%. The far groups "
+           "cost two to twenty times the near ones, which is the long-range reading "
+           "LRGB describes.", "",
+           "**No single head matters, the band does.** The worst single head costs "
+           f"{rest[worst]:.1f}% (hop {max(hops[worst])}) and most cost under 1.5%, yet "
+           "the groups cost far more than their heads added up (" + "; ".join(parts) +
+           "). Neighbouring hops back each other up: take one away and the others still "
+           "see roughly the same part of the chain, which is the same pattern PATTERN "
+           "shows for its near heads.", ""]
+    if glob:
+        g = glob[0]
+        out += ["**The global head is the path term's head.** The learned path gate is "
+                f"{r['summary']['path_gates'][0]:.2f} for the layer, but the heads do not "
+                "use it equally: the global head takes "
+                f"{ph['share'][g]:.0%} of its output from the path term and has "
+                f"|gP|/|k| = {ph['ratio'][g]:.2f}, against "
+                f"{min(ph['share'][i] for i in range(len(ph['share'])) if i != g):.0%}-"
+                f"{max(ph['share'][i] for i in range(len(ph['share'])) if i != g):.0%} and "
+                f"{min(ph['ratio'][i] for i in range(len(ph['ratio'])) if i != g):.2f}-"
+                f"{max(ph['ratio'][i] for i in range(len(ph['ratio'])) if i != g):.2f} for "
+                "the hop heads. The hop heads attend by content and let the mask decide "
+                "the distance; the global head, which sees every pair, is told the "
+                "distance and the path by the path embeddings - that is where its "
+                "structure comes from. It also has the largest share of the attention "
+                f"output ({ph['out_share'][g]:.1%} against about "
+                f"{st.mean(ph['out_share'][i] for i in range(len(ph['out_share'])) if i != g):.1%} "
+                "each for the others), and removing the whole path term costs more "
+                "(18%) than removing that head (7%).", ""]
+    if struct:
+        out += ["**Against peptides-struct.** Same molecules, a different task, and a "
+                "different model (Optuna #103 PART A: 4 layers, 16 heads each covering a "
+                "band of hops, 4 seeds). Both fingerprints come out long-range, and "
+                "neither relies on its near heads: hops 1-2 cost "
+                f"{robust(runs, 'heads: hops 1-2'):.0f}% here and "
+                f"{robust(struct, 'messages: 1'):.0f}% there. They differ in how much is "
+                "left for attention at all. On struct, node features cost "
+                f"{robust(struct, 'node features'):.0f}% and the distance channels are "
+                f"the biggest single thing in the model (messages from 11 hops or more "
+                f"{robust(struct, 'messages: 11+'):.0f}%, the heads that carry them "
+                f"{robust(struct, 'heads: 11+'):.0f}%). On func, node features cost "
+                f"{robust(runs, 'node features'):.0f}% and the best distance channel "
+                f"{robust(runs, 'heads: 11-20'):.0f}%. Read carefully: a regression over "
+                "11 geometric targets needs the shape of the whole peptide, while the ten "
+                "function labels are close to a question about which residues are "
+                "present, so the gap is what the two tasks ask for. But the design "
+                "differs too - 4 layers against 1, bands of hops against one hop per "
+                "head, and struct has message-level rows that func's tool does not "
+                "measure - so some of the distance between the two columns is the model, "
+                "not the task.", ""]
+    out += ["**Caveats.** One layer, so there is no later layer to make up for a loss "
+            "and the numbers are a cleaner read than on a deep model - but also one "
+            "seed, and *relies on* is not *needs*: a channel can be redundant at test "
+            "time and still have been necessary to train. The edge-feature row is -0.1%, "
+            "i.e. the bond types inside the path term do nothing measurable here.", ""]
+    return out
+
+
 def robust(runs, row):
     """The smaller normalised drop of the versions of 'off' that were run."""
     c = [cell(runs, row, h) for h in ("zero", "mean", "shuffle")]
@@ -128,7 +226,12 @@ def relied(runs, rows):
 
 
 def profile(d, runs, rows):
-    msg = [r for r in rows if not r.startswith("heads:")]
+    # Where a model has message rows, they are the cleaner view of distance and
+    # the head rows would only repeat them. Where it has none (the fingerprint_v2
+    # tool does not measure messages), the head rows are the distance channels.
+    has_messages = any(r.startswith("messages:") and cell(runs, r, "zero")
+                       for r in rows)
+    msg = [r for r in rows if not (has_messages and r.startswith("heads:"))]
     top = relied(runs, msg)
     if not top:
         return (f"No single channel costs {RELIES:.0f}% of the gap in every version of off: "
@@ -138,15 +241,18 @@ def profile(d, runs, rows):
 
 
 def known(d, runs):
-    far = max(robust(runs, "messages: 6-10"), robust(runs, "messages: 11+"))
-    near = max(robust(runs, "messages: 1"), robust(runs, "messages: 2"))
+    far = max(robust(runs, "messages: 6-10"), robust(runs, "messages: 11+"),
+              robust(runs, "heads: 11-20"), robust(runs, "heads: 21-29"))
+    near = max(robust(runs, "messages: 1"), robust(runs, "messages: 2"),
+               robust(runs, "heads: hops 1-2"), robust(runs, "heads: 3-5"))
     gcn, node = robust(runs, "2-hop GCN branch"), robust(runs, "node features")
     g = robust(runs, "messages: global head(s)")
     def verdict(ok):
         return "**Agrees.**" if ok else "**Disagrees.**"
     if d in ("func", "struct"):
-        return (f"{verdict(far >= RELIES)} Known as long-range (LRGB). Messages from 6 or more "
-                f"hops away cost at most {far:.0f}% of the gap, from hops 1-2 {near:.0f}%, "
+        g = max(g, robust(runs, "heads: global"))
+        return (f"{verdict(far >= RELIES)} Known as long-range (LRGB). Attention beyond 6 hops "
+                f"costs at most {far:.0f}% of the gap, hops 1-2 {near:.0f}%, "
                 f"global head(s) {g:.0f}%.")
     if d == "pattern":
         s = max(robust(runs, "RWSE"), robust(runs, "RRWP"))
@@ -165,6 +271,27 @@ def known(d, runs):
 
 
 # -------------------------------------------------------------------- figures
+def per_head_path(summary):
+    """One sentence on how the path term is shared between the heads, when the
+    run recorded it per head (the fingerprint_v2 tool does)."""
+    ph = summary.get("path_by_head")
+    if not ph:
+        return ""
+    glob = [i for i, h in enumerate(ph["hops"]) if h == "GLOBAL"]
+    rest = [i for i, h in enumerate(ph["hops"]) if h != "GLOBAL"]
+    if not rest:
+        return ""
+    def rng(key, idx):
+        v = [ph[key][i] for i in idx]
+        return f"{min(v):.2f}-{max(v):.2f}" if len(v) > 1 else f"{v[0]:.2f}"
+    out = (f" Share of a head's attention output carried by the path term: "
+           f"{rng('share', rest)} for the hop heads")
+    if glob:
+        out += (f", {rng('share', glob)} for the global head (|gP|/|k| "
+                f"{rng('ratio', rest)} against {rng('ratio', glob)})")
+    return out + "."
+
+
 def _axes(plt, w, h):
     plt.rcParams.update({"font.family": "sans-serif", "font.size": 9, "text.color": INK,
                          "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK,
@@ -304,8 +431,12 @@ def build(folder, quick):
             "- n/a: the model does not have this channel.",
             f"- †: replacing the channel by its test-set mean gives a result more than "
             f"{DISAGREE:.0f} points away, so read that cell with care (table below).",
-            "- **Heads** rows switch whole heads off, grouped by the bin that holds most of the "
-            "head's hops. A head that covers several bins equally is listed as mixed.",
+            "- **Heads** rows switch whole heads off: every head that reads that range of "
+            "distances, so one head where a head covers the whole range (PATTERN, "
+            "peptides-struct, ZINC) and several heads where each head reads one distance "
+            "(peptides-func, which has one head per hop and switches the whole group off "
+            "together). Where a head's own hops do not line up with a bin, it is listed "
+            "under the bin that holds most of them.",
             "- **Messages** rows remove what restricted heads receive from nodes at that exact "
             "distance, whichever head carries it. They are the cleaner view of distance.",
             "- **All messages between nodes** turns off every distance, the global heads (their "
@@ -332,6 +463,8 @@ def build(folder, quick):
     for d, runs in data.items():
         out += [f"- **{DATASETS[d]['title']}.** {profile(d, runs, rows)} {known(d, runs)}"]
     out += [""]
+    if "func" in data:
+        out += func_profile(data["func"], rows, data.get("struct"))
     if "zinc" in data:
         out += zinc_profile(data["zinc"], rows)
     out += ["## Sanity checks", "",
@@ -358,6 +491,9 @@ def build(folder, quick):
         out += [f"**Not covered: {', '.join(missing)}** (no usable checkpoint).", ""]
     if status.get("failed"):
         out += [f"**Failed checkpoints:** {', '.join(status['failed'])}.", ""]
+    if "struct" in data:
+        out += ["peptides-struct is the **Optuna #103 (PART A)** model (4 seeds). If a newer "
+                "struct model is reported, this row is the one to replace.", ""]
     if "cora_pub" in data or "cora_602020" in data:
         out += ["Cora uses the **v1** models. The reported v2 models were saved without weights; "
                 "v1 has the same architecture and features with slightly different tuning.", ""]
@@ -390,6 +526,7 @@ def build(folder, quick):
         prom = [st.mean(x["promoted"][h] for x in s) for h in range(len(s[0]["promoted"]))]
         pr = [f"head {h} ({v:.0%})" for h, v in enumerate(prom)
               if s[0]["hop_sets"][h] is not None and v > .05]
+        head_path = per_head_path(s[0])
         out += [f"- **{DATASETS[d]['title']}.** |path gate| per layer: "
                 + (" / ".join(f"{v:.3f}" for v in g) if g else "n/a")
                 + ". MERW gate and degree-scaler theta2: n/a."
@@ -404,9 +541,10 @@ def build(folder, quick):
                    + " / ".join(f"{v:.2f}" for v in s[0]["path_share_by_layer"])
                    + "; |gP|/|k| per layer: "
                    + " / ".join(f"{v:.1f}" for v in s[0]["path_over_key_by_layer"]) + "."
-                   if s[0].get("path_share_by_layer") else "")
+                   if s[0].get("path_share_by_layer") and not head_path else "")
                 + (" Restricted heads that act as global heads, because a graph has no pair at "
-                   f"their distances (share of graphs): {', '.join(pr)}." if pr else "")]
+                   f"their distances (share of graphs): {', '.join(pr)}." if pr else "")
+                + head_path]
     out += ["", "## One head off at a time", ""]
     for d, runs in data.items():
         if plt:

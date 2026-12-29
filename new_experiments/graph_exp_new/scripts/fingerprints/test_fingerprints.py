@@ -259,7 +259,13 @@ def report_test():
                                    "path_gates": [-.9, .9], "gcn_share": 0,
                                    "promoted": [0, 0, 0, 0], "attention_mass_restricted": {},
                                    "path_over_key_by_layer": [4.1, 1.5],
-                                   "path_share_by_layer": [.94, .86]}}, f)
+                                   "path_share_by_layer": [.94, .86],
+                                   "path_by_head": {
+                                       "hops": ["[0, 1, 2]", "[0, 3, 4]", "[0, 5]",
+                                                "GLOBAL"],
+                                       "ratio": [.4, .3, .2, 1.1],
+                                       "share": [.3, .4, .5, .8],
+                                       "out_share": [.25, .25, .25, .25]}}}, f)
         R.build(t, False)
         with open(os.path.join(t, "REPORT.md"), encoding="utf-8") as f:
             text = f.read()
@@ -272,6 +278,15 @@ def report_test():
         assert "| heads: hop 5 | n/a | 1.3 |" in text          # single hop: not called mixed
         assert "| adjacency-power blend | n/a | 13.3 |" in text
         assert "### ZINC" in text and "fingerprint_v2.py" in text
+        # a head row is named after the distances it removes, not "mixed"
+        assert "| heads: hops 1-2 | n/a | 33.3 |" in text
+        # with no message rows, the head rows count as distance channels
+        assert "node features (60%), path term, whole (53%)" in text
+        assert "heads: hops 1-2 (33%). **Agrees.**" in text
+        # the per-head path numbers, when the run recorded them
+        assert ("Share of a head's attention output carried by the path term: "
+                "0.30-0.50 for the hop heads, 0.80 for the global head "
+                "(|gP|/|k| 0.20-0.40 against 1.10).") in text
         assert "layers 0-0 are the ones where the path term dominates" in text
     print("ok  report", flush=True)
 
