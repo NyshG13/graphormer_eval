@@ -146,7 +146,7 @@ def heatmap(plt, data, rows, path):
     for x, (d, runs) in enumerate(data.items()):
         for y, row in enumerate(rows):
             c = cell(runs, row, main_how(row))
-            v = 0.0 if c is None else min(max(c[0] / 100, 0), 1)
+            v = 0.0 if c is None else min(max(c[0] / 100, 0.0), 1.0)
             ax.add_patch(Rectangle((x + .015, y + .04), .97, .92, lw=0,
                                    facecolor="#f4f4f4" if c is None else cmap(v)))
             ax.text(x + .5, y + .5, "n/a" if c is None else f"{round(c[0]) + 0}", ha="center",
