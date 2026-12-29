@@ -1,0 +1,52 @@
+{
+ "checkpoints": {
+  "pattern": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "func": [],
+  "struct": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "zinc": [],
+  "cora_pub": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "cora_602020": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ]
+ },
+ "failed": [
+  "pattern_s0",
+  "pattern_s1",
+  "pattern_s2",
+  "pattern_s3",
+  "struct_s0",
+  "struct_s1",
+  "struct_s2",
+  "struct_s3"
+ ]
+}

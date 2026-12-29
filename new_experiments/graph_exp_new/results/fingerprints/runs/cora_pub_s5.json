@@ -1,0 +1,197 @@
+{
+ "dataset": "cora_pub",
+ "ckpt": "s5/best_Cora.pt",
+ "rev": "0208592",
+ "seed": 5,
+ "metric": "accuracy",
+ "higher": true,
+ "base": 0.844,
+ "recorded": 0.844,
+ "trivial": 0.319,
+ "scores": {
+  "heads: self|zero": 0.841,
+  "heads: self|mean": 0.848,
+  "heads: 1|zero": 0.824,
+  "heads: 1|mean": 0.772,
+  "heads: 2|zero": 0.831,
+  "heads: 2|mean": 0.817,
+  "heads: 3-5|zero": 0.845,
+  "heads: 3-5|mean": 0.851,
+  "messages: self|zero": 0.831,
+  "messages: self|mean": 0.821,
+  "messages: 1|zero": 0.834,
+  "messages: 1|mean": 0.829,
+  "messages: 2|zero": 0.828,
+  "messages: 2|mean": 0.82,
+  "messages: 3-5|zero": 0.843,
+  "messages: 3-5|mean": 0.849,
+  "2-hop GCN branch|zero": 0.844,
+  "2-hop GCN branch|mean": 0.844,
+  "node features|zero": 0.13,
+  "node features|mean": 0.319,
+  "head 0|zero": 0.841,
+  "head 0|mean": 0.848,
+  "head 1|zero": 0.842,
+  "head 1|mean": 0.847,
+  "head 2|zero": 0.847,
+  "head 2|mean": 0.844,
+  "head 3|zero": 0.841,
+  "head 3|mean": 0.843,
+  "head 4|zero": 0.843,
+  "head 4|mean": 0.846,
+  "head 5|zero": 0.842,
+  "head 5|mean": 0.838,
+  "head 6|zero": 0.839,
+  "head 6|mean": 0.837,
+  "head 7|zero": 0.845,
+  "head 7|mean": 0.851,
+  "everything off|zero": 0.13,
+  "everything off|mean": 0.319,
+  "node features|shuffle": 0.20533333333333334,
+  "text: title + abstract|zero": 0.809,
+  "text: title + abstract|mean": 0.792,
+  "text: title + abstract|shuffle": 0.7553333333333333,
+  "text: LLM explanation|zero": 0.81,
+  "text: LLM explanation|mean": 0.771,
+  "text: LLM explanation|shuffle": 0.6663333333333333
+ },
+ "summary": {
+  "hop_sets": [
+   [
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ]
+  ],
+  "head_groups": {
+   "self": [
+    0
+   ],
+   "1": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "2": [
+    5,
+    6
+   ],
+   "3-5": [
+    7
+   ]
+  },
+  "path_gates": [],
+  "gcn_share": 0.5,
+  "attention_mass": {
+   "self": [
+    1.0,
+    0.28785015878156156,
+    0.2835832085884128,
+    0.2935955999873061,
+    0.2862359276550383,
+    0.17716007429880792,
+    0.17267681893781156,
+    0.12651751136498052
+   ],
+   "1": [
+    0.0,
+    0.7121498186796067,
+    0.7164167801421714,
+    0.7064044000126939,
+    0.7137640948837933,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "2": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.8228399144317762,
+    0.8273231585233567,
+    0.0
+   ],
+   "3-5": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.8734824604614799
+   ],
+   "6-10": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "11+": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "attention_mass_restricted": {
+   "self": 0.32845241245173984,
+   "1": 0.3560918867147832,
+   "2": 0.2062703841193916,
+   "3-5": 0.10918530755768499,
+   "6-10": 0.0,
+   "11+": 0.0
+  },
+  "promoted": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "limit": 0,
+ "device": "cuda:0",
+ "torch": "1.13.1",
+ "seconds": 5.1
+}
