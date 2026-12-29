@@ -176,6 +176,12 @@ def load_snapshot(code_dir):
     return ns
 
 
+def is_oom(e):
+    """True for a CUDA out-of-memory error, whatever torch version raised it."""
+    return (type(e).__name__ == "OutOfMemoryError"
+            or "out of memory" in str(e).lower())
+
+
 def torch_load(path):
     import torch
     try:
@@ -185,9 +191,16 @@ def torch_load(path):
 
 
 # ------------------------------------------------------------------- the model
-def build(ns, ckpt, device, num_workers):
+def build(ns, ckpt, device, num_workers, batch_size=0):
     """Loaders, task and model exactly as training built them, with the
-    checkpoint's own saved args."""
+    checkpoint's own saved args.
+
+    batch_size overrides the one the model was trained with. Nothing in the
+    model depends on how graphs are grouped into batches - every graph is
+    masked to itself and pooled on its own - so this only changes how much
+    memory one forward pass needs. The gate checks it: the recorded val and
+    test scores still have to come out.
+    """
     tr = ns["train_hop_v2"]
     args = tr.build_parser().parse_args([])
     saved = dict(ckpt.get("args") or {})
@@ -195,6 +208,11 @@ def build(ns, ckpt, device, num_workers):
     for k, v in saved.items():
         setattr(args, k, v)
     args.device = device
+    if batch_size:
+        print("batch size %d instead of the trained %s (memory only; the gate "
+              "checks the scores are the same)" % (batch_size, args.batch_size),
+              flush=True)
+        args.batch_size = batch_size
     args.num_workers = num_workers
     args.dist_mask_workers = max(1, num_workers)
     args.checkpoint = None
@@ -811,7 +829,8 @@ def run(a):
     if not raw_roots:
         parent = os.path.dirname(a.data_root)
         near = [n for n in sorted(os.listdir(parent))[:40]
-                if os.path.isdir(os.path.join(parent, n))]
+                if os.path.isdir(os.path.join(parent, n))] \
+            if os.path.isdir(parent) else []
         print("  no raw dataset folder was found next to --data_root. If the "
               "dataset cannot be loaded, name it with --raw_roots. Folders "
               "there: %s" % ", ".join(near), flush=True)
@@ -828,7 +847,7 @@ def run(a):
     built, first_error = None, None
     for i in range(len(steps) + 1):
         try:
-            built = build(ns, ckpt, a.device, a.num_workers)
+            built = build(ns, ckpt, a.device, a.num_workers, a.batch_size)
             break
         except Exception as e:
             if first_error is None:
@@ -1026,6 +1045,10 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--device", default="cpu")
     p.add_argument("--num_workers", type=int, default=0)
+    p.add_argument("--batch_size", type=int, default=0,
+                   help="evaluate in batches of this size instead of the one "
+                        "the model was trained with. Only changes how much "
+                        "memory a forward pass needs, not the scores.")
     p.add_argument("--dataset", default="ZINC12k")
     p.add_argument("--recorded_val", type=float)
     p.add_argument("--recorded_test", type=float)
@@ -1060,7 +1083,19 @@ def main(argv=None):
     os.environ["TMP"] = os.environ["TEMP"] = tmp
 
     if a.code_dir:
-        return run(a)
+        try:
+            return run(a)
+        except Exception as e:                   # the parent prints the summary
+            import traceback
+            traceback.print_exc()
+            if is_oom(e):
+                print("\nOUT OF MEMORY on %s. This is not a failed gate: the "
+                      "model never finished a forward pass. Use a GPU that is "
+                      "free (nvidia-smi), or evaluate in smaller batches "
+                      "(--batch_size 16, or BATCH=16 for the shell script)."
+                      % a.device, flush=True)
+                return 4
+            return 1
 
     if not a.code_dirs:
         p.error("give --code_dirs or --code_dir")
@@ -1089,12 +1124,23 @@ def main(argv=None):
         if r.returncode == 0:
             chosen = d
             break
+        if r.returncode == 4:                    # no memory: the next snapshot
+            break                                # will not fare any better
     if chosen is None:
-        print("\nNo snapshot reproduced the recorded scores. Return codes: %s"
-              % results, flush=True)
-        print("Copy these to look at: the checkpoint, and each snapshot's "
-              "train_hop_v2.py, model_hop_masked_light_v2.py, data.py, "
-              "metrics_hop_v2.py, models.py, optim_utils.py.", flush=True)
+        codes = {0: "gate passed", 3: "gate failed", 4: "out of memory"}
+        print("\nNo snapshot was used. What happened to each:", flush=True)
+        for d, rc in results:
+            print("  %-60s %s" % (d, codes.get(rc, "crashed (exit %d)" % rc)),
+                  flush=True)
+        if any(rc == 4 for _, rc in results):
+            print("\nNothing is wrong with the model or the code: the GPU did "
+                  "not have room. Pick a free GPU, or run with smaller "
+                  "evaluation batches (BATCH=16).", flush=True)
+            return 4
+        if all(rc == 3 for _, rc in results):
+            print("Copy these to look at: the checkpoint, and each snapshot's "
+                  "train_hop_v2.py, model_hop_masked_light_v2.py, data.py, "
+                  "metrics_hop_v2.py, models.py, optim_utils.py.", flush=True)
         return 3
     print("\n== using %s" % chosen, flush=True)
     return subprocess.run([sys.executable, os.path.abspath(__file__),

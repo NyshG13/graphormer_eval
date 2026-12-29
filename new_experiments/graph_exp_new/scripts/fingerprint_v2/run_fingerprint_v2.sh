@@ -19,6 +19,10 @@
 #   DATA     the folder with dist_cache in it (e.g. $REPO/data/Peptides-func)
 #   RAW      extra raw PyG dataset folders, comma separated (default: found
 #            next to DATA by name, e.g. data/peptides-func, data/ZINC)
+#   BATCH    evaluate in batches of this size (default: the trained one for
+#            zinc, 16 for func). Memory only: every graph is masked and pooled
+#            on its own, so the scores do not depend on it, and the gate
+#            checks that.
 #   OUT      where everything is written
 #   ORDER    code snapshots to try, in order. An entry is
 #              worktree  a copy of $REPO's working tree (uncommitted edits too)
@@ -40,6 +44,7 @@ case "$TASK" in
     DATA="${DATA:-$REPO/data/ZINC12k}"
     ORDER="${ORDER:-f34ed95,10862c5,c794823}"
     FIGURE="${FIGURE:-fingerprint.png}"
+    BATCH="${BATCH:-0}"
     ;;
   func)
     OUT="${OUT:-$HOME/fingerprint_func_v2}"
@@ -47,6 +52,8 @@ case "$TASK" in
     DATA="${DATA:-$REPO/data/Peptides-func}"
     ORDER="${ORDER:-worktree,HEAD,auto}"
     FIGURE="${FIGURE:-fingerprint_func.png}"
+    BATCH="${BATCH:-16}"      # a peptide path tensor is (B, N, N, 240): 64
+                              # graphs of 444 nodes want ~9 GB in one go
     ;;
   *) echo "unknown TASK $TASK (use zinc or func)"; exit 1 ;;
 esac
@@ -69,12 +76,23 @@ RAW_ARGS=()
 mkdir -p "$OUT/tmp" || exit 1
 export TMPDIR="$OUT/tmp" TMP="$OUT/tmp" TEMP="$OUT/tmp"
 export PYTHONUNBUFFERED=1 CUDA_DEVICE_ORDER=PCI_BUS_ID OMP_NUM_THREADS=1
+export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 if [ "$DEVICE" = cuda ]; then
   export CUDA_VISIBLE_DEVICES="$GPUS"          # cuda:0 inside = this GPU
   DEV=cuda
 else
   export CUDA_VISIBLE_DEVICES=-1
   DEV=cpu
+fi
+
+# Say what is already on the chosen GPU: one busy GPU is the usual reason a
+# run dies, and it looks like a model problem in the log if nobody checked.
+if [ "$DEVICE" = cuda ] && command -v nvidia-smi >/dev/null 2>&1; then
+  echo "== GPU $GPUS now:"
+  nvidia-smi --id="$GPUS" \
+    --query-gpu=index,name,memory.used,memory.total,utilization.gpu \
+    --format=csv 2>/dev/null || nvidia-smi --query-gpu=index,memory.used,memory.total \
+    --format=csv
 fi
 
 [ -f "$CKPT" ] || { echo "no checkpoint at $CKPT"; exit 1; }
@@ -162,13 +180,24 @@ for try in 1 2 3; do
       "${CODE_ARGS[@]}" --ckpt "$CKPT" --data_root "$DATA" \
       ${RAW_ARGS+"${RAW_ARGS[@]}"} \
       --out "$OUT" --device "$DEV" --num_workers 0 --figure_name "$FIGURE" \
+      --batch_size "$BATCH" \
       ${GATE_ARGS+"${GATE_ARGS[@]}"} --commit "$ORDER" $EXTRA
   rc=$?
   [ $rc -eq 0 ] && break
   [ $rc -eq 3 ] && break                       # the gate failed: retrying cannot help
+  [ $rc -eq 4 ] && break                       # no GPU memory: same again next time
   echo "attempt $try failed (exit $rc)"
   sleep 5
 done
+
+if [ "${rc:-1}" -eq 4 ]; then
+  echo
+  echo "FAILED: the GPU ran out of memory. Nothing was wrong with the model."
+  echo "  - check who is on it:  nvidia-smi"
+  echo "  - run on a free GPU:   TASK=$TASK DEVICE=cuda GPUS=<free id> bash $0"
+  echo "  - or in smaller batches: BATCH=8 TASK=$TASK DEVICE=cuda GPUS=$GPUS bash $0"
+  exit 4
+fi
 
 if [ "${rc:-1}" -ne 0 ]; then
   echo
