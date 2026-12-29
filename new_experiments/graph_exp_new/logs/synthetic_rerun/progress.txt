@@ -1,0 +1,71 @@
+[2026-12-29 01:15:50] START  4b_k2_plain_s0 on GPU 1
+[2026-12-29 01:15:50] START  4b_k2_attn_s0 on GPU 3
+[2026-12-29 01:48:35] DONE   4b_k2_plain_s0 on GPU 1 in 32.7 min, test acc 0.846 | total 1.09 GPU-hours
+[2026-12-29 01:48:35] START  4b_k2_plain_s1 on GPU 1
+[2026-12-29 01:51:40] DONE   4b_k2_attn_s0 on GPU 3 in 35.8 min, test acc 0.882 | total 1.19 GPU-hours
+[2026-12-29 01:51:40] START  4b_k2_attn_s1 on GPU 3
+[2026-12-29 02:22:48] DONE   4b_k2_plain_s1 on GPU 1 in 34.2 min, test acc 0.932 | total 2.23 GPU-hours
+[2026-12-29 02:22:48] START  4b_k2_plain_s2 on GPU 1
+[2026-12-29 02:27:17] DONE   4b_k2_attn_s1 on GPU 3 in 35.6 min, test acc 0.768 | total 2.38 GPU-hours
+[2026-12-29 02:27:17] START  4b_k2_attn_s2 on GPU 3
+[2026-12-29 02:56:51] DONE   4b_k2_plain_s2 on GPU 1 in 34.1 min, test acc 0.706 | total 3.37 GPU-hours
+[2026-12-29 02:56:51] START  4b_k5_plain_s0 on GPU 1
+[2026-12-29 03:11:40] DONE   4b_k2_attn_s2 on GPU 3 in 44.4 min, test acc 0.752 | total 3.86 GPU-hours
+[2026-12-29 03:11:40] START  4b_k5_attn_s0 on GPU 3
+[2026-12-29 03:17:44] DONE   4b_k5_plain_s0 on GPU 1 in 20.9 min, test acc 0.664 | total 4.06 GPU-hours
+[2026-12-29 03:17:44] START  4b_k5_plain_s1 on GPU 1
+[2026-12-29 03:28:53] DONE   4b_k5_attn_s0 on GPU 3 in 17.2 min, test acc 0.640 | total 4.43 GPU-hours
+[2026-12-29 03:28:53] START  4b_k5_attn_s1 on GPU 3
+[2026-12-29 03:28:59] DONE   4b_k5_plain_s1 on GPU 1 in 11.3 min, test acc 0.634 | total 4.44 GPU-hours
+[2026-12-29 03:28:59] START  4b_k5_plain_s2 on GPU 1
+[2026-12-29 03:50:58] DONE   4b_k5_plain_s2 on GPU 1 in 22.0 min, test acc 0.674 | total 5.17 GPU-hours
+[2026-12-29 03:50:58] START  4b_k5_attn_s2 on GPU 1
+[2026-12-29 03:59:54] DONE   4b_k5_attn_s1 on GPU 3 in 31.0 min, test acc 0.712 | total 5.47 GPU-hours
+[2026-12-29 03:59:54] START  5_k2_plain_s0 on GPU 3
+[2026-12-29 04:06:46] DONE   4b_k5_attn_s2 on GPU 1 in 15.8 min, test acc 0.654 | total 5.70 GPU-hours
+[2026-12-29 04:06:46] START  5_k2_attn_s0 on GPU 1
+[2026-12-29 04:30:03] DONE   5_k2_plain_s0 on GPU 3 in 30.2 min, test acc 0.782 | total 6.47 GPU-hours
+[2026-12-29 04:30:03] START  5_k2_plain_s1 on GPU 3
+[2026-12-29 04:40:56] DONE   5_k2_attn_s0 on GPU 1 in 34.2 min, test acc 0.924 | total 6.84 GPU-hours
+[2026-12-29 04:40:56] START  5_k2_attn_s1 on GPU 1
+[2026-12-29 04:56:31] DONE   5_k2_plain_s1 on GPU 3 in 26.5 min, test acc 0.770 | total 7.35 GPU-hours
+[2026-12-29 04:56:31] START  5_k2_plain_s2 on GPU 3
+[2026-12-29 05:27:03] DONE   5_k2_attn_s1 on GPU 1 in 46.1 min, test acc 0.944 | total 8.37 GPU-hours
+[2026-12-29 05:27:03] START  5_k2_attn_s2 on GPU 1
+[2026-12-29 05:27:50] DONE   5_k2_plain_s2 on GPU 3 in 31.3 min, test acc 0.886 | total 8.40 GPU-hours
+[2026-12-29 05:27:50] START  7inv_k5_plain_s0 on GPU 3
+[2026-12-29 05:51:45] DONE   7inv_k5_plain_s0 on GPU 3 in 23.9 min, test acc 0.584 | total 9.20 GPU-hours
+[2026-12-29 05:51:45] START  7inv_k5_ties_s0 on GPU 3
+[2026-12-29 06:06:11] DONE   5_k2_attn_s2 on GPU 1 in 39.1 min, test acc 0.928 | total 9.68 GPU-hours
+[2026-12-29 06:06:11] START  7inv_k5_plain_s1 on GPU 1
+[2026-12-29 06:17:51] DONE   7inv_k5_plain_s1 on GPU 1 in 11.7 min, test acc 0.610 | total 10.07 GPU-hours
+[2026-12-29 06:17:51] START  7inv_k5_ties_s1 on GPU 1
+[2026-12-29 07:09:44] DONE   7inv_k5_ties_s0 on GPU 3 in 78.0 min, test acc 0.604 | total 11.80 GPU-hours
+[2026-12-29 07:09:44] START  7inv_k5_plain_s2 on GPU 3
+[2026-12-29 07:27:06] DONE   7inv_k5_plain_s2 on GPU 3 in 17.4 min, test acc 0.562 | total 12.37 GPU-hours
+[2026-12-29 07:27:06] START  7inv_k5_ties_s2 on GPU 3
+[2026-12-29 07:28:22] DONE   7inv_k5_ties_s1 on GPU 1 in 70.5 min, test acc 0.654 | total 12.42 GPU-hours
+[2026-12-29 07:28:22] START  4b_k10_plain_s0 on GPU 1
+[2026-12-29 07:41:07] DONE   4b_k10_plain_s0 on GPU 1 in 12.8 min, test acc 0.604 | total 12.84 GPU-hours
+[2026-12-29 07:41:07] START  4b_k10_attn_s0 on GPU 1
+[2026-12-29 08:09:12] DONE   4b_k10_attn_s0 on GPU 1 in 28.1 min, test acc 0.592 | total 13.78 GPU-hours
+[2026-12-29 08:09:12] START  4b_k10_plain_s1 on GPU 1
+[2026-12-29 08:34:28] DONE   4b_k10_plain_s1 on GPU 1 in 25.3 min, test acc 0.608 | total 14.62 GPU-hours
+[2026-12-29 08:34:28] START  4b_k10_attn_s1 on GPU 1
+[2026-12-29 08:49:18] DONE   4b_k10_attn_s1 on GPU 1 in 14.8 min, test acc 0.618 | total 15.12 GPU-hours
+[2026-12-29 08:49:18] START  4b_k10_plain_s2 on GPU 1
+[2026-12-29 09:17:06] DONE   4b_k10_plain_s2 on GPU 1 in 27.8 min, test acc 0.596 | total 16.04 GPU-hours
+[2026-12-29 09:17:06] START  4b_k10_attn_s2 on GPU 1
+[2026-12-29 09:34:18] DONE   4b_k10_attn_s2 on GPU 1 in 17.2 min, test acc 0.600 | total 16.62 GPU-hours
+[2026-12-29 09:34:18] START  5_k5_plain_s0 on GPU 1
+[2026-12-29 09:42:39] DONE   7inv_k5_ties_s2 on GPU 3 in 135.6 min, test acc 0.714 | total 16.89 GPU-hours
+[2026-12-29 09:42:39] START  5_k5_attn_s0 on GPU 3
+[2026-12-29 09:54:15] DONE   5_k5_plain_s0 on GPU 1 in 19.9 min, test acc 0.578 | total 17.28 GPU-hours
+[2026-12-29 09:54:15] START  5_k5_plain_s1 on GPU 1
+[2026-12-29 10:12:48] DONE   5_k5_plain_s1 on GPU 1 in 18.6 min, test acc 0.560 | total 17.90 GPU-hours
+[2026-12-29 10:12:48] START  5_k5_attn_s1 on GPU 1
+[2026-12-29 10:28:17] DONE   5_k5_attn_s0 on GPU 3 in 45.6 min, test acc 0.570 | total 18.41 GPU-hours
+[2026-12-29 10:28:17] START  5_k5_plain_s2 on GPU 3
+[2026-12-29 10:28:33] DONE   5_k5_attn_s1 on GPU 1 in 15.7 min, test acc 0.580 | total 18.42 GPU-hours
+[2026-12-29 10:28:33] START  5_k5_attn_s2 on GPU 1
+[2026-12-29 10:43:06] DONE   5_k5_plain_s2 on GPU 3 in 14.8 min, test acc 0.558 | total 18.91 GPU-hours
