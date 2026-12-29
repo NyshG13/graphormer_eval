@@ -191,6 +191,22 @@ def case(kind):
         same(off("rrwp", how="mean"), off("rrwp"), "a constant RRWP bias cancels", 1e-4)
         assert "edge" not in e.present
     if kind == "cora":
+        assert e.summary()["gcn_size"] > 0
+        # Uniform attention and no messages: a node sees its own features only. (With
+        # learned attention, neighbours still change the weight a node gives itself.)
+        keys = [p for a in e.attn for p in a.k_proj.parameters()]
+        kept = [p.detach().clone() for p in keys]
+        [p.data.zero_() for p in keys]
+        alone = {f"msg:{g}": "zero" for g in MSG if g != "self"}
+        with e.switched_off(dict(alone, gcn="zero")):
+            before = run()
+            row = batch.x[0].clone()
+            batch.x[0] += 1
+            after = run()
+            batch.x[0] = row
+        same(after[1:], before[1:], "all messages off")
+        assert float((after[0] - before[0]).abs().max()) > 1e-6
+        [p.data.copy_(k) for p, k in zip(keys, kept)]
         moved(off("gcn"), "GCN branch")
         assert "gcn" in e.present
     want = {"pattern": {"node", "path", "path_content", "rwse", "rrwp"},

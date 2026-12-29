@@ -32,6 +32,7 @@ from fp_engine import MSG, Engine  # noqa: E402
 
 SHUFFLES = 3
 NOT_REPRODUCED = 3
+VERSION = 2                    # of the rows; the driver redoes older results
 
 
 def write_json(path, obj):
@@ -106,6 +107,8 @@ def plan(engine, setup):
                 rows.append(("messages: global head(s)", ["msg:global"]))
         elif sum(m for m, g in zip(mass[b], engine.is_global.tolist()) if not g) > 0:
             rows.append((f"messages: {b}", [f"msg:{b}"]))
+    rows.append(("all messages between nodes",
+                 [f"msg:{b}" for b in MSG if b != "self"] + sorted(engine.present & {"gcn"})))
     names = {"path": "path term, whole", "path_content": "path term, content only",
              "edge": "edge features (in the path term)", "edge_bias": "edge bias",
              "rwse": "RWSE", "rrwp": "RRWP", "gcn": "2-hop GCN branch",
@@ -177,7 +180,7 @@ def run(a) -> int:
     if abs(r.score() - base) > 1e-6:
         raise RuntimeError("the model did not return to its unchanged state")
     write_json(a.out, {
-        "dataset": a.dataset, "ckpt": os.path.basename(os.path.dirname(a.ckpt)) + "/"
+        "version": VERSION, "dataset": a.dataset, "ckpt": os.path.basename(os.path.dirname(a.ckpt)) + "/"
         + os.path.basename(a.ckpt), "rev": a.rev, "seed": a.seed, "metric": spec["metric"],
         "higher": spec["higher"], "base": base, "recorded": setup.recorded,
         "trivial": setup.trivial(r.y), "scores": done, "summary": summary,

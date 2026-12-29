@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fp_adapters import DATASETS  # noqa: E402
 
+VERSION = 2                    # as in fp_evaluate.py
 SUB = "new_experiments/graph_exp_new"
 FIXED = {
     "pattern": "checkpoints_pattern_improve_followup/R7_s*.pt",
@@ -127,7 +128,9 @@ def main() -> int:
         name = f"{d}_s{seed}"
         out = os.path.join(a.out, "runs", name + ".json")
         if os.path.exists(out):
-            return note(f"skip   {name} (finished)")
+            with open(out) as f:
+                if json.load(f).get("version", 1) >= VERSION:
+                    return note(f"skip   {name} (finished)")
         where = f"GPU {gpu}" if gpu is not None else "CPU"
         t0, codes = time.time(), []
         for rev in DATASETS[d]["revs"]:

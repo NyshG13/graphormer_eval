@@ -158,8 +158,12 @@ class Engine:
             orig_s = m._sgc_propagate
 
             def sgc(x0, dist_masks, nm):
-                return self._replace("gcn", "gcn", orig_s(x0, dist_masks, nm), nm)
+                out = orig_s(x0, dist_masks, nm)
+                self._size("size:gcn", out, nm)
+                return self._replace("gcn", "gcn", out, nm)
             self._set(m, "_sgc_propagate", sgc)
+            self._hook(m.layers[-1], lambda md, a, out: self._size(
+                "size:trunk", out, self.node_mask))
 
     # ------------------------------------------------------------ replacing
     def _replace(self, channel, key, out, mask=None):
@@ -176,6 +180,11 @@ class Engine:
             return out * 0
         new = self.means[key].to(out.device, out.dtype).expand_as(out)
         return new.clone() if mask is None else new * mask.unsqueeze(-1).to(out.dtype)
+
+    def _size(self, key, x, mask):
+        if self.acc is not None:
+            v = x[mask].float()
+            self.acc.setdefault(key, _Mean()).add((v ** 2).sum(), v.numel())
 
     def _vector(self, channel, key=None):
         return lambda module, args, out: self._replace(channel, key or channel, out)
@@ -325,6 +334,8 @@ class Engine:
             "hop_sets": self.hop_sets, "head_groups": self.head_groups(),
             "path_gates": [float(v) for k, v in sd.items() if k.endswith("path_gate_scale")],
             "gcn_share": float(getattr(self.model, "sgc_alpha", 0.0)),
+            "gcn_size": (float((self.means["size:gcn"] / self.means["size:trunk"]) ** .5)
+                         if "size:gcn" in self.means else None),
             "attention_mass": {b: v.mean(0).tolist() for b, v in mass.items()},
             "attention_mass_restricted": {b: float(v[:, restricted].mean())
                                           for b, v in mass.items()} if restricted.any() else {},

@@ -19,6 +19,7 @@ FEATURE_ROWS = ("node features", "text: title + abstract", "text: LLM explanatio
 ORDER = ["heads: self", "heads: 1", "heads: 2", "heads: 3-5", "heads: 6-10", "heads: 11+",
          "heads: global", "messages: self", "messages: 1", "messages: 2", "messages: 3-5",
          "messages: 6-10", "messages: 11+", "messages: global head(s)",
+         "all messages between nodes",
          "path term, whole", "path term, content only", "edge features (in the path term)",
          "edge bias", "node features", "text: title + abstract", "text: LLM explanation",
          "RWSE", "RRWP", "2-hop GCN branch"]
@@ -263,6 +264,11 @@ def build(folder, quick):
             "head's hops. A head that covers several bins equally is listed as mixed.",
             "- **Messages** rows remove what restricted heads receive from nodes at that exact "
             "distance, whichever head carries it. They are the cleaner view of distance.",
+            "- **All messages between nodes** turns off every distance, the global heads (their "
+            "self part too) and Cora's GCN branch together. Channels can cover for each other "
+            "one at a time; this row shows whether the model needs its neighbours' content. "
+            "Neighbours still affect how much weight a node gives itself. The row was added "
+            "after the first Cora results.",
             "- Drops do not add up: channels overlap, and later layers can make up for a loss.",
             ""]
     if plt:
@@ -332,7 +338,9 @@ def build(folder, quick):
         out += [f"- **{DATASETS[d]['title']}.** |path gate| per layer: "
                 + (" / ".join(f"{v:.3f}" for v in g) if g else "n/a")
                 + ". MERW gate and degree-scaler theta2: n/a."
-                + (f" GCN branch share of the output: {s[0]['gcn_share']:.2f} (fixed)."
+                + (f" GCN branch: fixed weight {s[0]['gcn_share']:.2f}; its values are "
+                   f"{st.mean(x.get('gcn_size') or 0 for x in s):.3f} times the size (RMS) of "
+                   "the last transformer layer's output."
                    if s[0]["gcn_share"] else "")
                 + " Attention mass of the restricted heads by distance: "
                 + ", ".join(f"{k} {v:.0%}" for k, v in mass.items() if v >= .005) + "."

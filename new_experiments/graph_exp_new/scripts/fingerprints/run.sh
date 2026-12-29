@@ -66,6 +66,7 @@ echo "== report"
 FILES=("results/$TAG")
 [ -f "$OUT/.gitignore" ] || printf '*.partial\n*.tmp\n*.ready\n' > "$OUT/.gitignore"
 git add "${FILES[@]}" || exit 1
+ls "$OUT"/figures/*.png >/dev/null 2>&1 && git add -f "$OUT"/figures/*.png   # *.png is ignored
 if git diff --cached --quiet -- "${FILES[@]}"; then echo "nothing new to commit"
 else git commit -q -m "Signal fingerprints: results" -- "${FILES[@]}" \
   || { echo "COMMIT FAILED. Copy: $OUT"; exit 1; }
