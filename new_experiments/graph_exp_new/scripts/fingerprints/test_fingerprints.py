@@ -243,12 +243,36 @@ def report_test():
                            "summary": {"hop_sets": [[0, 1, 2, 3], None], "path_gates": [],
                                        "gcn_share": 0, "promoted": [.2, 1],
                                        "attention_mass_restricted": {"self": .4, "1": .6}}}, f)
+        sc = {"everything off|zero": 2.0, "everything off|mean": 1.5}
+        for row, z in {"path term, whole": .9, "edge features (in the path term)": .8,
+                       "adjacency-power blend": .3, "heads: hops 1-2": .6, "heads: hops 5": .12,
+                       "node features": 1.0, "head 0": .6, "head 1": .3, "head 2": .12,
+                       "head 3": .4}.items():
+            sc[row + "|zero"] = sc[row + "|mean"] = z
+        sc["node features|shuffle"] = 1.0
+        with open(os.path.join(t, "runs", "zinc_s0.json"), "w") as f:
+            json.dump({"dataset": "zinc", "ckpt": "c", "rev": "r", "seed": 0, "metric": "MAE",
+                       "higher": False, "base": .1, "recorded": .1, "trivial": 1.6,
+                       "scores": sc, "device": "cuda", "seconds": 48, "machine": "m",
+                       "tool": "fingerprint_v2.py",
+                       "summary": {"hop_sets": [[0, 1, 2], [0, 3, 4], [0, 5], None],
+                                   "path_gates": [-.9, .9], "gcn_share": 0,
+                                   "promoted": [0, 0, 0, 0], "attention_mass_restricted": {},
+                                   "path_over_key_by_layer": [4.1, 1.5],
+                                   "path_share_by_layer": [.94, .86]}}, f)
         R.build(t, False)
         with open(os.path.join(t, "REPORT.md"), encoding="utf-8") as f:
             text = f.read()
         # (0.25 - 0.405) / (0.25 - 0.45) = 77.5 %
         assert "messages: hop 11+ | 77.5 ± 3.5" in text and "**Agrees.** Known as long" in text
         assert "Not covered: PATTERN" in text
+        # ZINC: one seed, its own rows, and the extra paragraph
+        assert "**Status:** done - peptides-struct (2 seeds), ZINC (1 seed)." in text
+        assert "| ZINC (1 seed) |" in text
+        assert "| heads: hop 5 | n/a | 1.3 |" in text          # single hop: not called mixed
+        assert "| adjacency-power blend | n/a | 13.3 |" in text
+        assert "### ZINC" in text and "fingerprint_v2.py" in text
+        assert "layers 0-0 are the ones where the path term dominates" in text
     print("ok  report", flush=True)
 
 

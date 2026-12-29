@@ -21,7 +21,7 @@ ORDER = ["heads: self", "heads: 1", "heads: 2", "heads: 3-5", "heads: 6-10", "he
          "messages: 6-10", "messages: 11+", "messages: global head(s)",
          "all messages between nodes",
          "path term, whole", "path term, content only", "edge features (in the path term)",
-         "edge bias", "node features", "text: title + abstract", "text: LLM explanation",
+         "edge bias", "adjacency-power blend", "node features", "text: title + abstract", "text: LLM explanation",
          "RWSE", "RRWP", "2-hop GCN branch"]
 NEVER = ["MERW", "LapPE", "degree scaler"]
 INK, MUTED, SURFACE, GRID = "#191919", "#666666", "#ffffff", "#e6e6e6"
@@ -72,10 +72,47 @@ def fmt(c, digits=1):
 
 
 def label(row):
-    return (row.replace("heads: hops", "heads: hops (mixed)")
-            if row.startswith("heads: hops") else
-            row.replace("heads: ", "heads: hop ").replace("messages: ", "messages: hop ")
+    if row.startswith("heads: hops"):
+        hops = row[len("heads: hops"):].strip()
+        return f"heads: hop {hops}" if "-" not in hops else f"heads: hops (mixed) {hops}"
+    return (row.replace("heads: ", "heads: hop ").replace("messages: ", "messages: hop ")
             .replace("hop global", "global").replace("hop self", "self only"))
+
+
+def column(d, runs):
+    """The column header: a single-seed dataset says so, next to its name."""
+    return DATASETS[d]["title"] + (" (1 seed)" if len(runs) == 1 else "")
+
+
+def zinc_profile(runs, rows):
+    """The extra paragraph for ZINC: it was run by the other tool, on one seed."""
+    r = runs[0]
+    has = [x for x in rows if cell(runs, x, main_how(x)) is not None]
+    rank = ", ".join(f"{label(x)} ({v:.0f}%)" for v, x in
+                     sorted(((robust(runs, x), x) for x in has), reverse=True))
+    ratio, share = r["summary"]["path_over_key_by_layer"], r["summary"]["path_share_by_layer"]
+    deep = [i for i, v in enumerate(ratio) if v < 2]
+    return ["### ZINC", "",
+            f"One seed, and run by the separate tool `{r['tool']}` on {r['machine']} "
+            f"(code {r['rev']}, the `train_hop_v2` model, checkpoint `{r['ckpt']}`, "
+            f"torch {r.get('torch', '?')} on {r['device']}). Its own full tables, including one head off "
+            "in one layer at a time, are in [zinc/REPORT.md](zinc/REPORT.md).", "",
+            f"Ranked by the smaller of the two versions of off: {rank}. Its own report gives "
+            "the same numbers; they can differ by 0.1 point here, which is the rounding of the "
+            "MAEs this table was rebuilt from.", "",
+            "Bonds reach this model only through the path term, so the path rows carry both the "
+            "bond types and the shape of the path. Removing the path content while keeping its "
+            "distance costs more than removing the whole term, which says the distance part "
+            "alone is a bias the rest of the model was fitted against, not a signal it can use. "
+            "Depth is redundant: switching one head off in one layer only never costs more than "
+            "4.5% of the gap, so the eight layers cover for each other.", "",
+            "Every layer gates the path term on (|g| between 0.80 and 1.01) and the term carries "
+            f"{min(share):.0%}-{max(share):.0%} of each head's attention output. What changes "
+            "with depth is its weight against the keys: |gP|/|k| is "
+            + " / ".join(f"{v:.1f}" for v in ratio)
+            + f" from the first layer to the last, so layers 0-{max(0, min(deep) - 1)} are the "
+            "ones where the path term dominates the content scores; from layer "
+            f"{min(deep)} on the keys have grown and the two are comparable.", ""]
 
 
 def robust(runs, row):
@@ -118,8 +155,9 @@ def known(d, runs):
                 "Degree has no channel of its own in R7.")
     if d == "zinc":
         e = robust(runs, "edge features (in the path term)")
+        n = max(near, robust(runs, "heads: hops 1-2"))
         return (f"{verdict(e >= RELIES)} Known to depend on bonds and rings. Bond types cost "
-                f"{e:.0f}%, near messages {near:.0f}%. Rings have no channel of their own, so "
+                f"{e:.0f}%, the near-hop head {n:.0f}%. Rings have no channel of their own, so "
                 "this test says nothing about them.")
     ok = node >= RELIES and max(near, gcn) >= RELIES
     return (f"{verdict(ok)} Known to depend on text features and near neighbours. Features cost "
@@ -155,7 +193,8 @@ def heatmap(plt, data, rows, path):
     ax.set_xlim(0, len(data))
     ax.set_ylim(len(rows), 0)
     ax.set_xticks([i + .5 for i in range(len(data))])
-    ax.set_xticklabels([DATASETS[d]["title"].replace(" (", "\n(") for d in data], color=INK)
+    ax.set_xticklabels([column(d, r).replace(" (", "\n(") for d, r in data.items()],
+                       color=INK)
     ax.xaxis.tick_top()
     ax.set_yticks([i + .5 for i in range(len(rows))])
     ax.set_yticklabels([label(r) for r in rows])
@@ -235,8 +274,13 @@ def build(folder, quick):
                     w.writerow([d, row, how, len(runs)] + [
                         "" if v is None else round(v, 5) for v in c])
 
-    T = [DATASETS[d]["title"] for d in data]
-    out = ["# Signal fingerprints: which channels do the trained models rely on?", ""]
+    T = [column(d, runs) for d, runs in data.items()]
+    done = ", ".join(f"{DATASETS[d]['title']} ({len(runs)} seed"
+                     f"{'s' if len(runs) > 1 else ''})" for d, runs in data.items())
+    gone = [DATASETS[d]["title"] for d in DATASETS if d not in data]
+    out = ["# Signal fingerprints: which channels do the trained models rely on?", "",
+           f"**Status:** done - {done}. Missing - "
+           + (", ".join(gone) if gone else "nothing") + ".", ""]
     if quick:
         out += ["> **Quick check on 2 test batches. These numbers mean nothing.**", ""]
     out += ["Each row switches one channel of a trained model off at test time. Nothing was "
@@ -271,6 +315,13 @@ def build(folder, quick):
             "after the first Cora results.",
             "- Drops do not add up: channels overlap, and later layers can make up for a loss.",
             ""]
+    if "zinc" in data:
+        out[-1:] = ["- **ZINC** has channels the others do not. Bonds reach that model only "
+                    "through the path term (`--use_edge_features` and `--use_edge_bias` are both "
+                    "off), so its edge-features row is the whole bond signal. The "
+                    "adjacency-power blend row removes the score bias only; the hop masks "
+                    "themselves stay. A constant bias cancels inside the softmax, so that row's "
+                    "mean version equals its zero version.", ""]
     if plt:
         out += ["![Fingerprint heatmap](figures/fingerprint.png)", ""]
     else:
@@ -280,7 +331,10 @@ def build(folder, quick):
             f"at least {RELIES:.0f}% of the gap. This rule was fixed before the runs.", ""]
     for d, runs in data.items():
         out += [f"- **{DATASETS[d]['title']}.** {profile(d, runs, rows)} {known(d, runs)}"]
-    out += ["", "## Sanity checks", "",
+    out += [""]
+    if "zinc" in data:
+        out += zinc_profile(data["zinc"], rows)
+    out += ["## Sanity checks", "",
             "| dataset | model | seeds | recorded | unchanged, re-evaluated | trivial | "
             "everything off (zero) | everything off (mean) |", "|---" * 8 + "|"]
     for d, runs in data.items():
@@ -292,8 +346,9 @@ def build(folder, quick):
                         for r in runs], [r["base"] for r in runs], [r["trivial"] for r in runs],
                        [r["scores"]["everything off|zero"] for r in runs],
                        [r["scores"]["everything off|mean"] for r in runs])) + " |")
-    out += ["", "- Trivial: 0.5 for PATTERN; the most common test class for Cora; the same score "
-            "for every graph (AP); the training median (MAE).",
+    out += ["", "- Trivial: 0.5 for PATTERN; the most common test class for Cora; the same "
+            "score for every graph (AP); the training median for peptides-struct and the "
+            "training mean for ZINC (MAE).",
             "- With everything off, graph models still see the number of nodes through sum "
             "pooling, so they need not land exactly on trivial. MAE can also end up worse than "
             "trivial, because the output is then a constant the model never learned to use.",
@@ -343,7 +398,13 @@ def build(folder, quick):
                    "the last transformer layer's output."
                    if s[0]["gcn_share"] else "")
                 + " Attention mass of the restricted heads by distance: "
-                + ", ".join(f"{k} {v:.0%}" for k, v in mass.items() if v >= .005) + "."
+                + (", ".join(f"{k} {v:.0%}" for k, v in mass.items() if v >= .005)
+                   if mass else "not measured") + "."
+                + (" Share of each head's attention output carried by the path term, per layer: "
+                   + " / ".join(f"{v:.2f}" for v in s[0]["path_share_by_layer"])
+                   + "; |gP|/|k| per layer: "
+                   + " / ".join(f"{v:.1f}" for v in s[0]["path_over_key_by_layer"]) + "."
+                   if s[0].get("path_share_by_layer") else "")
                 + (" Restricted heads that act as global heads, because a graph has no pair at "
                    f"their distances (share of graphs): {', '.join(pr)}." if pr else "")]
     out += ["", "## One head off at a time", ""]
@@ -361,7 +422,9 @@ def build(folder, quick):
         out.append(f"- {DATASETS[d]['title']}: code {', '.join(sorted({r['rev'] for r in runs}))},"
                    f" {', '.join(r['ckpt'] for r in runs)};"
                    f" {sum(r['seconds'] for r in runs) / 60:.0f} min in total on "
-                   f"{runs[0]['device']}.")
+                   f"{runs[0]['device']}"
+                   + (f" on {runs[0]['machine']}" if runs[0].get("machine") else "")
+                   + (f", with {runs[0]['tool']}" if runs[0].get("tool") else "") + ".")
     with open(os.path.join(folder, "REPORT.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
     print("wrote", os.path.join(folder, "REPORT.md"))

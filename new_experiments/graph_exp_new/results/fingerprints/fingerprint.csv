@@ -103,6 +103,35 @@ struct,head 15,mean,4,8.34785,2.10303,0.03255,0.00832
 struct,everything off,zero,4,221.19442,102.76334,0.86249,0.4046
 struct,everything off,mean,4,115.15806,2.5544,0.44876,0.00934
 struct,node features,shuffle,4,46.94377,8.12145,0.18307,0.03267
+zinc,heads: hops 1-2,zero,1,60.78546,,0.89517,
+zinc,heads: hops 1-2,mean,1,37.62341,,0.55407,
+zinc,heads: hops 3-4,zero,1,12.09831,,0.17817,
+zinc,heads: hops 3-4,mean,1,13.21194,,0.19457,
+zinc,heads: hops 5,zero,1,4.35047,,0.06407,
+zinc,heads: hops 5,mean,1,6.08881,,0.08967,
+zinc,heads: global,zero,1,21.35362,,0.31447,
+zinc,heads: global,mean,1,13.95209,,0.20547,
+zinc,"path term, whole",zero,1,81.2585,,1.19667,
+zinc,"path term, whole",mean,1,207.60742,,3.05737,
+zinc,"path term, content only",zero,1,155.11765,,2.28437,
+zinc,"path term, content only",mean,1,91.54596,,1.34817,
+zinc,edge features (in the path term),zero,1,78.47444,,1.15567,
+zinc,edge features (in the path term),mean,1,46.31512,,0.68207,
+zinc,adjacency-power blend,zero,1,27.46498,,0.40447,
+zinc,adjacency-power blend,mean,1,27.46498,,0.40447,
+zinc,node features,zero,1,130.91668,,1.92797,
+zinc,node features,mean,1,114.708,,1.68927,
+zinc,everything off,zero,1,426.84897,,6.28607,
+zinc,everything off,mean,1,260.00892,,3.82907,
+zinc,node features,shuffle,1,125.83746,,1.85317,
+zinc,head 0,zero,1,60.78546,,0.89517,
+zinc,head 0,mean,1,37.62341,,0.55407,
+zinc,head 1,zero,1,12.09831,,0.17817,
+zinc,head 1,mean,1,13.21194,,0.19457,
+zinc,head 2,zero,1,4.35047,,0.06407,
+zinc,head 2,mean,1,6.08881,,0.08967,
+zinc,head 3,zero,1,21.35362,,0.31447,
+zinc,head 3,mean,1,13.95209,,0.20547,
 cora_pub,heads: self,zero,10,0.40773,0.36198,0.0021,0.00185
 cora_pub,heads: self,mean,10,0.00057,0.54793,0.0,0.00283
 cora_pub,heads: 1,zero,10,3.9162,1.22833,0.0201,0.0063

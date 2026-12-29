@@ -1,0 +1,122 @@
+{
+ "version": 2,
+ "dataset": "zinc",
+ "ckpt": "checkpoints_zinc_v2_adj_on_path_on_softmax/best_ZINC12k.pt",
+ "rev": "f34ed95",
+ "seed": 0,
+ "metric": "MAE",
+ "higher": false,
+ "base": 0.10413206643052399,
+ "recorded": 0.10413206643052399,
+ "trivial": 1.5768,
+ "scores": {
+  "heads: hops 1-2|zero": 0.9993,
+  "heads: hops 1-2|mean": 0.6582,
+  "heads: hops 3-4|zero": 0.2823,
+  "heads: hops 3-4|mean": 0.2987,
+  "heads: hops 5|zero": 0.1682,
+  "heads: hops 5|mean": 0.1938,
+  "heads: global|zero": 0.4186,
+  "heads: global|mean": 0.3096,
+  "path term, whole|zero": 1.3008,
+  "path term, whole|mean": 3.1615,
+  "path term, content only|zero": 2.3885,
+  "path term, content only|mean": 1.4523,
+  "edge features (in the path term)|zero": 1.2598,
+  "edge features (in the path term)|mean": 0.7862,
+  "adjacency-power blend|zero": 0.5086,
+  "adjacency-power blend|mean": 0.5086,
+  "node features|zero": 2.0321,
+  "node features|mean": 1.7934,
+  "everything off|zero": 6.3902,
+  "everything off|mean": 3.9332,
+  "node features|shuffle": 1.9573,
+  "head 0|zero": 0.9993,
+  "head 0|mean": 0.6582,
+  "head 1|zero": 0.2823,
+  "head 1|mean": 0.2987,
+  "head 2|zero": 0.1682,
+  "head 2|mean": 0.1938,
+  "head 3|zero": 0.4186,
+  "head 3|mean": 0.3096
+ },
+ "summary": {
+  "hop_sets": [
+   [
+    0,
+    1,
+    2
+   ],
+   [
+    0,
+    3,
+    4
+   ],
+   [
+    0,
+    5
+   ],
+   null
+  ],
+  "head_groups": {
+   "hops 1-2": [
+    0
+   ],
+   "hops 3-4": [
+    1
+   ],
+   "hops 5": [
+    2
+   ],
+   "global": [
+    3
+   ]
+  },
+  "path_gates": [
+   -0.9003,
+   0.9327,
+   -0.8307,
+   0.8047,
+   0.8539,
+   0.8752,
+   -0.9789,
+   -1.0137
+  ],
+  "gcn_share": 0.0,
+  "gcn_size": null,
+  "attention_mass": {},
+  "attention_mass_restricted": {},
+  "promoted": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "path_over_key_by_layer": [
+   4.095,
+   4.018,
+   2.311,
+   1.486,
+   1.468,
+   1.452,
+   1.361,
+   1.442
+  ],
+  "path_share_by_layer": [
+   0.941,
+   1.018,
+   1.016,
+   0.982,
+   1.006,
+   0.93,
+   0.925,
+   0.857
+  ]
+ },
+ "limit": 0,
+ "device": "cuda",
+ "torch": "1.13.1",
+ "seconds": 48.0,
+ "machine": "vitallab1",
+ "tool": "scripts/fingerprint_v2/fingerprint_v2.py (VERSION 1)"
+}
