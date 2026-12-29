@@ -250,6 +250,17 @@ DATASET_ALIASES = {
 
 from pair_tasks import registry as pair_registry
 GRAPH_DATASETS.update(pair_registry())
+GRAPH_DATASETS["QM9-Gap"] = dict(source="qm9_gap", level="graph", output_dim=1,
+    task_type="regression", node_encoder="linear", node_feat_dim=11,
+    edge_feat_dim=4, metric_name="mae")
+
+
+def _qm9_gap(g):
+    # PyG target 4 is the HOMO-LUMO gap in eV. Keep only 2D graph features.
+    return torch_geometric.data.Data(x=g.x.float(), edge_index=g.edge_index,
+                                     edge_attr=g.edge_attr.float(), y=g.y[:, 4:5])
+
+
 DATASET_ALIASES.update({"QM9": "QM9-Distance", "qm9": "QM9-Distance",
                         "cora-link": "Cora-Link"})
 DATASET_CHOICES = sorted(set(GRAPH_DATASETS.keys()) | set(DATASET_ALIASES.keys()))
@@ -1001,7 +1012,13 @@ def get_loaders(batch_size=256, num_workers=4, use_dist_masks=False, max_hops=40
                         split=split, transform=transform)
         raise ValueError(f"Unknown dataset source '{source}' for {dataset_name}.")
 
-    if source == "ogb_graph":
+    if source == "qm9_gap":
+        from torch_geometric.datasets import QM9
+        ds = QM9("data/QM9", transform=_qm9_gap)
+        n = len(ds)
+        parts = np.split(np.random.default_rng(42).permutation(n), [int(.8*n), int(.9*n)])
+        train_ds, val_ds, test_ds = [ds[part.tolist()] for part in parts]
+    elif source == "ogb_graph":
         train_ds, val_ds, test_ds = _build_ogb_graph_splits(
             pyg_name, transform=transform)
     elif source == "transductive":

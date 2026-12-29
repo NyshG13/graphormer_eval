@@ -145,6 +145,10 @@ def build_parser():
     # Path-aware embeddings
     p.add_argument("--use_path_embeddings", action="store_true", default=False,
                    help="Enable path-aware embeddings for K/V conditioning in attention.")
+    p.add_argument("--path_readout", default="none",
+                   choices=["none", "hop_pool", "endpoint", "gated", "residual"])
+    p.add_argument("--path_readout_width", type=int, default=64)
+    p.add_argument("--path_readout_pool", choices=["sum", "mean"], default="mean")
     p.add_argument("--path_node_terms", type=str, default="all",
                    help="Inputs of the per-edge path MLP besides position: 'all' "
                         "or a comma list of edge,src,dst (e.g. 'edge' or 'edge,dst').")
@@ -603,6 +607,9 @@ def build_data_task_model(args):
         attention_mode=args.attention_mode,
         gate_budget=args.gate_budget,
         path_node_terms=args.path_node_terms,
+        path_readout=args.path_readout,
+        path_readout_width=args.path_readout_width,
+        path_readout_pool=args.path_readout_pool,
         linear_head=args.linear_head,
         one_linear=args.one_linear,
         random_mask=args.random_mask,

@@ -1176,6 +1176,53 @@ class PostGATv2Block(nn.Module):
 # ---------------------------------------------------------------------------
 # Top-level model.
 # ---------------------------------------------------------------------------
+class GraphPathReadout(nn.Module):
+    """Pool unordered, reachable, non-self pairs inside the shortest-path cutoff."""
+    def __init__(self, mode, dim, width, hops, output_dim, pool):
+        super().__init__()
+        if mode not in ("hop_pool", "endpoint", "gated", "residual"):
+            raise ValueError(mode)
+        if pool not in ("mean", "sum") or width < 1 or hops < 2:
+            raise ValueError("Invalid path pooling, width or hop cutoff")
+        self.mode, self.pool = mode, pool
+        self.groups = hops - 1 if mode == "hop_pool" else 1
+        channels = 3 if mode in ("endpoint", "gated") else 1
+        self.project = nn.Sequential(nn.Linear(channels * dim, width), nn.GELU())
+        if mode == "gated":
+            self.gate = nn.Linear(width, 1)
+        if mode == "residual":
+            self.scale = nn.Parameter(torch.zeros(()))
+            self.predict = nn.Sequential(nn.Linear(width, width), nn.GELU(),
+                                         nn.Linear(width, output_dim))
+        else:
+            self.fuse = nn.Sequential(nn.Linear(dim + self.groups * width, width),
+                                      nn.GELU(), nn.Linear(width, dim))
+
+    def forward(self, pooled, nodes, paths, distances, mask):
+        valid = distances[:, 1:].bool().any(1).triu(1)
+        b, i, j = (valid & mask[:, :, None] & mask[:, None, :]).nonzero(as_tuple=True)
+        features = (paths[b, i, j] + paths[b, j, i]) * 0.5
+        if self.mode in ("endpoint", "gated"):
+            left, right = nodes[b, i], nodes[b, j]
+            features = torch.cat((features, left + right, (left - right).abs()), -1)
+        z = self.project(features)
+        if self.mode == "gated":
+            z = z * self.gate(z).sigmoid()
+        group = b * self.groups
+        if self.groups > 1:
+            group = group + distances[b, 1:, i, j].float().argmax(-1)
+        size = pooled.size(0) * self.groups
+        out = z.new_zeros((size, z.size(-1)), dtype=torch.float32)
+        out.index_add_(0, group, z.float())
+        if self.pool == "mean":
+            count = out.new_zeros(size).index_add_(0, group, out.new_ones(group.shape))
+            out = out / count.clamp_min(1)[:, None]
+        out = out.view(pooled.size(0), -1)
+        if self.mode == "residual":
+            return pooled, self.scale * self.predict(out)
+        return self.fuse(torch.cat((pooled, out), -1)), None
+
+
 class HopMaskedTransformerModel(nn.Module):
     """Encoder -> hop-masked transformer layers -> task head."""
 
@@ -1234,6 +1281,9 @@ class HopMaskedTransformerModel(nn.Module):
         link_decoder: str = "dot",
         attention_mode: str = "softmax",
         gate_budget: float = 0.01,
+        path_readout: str = "none",
+        path_readout_width: int = 64,
+        path_readout_pool: str = "mean",
     ):
         super().__init__()
         if path_rebuild not in ("none", "shared", "per_layer"):
@@ -1480,6 +1530,13 @@ class HopMaskedTransformerModel(nn.Module):
             )
         else:
             self.post_gat = None
+
+        self.graph_paths = None
+        if path_readout != "none":
+            if task_level != "graph" or not use_path_embeddings:
+                raise ValueError("--path_readout requires a graph task and --use_path_embeddings")
+            self.graph_paths = GraphPathReadout(path_readout, hidden_dim, path_readout_width,
+                                                max_hops, output_dim, path_readout_pool)
 
         self.path_pair_readout = None
         self.distance_bias = None
@@ -1948,5 +2005,14 @@ class HopMaskedTransformerModel(nn.Module):
             pooled = global_mean_pool(node_emb, batch_vec_dense)
         else:
             pooled = global_add_pool(node_emb, batch_vec_dense)
-        return self.head(pooled), node_emb, aux_loss, None
+        correction = None
+        if self.graph_paths is not None:
+            if self.post_gat is not None:
+                x = x.clone()
+                x[nm] = node_emb
+            pooled, correction = self.graph_paths(pooled, x, path_embeddings, dist_masks, nm)
+        logits = self.head(pooled)
+        if correction is not None:
+            logits = logits + correction
+        return logits, node_emb, aux_loss, None
 
