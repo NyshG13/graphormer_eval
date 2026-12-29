@@ -10,6 +10,9 @@ the first snapshot that reproduces the recorded val/test score is used.
         --device cuda
 
 Each run writes fingerprint.csv, REPORT.md and figures/fingerprint.png under --out.
+The gate is the checkpoint's own best_val / best_test unless --recorded_val and
+--recorded_test say otherwise: a line copied from a training log can come from an
+earlier epoch than the saved file.
 Temporary files go to --out/tmp. A child process is used per snapshot, so a
 failed import cannot pollute the one that works.
 """
@@ -526,6 +529,7 @@ def report_text(meta, rows, diag, base, trivial, val, chart):
     L.append("## The model\n")
     L.append("| item | value |\n|---|---|")
     for k in ("checkpoint", "code_dir", "commit", "params", "hop_sets", "epoch",
+              "checkpoint_best_epoch", "checkpoint_best_val", "checkpoint_best_test",
               "recorded_val", "recorded_test", "device", "torch"):
         if meta.get(k) is not None:
             L.append("| %s | %s |" % (k.replace("_", " "), meta[k]))
@@ -652,8 +656,13 @@ def run(a):
     if model.training:
         raise RuntimeError("model is not in eval mode")
 
+    print("the checkpoint says: epoch %s, best epoch %s, best val %s, best test %s"
+          % tuple(ckpt.get(k) for k in ("epoch", "best_epoch", "best_val", "best_test")),
+          flush=True)
     val = evaluate(model, val_loader, task, a.device, tr, limit=a.limit_batches)
     base = evaluate(model, test_loader, task, a.device, tr, limit=a.limit_batches)
+    # The checkpoint's own numbers are the ones to reproduce: a line copied from
+    # the training log can come from an earlier epoch than the file.
     rec_val = a.recorded_val if a.recorded_val is not None else ckpt.get("best_val")
     rec_test = a.recorded_test if a.recorded_test is not None else ckpt.get("best_test")
     ok = (rec_val is None or abs(val - rec_val) <= GATE_TOL) and \
@@ -754,6 +763,9 @@ def run(a):
 
     diag = diagnostics(model, test_loader, a.device, tr, a.diag_batches)
     meta = dict(checkpoint=os.path.abspath(a.ckpt), code_dir=a.code_dir,
+                checkpoint_best_val=ckpt.get("best_val"),
+                checkpoint_best_test=ckpt.get("best_test"),
+                checkpoint_best_epoch=ckpt.get("best_epoch"),
                 commit=a.commit, params=n_params, hop_sets=str(model.head_hop_sets),
                 epoch=ckpt.get("epoch"), recorded_val=rec_val, recorded_test=rec_test,
                 device=a.device, torch=torch.__version__, dataset=dataset,

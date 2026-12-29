@@ -36,9 +36,15 @@ PY="${PY:-python}"
 DEVICE="${DEVICE:-cuda}"
 GPUS="${GPUS:-0}"
 
-# Recorded by the training run (BEST: val MAE 0.1430 | test MAE 0.1041, epoch 349).
-RECORDED_VAL="${RECORDED_VAL:-0.1430}"
-RECORDED_TEST="${RECORDED_TEST:-0.1041}"
+# What the run must reproduce. Empty (the default) means the checkpoint's own
+# best_val / best_test, which is what the file itself was saved with; the
+# training log line quoted at the time said val 0.1430 | test 0.1041 (epoch 349),
+# but the run went on afterwards and saved better epochs over the same file.
+RECORDED_VAL="${RECORDED_VAL:-}"
+RECORDED_TEST="${RECORDED_TEST:-}"
+GATE_ARGS=()
+[ -n "$RECORDED_VAL" ] && GATE_ARGS+=(--recorded_val "$RECORDED_VAL")
+[ -n "$RECORDED_TEST" ] && GATE_ARGS+=(--recorded_test "$RECORDED_TEST")
 
 mkdir -p "$OUT/tool" "$OUT/tmp" || exit 1
 export TMPDIR="$OUT/tmp" TMP="$OUT/tmp" TEMP="$OUT/tmp"
@@ -91,8 +97,7 @@ for try in 1 2 3; do
   "$PY" "$HERE/fingerprint_v2.py" \
       "${CODE_ARGS[@]}" --ckpt "$CKPT" --data_root "$DATA" --zinc_root "$ZINC" \
       --out "$OUT" --device "$DEV" --num_workers 0 \
-      --recorded_val "$RECORDED_VAL" --recorded_test "$RECORDED_TEST" \
-      --commit "$ORDER" $EXTRA
+      ${GATE_ARGS+"${GATE_ARGS[@]}"} --commit "$ORDER" $EXTRA
   rc=$?
   [ $rc -eq 0 ] && break
   [ $rc -eq 3 ] && break                       # the gate failed: retrying cannot help
