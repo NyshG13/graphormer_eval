@@ -1,4 +1,5 @@
 {
+ "version": 2,
  "dataset": "cora_pub",
  "ckpt": "s5/best_Cora.pt",
  "rev": "0208592",
@@ -25,6 +26,8 @@
   "messages: 2|mean": 0.82,
   "messages: 3-5|zero": 0.843,
   "messages: 3-5|mean": 0.849,
+  "all messages between nodes|zero": 0.764,
+  "all messages between nodes|mean": 0.572,
   "2-hop GCN branch|zero": 0.844,
   "2-hop GCN branch|mean": 0.844,
   "node features|zero": 0.13,
@@ -109,6 +112,7 @@
   },
   "path_gates": [],
   "gcn_share": 0.5,
+  "gcn_size": 0.006336547532598996,
   "attention_mass": {
    "self": [
     1.0,
@@ -193,5 +197,5 @@
  "limit": 0,
  "device": "cuda:0",
  "torch": "1.13.1",
- "seconds": 5.1
+ "seconds": 17.5
 }

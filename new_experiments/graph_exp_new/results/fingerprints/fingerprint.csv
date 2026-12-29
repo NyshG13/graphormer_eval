@@ -1,4 +1,108 @@
 dataset,channel,off_version,seeds,normalised_drop_pct,normalised_sd,raw_drop,raw_sd
+pattern,heads: 1,zero,4,80.82923,20.59456,0.29904,0.07616
+pattern,heads: 1,mean,4,72.36931,25.14077,0.26773,0.09299
+pattern,heads: 2,zero,4,3.38907,1.32179,0.01254,0.00489
+pattern,heads: 2,mean,4,1.68279,0.62996,0.00623,0.00233
+pattern,heads: global,zero,4,12.88292,9.25907,0.04764,0.03419
+pattern,heads: global,mean,4,22.96461,8.76386,0.08494,0.03235
+pattern,messages: self,zero,4,0.10661,0.07689,0.00039,0.00028
+pattern,messages: self,mean,4,0.06266,0.03075,0.00023,0.00011
+pattern,messages: 1,zero,4,81.73022,19.87161,0.30237,0.07348
+pattern,messages: 1,mean,4,72.04649,25.62846,0.26654,0.09479
+pattern,messages: 2,zero,4,3.12923,1.2275,0.01158,0.00454
+pattern,messages: 2,mean,4,1.61124,0.58806,0.00596,0.00217
+pattern,messages: global head(s),zero,4,12.88292,9.25907,0.04764,0.03419
+pattern,messages: global head(s),mean,4,22.96461,8.76386,0.08494,0.03235
+pattern,all messages between nodes,zero,4,66.3828,13.42474,0.2456,0.04969
+pattern,all messages between nodes,mean,4,78.27193,21.43055,0.28957,0.07924
+pattern,"path term, whole",zero,4,82.18536,19.21156,0.30404,0.07099
+pattern,"path term, whole",mean,4,99.31544,1.35625,0.36744,0.00468
+pattern,"path term, content only",zero,4,35.25755,35.44605,0.13042,0.13107
+pattern,"path term, content only",mean,4,15.70616,19.43117,0.05811,0.07191
+pattern,RWSE,zero,4,86.70735,11.65749,0.32081,0.0433
+pattern,RWSE,mean,4,79.27542,11.06799,0.2933,0.04103
+pattern,RRWP,zero,4,0.11031,0.10699,0.00041,0.0004
+pattern,RRWP,mean,4,0.11031,0.10699,0.00041,0.0004
+pattern,node features,zero,4,45.73559,28.70694,0.16921,0.10613
+pattern,node features,mean,4,1.0415,0.35123,0.00385,0.0013
+pattern,head 0,zero,4,0.41386,0.36555,0.00153,0.00135
+pattern,head 0,mean,4,0.50237,0.29636,0.00186,0.0011
+pattern,head 1,zero,4,0.60959,0.37414,0.00226,0.00139
+pattern,head 1,mean,4,0.27977,0.16464,0.00104,0.00061
+pattern,head 2,zero,4,0.43693,0.22648,0.00162,0.00084
+pattern,head 2,mean,4,0.5653,0.42007,0.00209,0.00155
+pattern,head 3,zero,4,0.42082,0.23174,0.00156,0.00086
+pattern,head 3,mean,4,0.49049,0.23776,0.00181,0.00088
+pattern,head 4,zero,4,0.53215,0.19287,0.00197,0.00071
+pattern,head 4,mean,4,0.34325,0.059,0.00127,0.00022
+pattern,head 5,zero,4,0.55003,0.53625,0.00203,0.00198
+pattern,head 5,mean,4,0.21266,0.1791,0.00079,0.00066
+pattern,head 6,zero,4,0.25713,0.07442,0.00095,0.00028
+pattern,head 6,mean,4,0.20312,0.09689,0.00075,0.00036
+pattern,head 7,zero,4,12.88292,9.25907,0.04764,0.03419
+pattern,head 7,mean,4,22.96461,8.76386,0.08494,0.03235
+pattern,everything off,zero,4,100.0,0.0,0.36997,0.00042
+pattern,everything off,mean,4,100.0,0.0,0.36997,0.00042
+pattern,node features,shuffle,4,1.16711,0.20258,0.00432,0.00075
+struct,heads: hops 1-3,zero,4,4.26974,2.90563,0.01665,0.01132
+struct,heads: hops 1-3,mean,4,4.97563,3.57066,0.0194,0.01395
+struct,heads: 3-5,zero,4,3.38644,1.52949,0.01323,0.00607
+struct,heads: 3-5,mean,4,4.3961,2.33534,0.01717,0.00924
+struct,heads: 6-10,zero,4,3.90531,2.45698,0.01523,0.00966
+struct,heads: 6-10,mean,4,3.97079,2.12952,0.01548,0.00837
+struct,heads: 11+,zero,4,150.90183,27.22997,0.58874,0.111
+struct,heads: 11+,mean,4,130.07909,23.56758,0.50649,0.08833
+struct,messages: self,zero,4,70.31662,15.59132,0.27364,0.05835
+struct,messages: self,mean,4,51.74245,11.76407,0.20136,0.04418
+struct,messages: 1,zero,4,0.37653,0.19597,0.00147,0.00076
+struct,messages: 1,mean,4,0.29662,0.1229,0.00116,0.00049
+struct,messages: 2,zero,4,0.57122,0.09199,0.00223,0.00037
+struct,messages: 2,mean,4,0.51308,0.2338,0.002,0.00091
+struct,messages: 3-5,zero,4,1.63676,0.22012,0.00638,0.00084
+struct,messages: 3-5,mean,4,2.50376,0.67099,0.00976,0.00266
+struct,messages: 6-10,zero,4,4.89661,2.70337,0.01909,0.01062
+struct,messages: 6-10,mean,4,5.7238,2.51733,0.02231,0.00988
+struct,messages: 11+,zero,4,48.37452,6.62732,0.18836,0.0241
+struct,messages: 11+,mean,4,46.84456,3.76889,0.18247,0.01326
+struct,all messages between nodes,zero,4,67.2419,7.19184,0.26201,0.02778
+struct,all messages between nodes,mean,4,87.09396,8.96073,0.33929,0.03306
+struct,node features,zero,4,180.14833,111.85954,0.70364,0.44146
+struct,node features,mean,4,156.6897,53.26507,0.61133,0.21136
+struct,head 0,zero,4,4.26974,2.90563,0.01665,0.01132
+struct,head 0,mean,4,4.97563,3.57066,0.0194,0.01395
+struct,head 1,zero,4,3.38644,1.52949,0.01323,0.00607
+struct,head 1,mean,4,4.3961,2.33534,0.01717,0.00924
+struct,head 2,zero,4,3.90531,2.45698,0.01523,0.00966
+struct,head 2,mean,4,3.97079,2.12952,0.01548,0.00837
+struct,head 3,zero,4,5.68034,4.66413,0.02224,0.01834
+struct,head 3,mean,4,7.20131,7.35502,0.0282,0.02891
+struct,head 4,zero,4,2.42285,0.49975,0.00945,0.002
+struct,head 4,mean,4,2.4493,0.6354,0.00955,0.00249
+struct,head 5,zero,4,2.32173,0.3871,0.00906,0.00159
+struct,head 5,mean,4,2.77305,0.67682,0.01081,0.00266
+struct,head 6,zero,4,4.46417,3.33265,0.01742,0.01305
+struct,head 6,mean,4,4.27735,3.18876,0.01666,0.01241
+struct,head 7,zero,4,5.42165,9.63709,0.02091,0.03711
+struct,head 7,mean,4,5.25377,9.24802,0.02027,0.03561
+struct,head 8,zero,4,1.77923,0.9017,0.00695,0.00356
+struct,head 8,mean,4,1.79996,0.87684,0.00701,0.0034
+struct,head 9,zero,4,6.16197,5.12458,0.02414,0.02017
+struct,head 9,mean,4,5.34535,3.46869,0.02092,0.01369
+struct,head 10,zero,4,3.19579,2.22378,0.01242,0.00854
+struct,head 10,mean,4,3.24985,3.32705,0.01261,0.01279
+struct,head 11,zero,4,9.90957,15.89925,0.0385,0.06176
+struct,head 11,mean,4,8.96776,13.49662,0.03483,0.05242
+struct,head 12,zero,4,1.31275,0.72891,0.00513,0.00287
+struct,head 12,mean,4,1.27509,0.46293,0.00498,0.00184
+struct,head 13,zero,4,2.28399,1.24622,0.00892,0.00487
+struct,head 13,mean,4,2.28526,1.02192,0.00892,0.00401
+struct,head 14,zero,4,3.87018,1.30549,0.01508,0.00507
+struct,head 14,mean,4,4.4307,1.0615,0.01725,0.00404
+struct,head 15,zero,4,8.59858,1.54854,0.03352,0.00612
+struct,head 15,mean,4,8.34785,2.10303,0.03255,0.00832
+struct,everything off,zero,4,221.19442,102.76334,0.86249,0.4046
+struct,everything off,mean,4,115.15806,2.5544,0.44876,0.00934
+struct,node features,shuffle,4,46.94377,8.12145,0.18307,0.03267
 cora_pub,heads: self,zero,10,0.40773,0.36198,0.0021,0.00185
 cora_pub,heads: self,mean,10,0.00057,0.54793,0.0,0.00283
 cora_pub,heads: 1,zero,10,3.9162,1.22833,0.0201,0.0063
@@ -15,6 +119,8 @@ cora_pub,messages: 2,zero,10,0.30692,1.37841,0.0016,0.00712
 cora_pub,messages: 2,mean,10,0.59875,1.95771,0.0031,0.01014
 cora_pub,messages: 3-5,zero,10,-0.21638,0.63062,-0.0011,0.00321
 cora_pub,messages: 3-5,mean,10,-0.62468,0.50431,-0.0032,0.00257
+cora_pub,all messages between nodes,zero,10,11.36451,2.42397,0.0583,0.01242
+cora_pub,all messages between nodes,mean,10,30.88207,10.431,0.1586,0.05457
 cora_pub,2-hop GCN branch,zero,10,-0.01984,0.06274,-0.0001,0.00032
 cora_pub,2-hop GCN branch,mean,10,-0.01984,0.06274,-0.0001,0.00032
 cora_pub,node features,zero,10,137.58148,13.39193,0.706,0.06967
@@ -60,6 +166,8 @@ cora_602020,messages: 2,zero,10,0.80518,1.41624,0.00479,0.00838
 cora_602020,messages: 2,mean,10,1.70286,1.7657,0.00994,0.01024
 cora_602020,messages: 3-5,zero,10,0.53452,0.6791,0.00313,0.00398
 cora_602020,messages: 3-5,mean,10,0.56058,0.68432,0.00331,0.00396
+cora_602020,all messages between nodes,zero,10,12.57907,2.53334,0.07385,0.01537
+cora_602020,all messages between nodes,mean,10,49.38526,10.93222,0.28858,0.05806
 cora_602020,2-hop GCN branch,zero,10,0.03344,0.10576,0.00018,0.00058
 cora_602020,2-hop GCN branch,mean,10,0.03344,0.10576,0.00018,0.00058
 cora_602020,node features,zero,10,118.36557,19.69979,0.69116,0.09404

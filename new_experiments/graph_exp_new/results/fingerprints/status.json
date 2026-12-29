@@ -39,14 +39,5 @@
    9
   ]
  },
- "failed": [
-  "pattern_s0",
-  "pattern_s1",
-  "pattern_s2",
-  "pattern_s3",
-  "struct_s0",
-  "struct_s1",
-  "struct_s2",
-  "struct_s3"
- ]
+ "failed": []
 }
