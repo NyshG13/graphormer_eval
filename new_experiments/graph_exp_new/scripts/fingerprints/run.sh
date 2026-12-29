@@ -14,7 +14,9 @@
 #   FP_EXTRA  extra folder to search for G16a*/best_Peptides-func.pt and
 #             combined_s*/best_ZINC12k.pt
 #   FP_ONLY   only these: pattern,func,struct,zinc,cora_pub,cora_602020
-#   FP_WORKERS  data-loader processes (default 2)    FP_PYTHON  python to use
+#   FP_WORKERS  data-loader processes (default 0: test batches stay in memory,
+#               and batches from worker processes each hold files open)
+#    FP_PYTHON  python to use
 # Rerunning the same command resumes.
 set -u -o pipefail
 MODE="${1:-full}"
@@ -54,7 +56,7 @@ mkdir -p "$OUT" "$LOGS"
 [ "$MODE" = --quick ] && { rm -rf "$OUT/runs"; echo '*' > "$OUT/.gitignore"; }
 echo "== fingerprints ($MODE) | device $DEVICE ${GPUS:+(GPUs $GPUS)} | checkpoints in $SRC"
 "$PY" "$HERE/fp_run.py" --out "$OUT" --logs "$LOGS" --src "$SRC" --extra "${FP_EXTRA:-}" \
-  --repo "$REPO" --device "$DEVICE" --gpus "$GPUS" --workers "${FP_WORKERS:-2}" \
+  --repo "$REPO" --device "$DEVICE" --gpus "$GPUS" --workers "${FP_WORKERS:-0}" \
   --only "${FP_ONLY:-}" ${QUICK[@]+"${QUICK[@]}"} || exit 1
 echo "== report"
 "$PY" "$HERE/fp_report.py" --results "$OUT" ${QUICK[@]+"${QUICK[@]}"} || exit 1
