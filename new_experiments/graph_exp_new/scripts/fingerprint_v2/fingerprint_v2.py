@@ -31,6 +31,67 @@ GATE_TOL = 1e-4
 
 
 # ---------------------------------------------------------------- environment
+def _link(src, dst):
+    if os.path.lexists(dst):
+        return
+    try:
+        os.symlink(src, dst, target_is_directory=os.path.isdir(src))
+    except (OSError, NotImplementedError) as e:          # Windows without rights
+        size = 0
+        if os.path.isdir(src):
+            for root, _, files in os.walk(src):
+                size += sum(os.path.getsize(os.path.join(root, f)) for f in files)
+        if size > 2e9:
+            raise RuntimeError(
+                "cannot link %s (%s) and it is %.1f GB, too big to copy. Run "
+                "where symbolic links are allowed."
+                % (src, str(e).splitlines()[0], size / 1e9))
+        print("  cannot link %s -> %s (%s); copying instead"
+              % (dst, src, str(e).splitlines()[0]), flush=True)
+        import shutil
+        (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
+
+
+def relink_raw_only(out, zinc_root):
+    """Link the raw dataset but not its processed files, so this environment's
+    PyG rebuilds them under --out. Needed when the processed files were written
+    by a different PyG version from the one running now."""
+    import shutil
+    dst_root = os.path.join(out, "work", "data", os.path.basename(zinc_root))
+    if os.path.islink(dst_root):
+        os.unlink(dst_root)
+    elif os.path.isdir(dst_root):
+        shutil.rmtree(dst_root)
+    for here, dirs, files in os.walk(zinc_root):
+        rel = os.path.relpath(here, zinc_root)
+        mine = dst_root if rel == "." else os.path.join(dst_root, rel)
+        os.makedirs(mine, exist_ok=True)
+        if os.path.basename(here) == "processed":
+            dirs[:] = []
+            continue                       # an empty folder of ours: PyG fills it
+        for f in files:
+            _link(os.path.join(here, f), os.path.join(mine, f))
+    print("  the processed dataset will be rebuilt under %s" % dst_root, flush=True)
+
+
+def clear_dist_cache(out, dataset):
+    """Drop the links to the distance/predecessor cache, so this environment
+    rebuilds it under --out. Needed when those files were written by another
+    version of numpy or python."""
+    import shutil
+    root = os.path.join(out, "work", "data", dataset)
+    for sub in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        d = os.path.join(root, sub)
+        if not os.path.isdir(d) or os.path.islink(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            path = os.path.join(d, f)
+            (os.unlink if os.path.islink(path) or os.path.isfile(path)
+             else shutil.rmtree)(path)
+        print("  %s will be rebuilt (it is recomputed from the graphs)" % d,
+              flush=True)
+
+
 def prepare_workdir(out, data_root, zinc_root, dataset):
     """A work folder with a data/ tree of symlinks, so nothing is written to the
     model's own folders. Returns its path; the process chdirs there.
@@ -41,25 +102,7 @@ def prepare_workdir(out, data_root, zinc_root, dataset):
     work = os.path.join(out, "work")
     data = os.path.join(work, "data")
     os.makedirs(data, exist_ok=True)
-
-    def link(src, dst):
-        if os.path.lexists(dst):
-            return
-        try:
-            os.symlink(src, dst, target_is_directory=os.path.isdir(src))
-        except (OSError, NotImplementedError) as e:      # Windows without rights
-            size = 0
-            for root, _, files in os.walk(src) if os.path.isdir(src) else ():
-                size += sum(os.path.getsize(os.path.join(root, f)) for f in files)
-            if size > 2e9:
-                raise RuntimeError(
-                    "cannot link %s (%s) and it is %.1f GB, too big to copy. "
-                    "Run where symbolic links are allowed."
-                    % (src, str(e).splitlines()[0], size / 1e9))
-            print("  cannot link %s -> %s (%s); copying instead"
-                  % (dst, src, str(e).splitlines()[0]), flush=True)
-            import shutil
-            (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
+    link = _link
 
     if zinc_root:
         link(os.path.realpath(zinc_root), os.path.join(data, os.path.basename(zinc_root)))
@@ -578,8 +621,30 @@ def run(a):
     work = prepare_workdir(a.out, a.data_root, a.zinc_root, dataset)
     os.chdir(work)
     ns = load_snapshot(a.code_dir)
+    # Files written by another environment (another PyTorch Geometric, numpy or
+    # python) cannot always be read back. Each step rebuilds more of them under
+    # --out; the model's own folders are never written to.
+    steps = [("the processed dataset",
+              lambda: relink_raw_only(a.out, a.zinc_root) if a.zinc_root else None),
+             ("the distance and path cache",
+              lambda: clear_dist_cache(a.out, dataset))]
+    built, first_error = None, None
+    for i in range(len(steps) + 1):
+        try:
+            built = build(ns, ckpt, a.device, a.num_workers)
+            break
+        except Exception as e:
+            if first_error is None:
+                first_error = e
+            if i == len(steps) or a.no_reprocess:
+                raise first_error
+            name, action = steps[i]
+            print("\nloading the data failed: %s\n  %s"
+                  % (type(e).__name__, str(e).splitlines()[0]), flush=True)
+            print("  trying again, rebuilding %s under %s" % (name, a.out), flush=True)
+            action()
     (args, unknown, train_loader, val_loader, test_loader, info, task,
-     model) = build(ns, ckpt, a.device, a.num_workers)
+     model) = built
     tr = ns["train_hop_v2"]
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print("snapshot %s | params %d | hop sets %s | keys not in this argparse: %s"
@@ -723,6 +788,9 @@ def main(argv=None):
     p.add_argument("--commit", help="note for the report: the snapshot's commit")
     p.add_argument("--limit_batches", type=int, default=0,
                    help="testing only: evaluate this many batches per split")
+    p.add_argument("--no_reprocess", action="store_true",
+                   help="do not rebuild the processed dataset under --out if it "
+                        "cannot be read")
     p.add_argument("--gate_only", action="store_true")
     p.add_argument("--force", action="store_true",
                    help="go on even if the recorded score is not reproduced")
