@@ -69,3 +69,4 @@
 [2026-12-29 10:28:33] DONE   5_k5_attn_s1 on GPU 1 in 15.7 min, test acc 0.580 | total 18.42 GPU-hours
 [2026-12-29 10:28:33] START  5_k5_attn_s2 on GPU 1
 [2026-12-29 10:43:06] DONE   5_k5_plain_s2 on GPU 3 in 14.8 min, test acc 0.558 | total 18.91 GPU-hours
+[2026-12-29 10:43:28] DONE   5_k5_attn_s2 on GPU 1 in 14.9 min, test acc 0.590 | total 18.91 GPU-hours

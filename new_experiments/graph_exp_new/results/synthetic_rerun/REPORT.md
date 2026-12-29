@@ -21,8 +21,6 @@ The trivial score is what a simple shortcut reaches, for example reading one end
 | Position lookup (task 5) | 5 | 0.65 | 0.68 | 0.75 |
 | Tied shortest paths (task 7 invariant) | 5 | 0.65 | 0.68 | 0.75 |
 
-**Incomplete: 35 of 36 runs finished.** Medians over fewer than 3 seeds are marked.
-
 ## Verdicts
 
 ### Edge order (task 4b)
@@ -36,7 +34,7 @@ The trivial score is what a simple shortcut reaches, for example reading one end
 
 - Plain path embeddings: **partly fixed**.
 - With `--path_pool attn`: **partly fixed**.
-- Best version: **`--path_pool attn`** (`--path_pool attn` changes the median by +0.080, averaged over k).
+- Best version: **`--path_pool attn`** (`--path_pool attn` changes the median by +0.083, averaged over k).
 - Memorising (did not pass, and train accuracy at least 0.15 above test): k2 plain, k5 plain, k5 attn.
 
 ### Tied shortest paths (task 7 invariant)
@@ -69,7 +67,7 @@ Old = the `path_only` run on the same dataset: one seed, code before `6e95f62`, 
 | 5 | 2 | plain path embeddings | 0.782 | 0.770 | 0.886 | **0.782** | WEAK | 1.000 | 0.194 / 0.212 / 0.228 / 0.112 | 0.646 | 0.881 |
 | 5 | 2 | + --path_pool attn | 0.924 | 0.944 | 0.928 | **0.928** | PASS | 1.000 | 0.171 / 0.204 / 0.120 / 0.158 | 0.646 | 0.881 |
 | 5 | 5 | plain path embeddings | 0.578 | 0.560 | 0.558 | **0.560** | FAIL | 0.979 | 0.145 / 0.137 / 0.116 / 0.238 | 0.562 | 0.925 |
-| 5 | 5 | + --path_pool attn | 0.570 | 0.580 | – | **0.575** (2 of 3) | FAIL | 0.925 | 0.136 / 0.151 / 0.151 / 0.179 | 0.562 | 0.925 |
+| 5 | 5 | + --path_pool attn | 0.570 | 0.580 | 0.590 | **0.580** | FAIL | 0.851 | 0.110 / 0.132 / 0.094 / 0.140 | 0.562 | 0.925 |
 | 7 invariant | 5 | plain path embeddings | 0.584 | 0.610 | 0.562 | **0.584** | FAIL | 0.964 | 0.121 / 0.152 / 0.237 / 0.132 | 0.586 | 0.965 |
 | 7 invariant | 5 | + --path_ties uniform | 0.604 | 0.654 | 0.714 | **0.654** | FAIL | 0.917 | 0.117 / 0.036 / 0.183 / 0.147 | 0.586 | 0.965 |
 
@@ -90,7 +88,7 @@ Path gates are absolute values, median over seeds. They start at 0, and a value 
 | 5_k2 | plain | 29.3 | 22.3 | 76, 71, 85 | 11.9 GB |
 | 5_k2 | attn | 39.8 | 29.5 | 69, 97, 80 | 17.0 GB |
 | 5_k5 | plain | 17.8 | 22.2 | 52, 50, 40 | 11.9 GB |
-| 5_k5 | attn | 30.7 | 26.0 | 100, 37 | 17.0 GB |
+| 5_k5 | attn | 25.4 | 26.9 | 100, 37, 31 | 17.0 GB |
 | 7inv_k5 | plain | 17.6 | 21.7 | 71, 31, 46 | 11.2 GB |
 | 7inv_k5 | ties | 94.7 | 121.8 | 39, 34, 75 | 13.5 GB |
 
