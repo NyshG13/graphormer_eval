@@ -82,6 +82,11 @@ def load_snapshot(code_dir):
     code_dir = os.path.abspath(code_dir)
     if code_dir not in sys.path:
         sys.path.insert(0, code_dir)
+    import torch
+    if not hasattr(torch.serialization, "add_safe_globals"):
+        # Before torch 2.4. The snapshot's data.py calls it so that torch >= 2.6
+        # will unpickle PyG's processed files; older torch loads them anyway.
+        torch.serialization.add_safe_globals = lambda *_a, **_k: None
     import importlib
     ns = {}
     for name in ("data", "metrics_hop_v2", "model_hop_masked_light_v2", "train_hop_v2"):
