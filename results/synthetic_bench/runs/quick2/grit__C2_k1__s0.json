@@ -1,0 +1,53 @@
+{
+ "model": "grit",
+ "level": "C2_k1",
+ "seed": 0,
+ "n_train": 64,
+ "cfg": {
+  "repo": "GRIT",
+  "package": "grit",
+  "yaml": "configs/GRIT/pattern-GRIT-RRWP.yaml",
+  "set": {
+   "gnn.head": "synth_target_node",
+   "dataset.edge_encoder": true,
+   "dataset.edge_encoder_name": "SynthLinearEdge",
+   "dataset.node_encoder": true
+  },
+  "lr": 0.0005,
+  "wd": 1e-05
+ },
+ "hp": {
+  "batch_size": 32,
+  "max_epochs": 1,
+  "patience": 30,
+  "warmup": 0.05,
+  "clip": 1.0
+ },
+ "test_acc": 0.75,
+ "test_loss": 0.6796700954437256,
+ "val_acc": 0.625,
+ "train_acc": 0.609375,
+ "best_epoch": 0,
+ "epochs": 1,
+ "params": 478913,
+ "sec_per_epoch": 2.63,
+ "peak_mem_gb": 9.350239276885986,
+ "prep_s": 0.0,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.688641369342804,
+   "train_acc": 0.546875,
+   "val_acc": 0.625,
+   "val_loss": 0.6871659159660339,
+   "train_s": 2.16,
+   "epoch_s": 2.63
+  }
+ ],
+ "device": "NVIDIA RTX A6000",
+ "torch": "1.13.1+cu117",
+ "commit": "5594504",
+ "job": "grit__C2_k1__s0",
+ "gpu": "1",
+ "job_seconds": 9.4
+}

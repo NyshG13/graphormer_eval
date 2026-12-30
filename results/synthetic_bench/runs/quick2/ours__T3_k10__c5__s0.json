@@ -1,0 +1,50 @@
+{
+ "model": "ours",
+ "level": "T3_k10",
+ "seed": 0,
+ "n_train": 64,
+ "cfg": {
+  "flags": {
+   "hop_mode": "contiguous",
+   "num_heads": 8,
+   "hidden_dim": 88,
+   "dropout": 0.2
+  },
+  "lr": 0.0005,
+  "wd": 0.01
+ },
+ "hp": {
+  "batch_size": 32,
+  "max_epochs": 1,
+  "patience": 30,
+  "warmup": 0.05,
+  "clip": 1.0
+ },
+ "test_acc": 0.625,
+ "test_loss": 0.6771702766418457,
+ "val_acc": 0.5625,
+ "train_acc": 0.546875,
+ "best_epoch": 0,
+ "epochs": 1,
+ "params": 429093,
+ "sec_per_epoch": 2.23,
+ "peak_mem_gb": 1.5054445266723633,
+ "prep_s": 0.2,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.7091310620307922,
+   "train_acc": 0.453125,
+   "val_acc": 0.5625,
+   "val_loss": 0.6867760419845581,
+   "train_s": 1.82,
+   "epoch_s": 2.23
+  }
+ ],
+ "device": "NVIDIA RTX A6000",
+ "torch": "1.13.1+cu117",
+ "commit": "5594504",
+ "job": "ours__T3_k10__c5__s0",
+ "gpu": "1",
+ "job_seconds": 8.2
+}

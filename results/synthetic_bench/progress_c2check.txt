@@ -1,0 +1,16 @@
+[2026-12-30 18:33:04] START  grit__C2_n8000__s0 on GPU 3
+[2026-12-30 18:33:04] START  gps__C2_n8000__s0 on GPU 1
+[2026-12-30 18:49:15] DONE   gps__C2_n8000__s0 on GPU 1 in 16.2 min, test acc 0.954 | 0.54 GPU-hours
+[2026-12-30 18:49:15] START  gatedgcn__C2_n8000__s0 on GPU 1
+[2026-12-30 18:58:54] DONE   gatedgcn__C2_n8000__s0 on GPU 1 in 9.7 min, test acc 0.742 | 0.86 GPU-hours
+[2026-12-30 18:58:54] START  ours__C2_k1__s0 on GPU 1
+[2026-12-30 19:12:01] DONE   ours__C2_k1__s0 on GPU 1 in 13.1 min, test acc 0.965 | 1.30 GPU-hours
+[2026-12-30 19:12:01] START  gatedgcn__C2_k1__s0 on GPU 1
+[2026-12-30 19:17:03] DONE   gatedgcn__C2_k1__s0 on GPU 1 in 5.0 min, test acc 0.946 | 1.46 GPU-hours
+[2026-12-30 19:17:03] START  gps__C2_k1__s0 on GPU 1
+[2026-12-30 19:26:06] DONE   gps__C2_k1__s0 on GPU 1 in 9.0 min, test acc 0.934 | 1.77 GPU-hours
+[2026-12-30 19:26:06] START  grit__C2_k1__s0 on GPU 1
+[2026-12-30 19:26:15] FAILED grit__C2_k1__s0 on GPU 1 in 0.2 min, exit 1, see /home/naysha_g/graphormer_eval/external/synthetic_bench_logs/c2check/grit__C2_k1__s0.log | 1.77 GPU-hours
+[2026-12-30 19:26:15] START  graphormer__C2_k1__s0 on GPU 1
+[2026-12-30 19:52:53] DONE   graphormer__C2_k1__s0 on GPU 1 in 26.6 min, test acc 0.960 | 2.66 GPU-hours
+[2026-12-30 20:19:10] DONE   grit__C2_n8000__s0 on GPU 3 in 106.1 min, test acc 0.984 | 3.10 GPU-hours

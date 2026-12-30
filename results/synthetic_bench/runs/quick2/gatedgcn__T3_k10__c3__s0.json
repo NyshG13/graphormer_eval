@@ -1,0 +1,58 @@
+{
+ "model": "gatedgcn",
+ "level": "T3_k10",
+ "seed": 0,
+ "n_train": 64,
+ "cfg": {
+  "repo": "GraphGPS",
+  "package": "graphgps",
+  "yaml": "configs/GatedGCN/peptides-func-GatedGCN.yaml",
+  "set": {
+   "gnn.head": "synth_target_node",
+   "dataset.edge_encoder": true,
+   "dataset.edge_encoder_name": "SynthLinearEdge",
+   "dataset.node_encoder": true,
+   "dataset.node_encoder_name": "LinearNode",
+   "gnn.layers_mp": 12,
+   "gnn.dim_inner": 80,
+   "gnn.layers_post_mp": 3,
+   "gnn.dropout": 0.2
+  },
+  "lr": 0.001,
+  "wd": 0.01
+ },
+ "hp": {
+  "batch_size": 32,
+  "max_epochs": 1,
+  "patience": 30,
+  "warmup": 0.05,
+  "clip": 1.0
+ },
+ "test_acc": 0.65625,
+ "test_loss": 0.6672779321670532,
+ "val_acc": 0.5625,
+ "train_acc": 0.5625,
+ "best_epoch": 0,
+ "epochs": 1,
+ "params": 407281,
+ "sec_per_epoch": 1.59,
+ "peak_mem_gb": 0.20043230056762695,
+ "prep_s": 0.0,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.6882261037826538,
+   "train_acc": 0.5625,
+   "val_acc": 0.5625,
+   "val_loss": 0.6865711212158203,
+   "train_s": 1.36,
+   "epoch_s": 1.59
+  }
+ ],
+ "device": "NVIDIA RTX A6000",
+ "torch": "1.13.1+cu117",
+ "commit": "5594504",
+ "job": "gatedgcn__T3_k10__c3__s0",
+ "gpu": "3",
+ "job_seconds": 7.9
+}

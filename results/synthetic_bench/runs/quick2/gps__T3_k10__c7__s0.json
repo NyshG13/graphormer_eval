@@ -1,0 +1,66 @@
+{
+ "model": "gps",
+ "level": "T3_k10",
+ "seed": 0,
+ "n_train": 64,
+ "cfg": {
+  "repo": "GraphGPS",
+  "package": "graphgps",
+  "yaml": "configs/GPS/pattern-GPS.yaml",
+  "set": {
+   "gnn.head": "synth_target_node",
+   "dataset.edge_encoder": true,
+   "dataset.edge_encoder_name": "SynthLinearEdge",
+   "dataset.node_encoder": true,
+   "dataset.node_encoder_name": "LinearNode+RWSE",
+   "posenc_LapPE.enable": false,
+   "posenc_RWSE.enable": true,
+   "posenc_RWSE.model": "Linear",
+   "posenc_RWSE.dim_pe": 28,
+   "posenc_RWSE.raw_norm_type": "BatchNorm",
+   "gt.dropout": 0.1,
+   "gnn.dropout": 0.1,
+   "gt.attn_dropout": 0.2,
+   "gt.layers": 10,
+   "gt.dim_hidden": 52,
+   "gnn.dim_inner": 52
+  },
+  "rwse_steps": 20,
+  "lr": 0.0005,
+  "wd": 1e-05
+ },
+ "hp": {
+  "batch_size": 32,
+  "max_epochs": 1,
+  "patience": 30,
+  "warmup": 0.05,
+  "clip": 1.0
+ },
+ "test_acc": 0.59375,
+ "test_loss": 0.6884565353393555,
+ "val_acc": 0.5625,
+ "train_acc": 0.546875,
+ "best_epoch": 0,
+ "epochs": 1,
+ "params": 369885,
+ "sec_per_epoch": 1.42,
+ "peak_mem_gb": 0.3054819107055664,
+ "prep_s": 0.1,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.6942172050476074,
+   "train_acc": 0.46875,
+   "val_acc": 0.5625,
+   "val_loss": 0.6923367977142334,
+   "train_s": 1.17,
+   "epoch_s": 1.42
+  }
+ ],
+ "device": "NVIDIA RTX A6000",
+ "torch": "1.13.1+cu117",
+ "commit": "5594504",
+ "job": "gps__T3_k10__c7__s0",
+ "gpu": "1",
+ "job_seconds": 6.5
+}

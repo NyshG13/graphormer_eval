@@ -1,0 +1,53 @@
+{
+ "model": "graphormer",
+ "level": "T3_k10",
+ "seed": 0,
+ "n_train": 64,
+ "cfg": {
+  "args": {
+   "multi_hop_max_dist": 20,
+   "dropout": 0.0,
+   "attention_dropout": 0.1,
+   "act_dropout": 0.1,
+   "encoder_layers": 6,
+   "encoder_embed_dim": 112,
+   "encoder_ffn_embed_dim": 112
+  },
+  "lr": 0.0005,
+  "wd": 0.01
+ },
+ "hp": {
+  "batch_size": 32,
+  "max_epochs": 1,
+  "patience": 30,
+  "warmup": 0.05,
+  "clip": 1.0
+ },
+ "test_acc": 0.5,
+ "test_loss": 0.6664695739746094,
+ "val_acc": 0.53125,
+ "train_acc": 0.625,
+ "best_epoch": 0,
+ "epochs": 1,
+ "params": 492657,
+ "sec_per_epoch": 2.09,
+ "peak_mem_gb": 0.886016845703125,
+ "prep_s": 0.0,
+ "history": [
+  {
+   "epoch": 0,
+   "train_loss": 0.7844454646110535,
+   "train_acc": 0.390625,
+   "val_acc": 0.53125,
+   "val_loss": 0.763495922088623,
+   "train_s": 1.7,
+   "epoch_s": 2.09
+  }
+ ],
+ "device": "NVIDIA RTX A6000",
+ "torch": "1.13.1+cu117",
+ "commit": "5594504",
+ "job": "graphormer__T3_k10__c6__s0",
+ "gpu": "3",
+ "job_seconds": 7.8
+}
