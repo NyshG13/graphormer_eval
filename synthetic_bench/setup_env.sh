@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Environment + official baseline code, everything inside external/ of this repo:
+#   bash synthetic_bench/setup_env.sh
+# Safe to run again. Uses no GPU, no root and never /tmp.
+set -eu -o pipefail
+cd "$(dirname "$0")/.."
+REPO="$PWD"; EXT="$REPO/external"
+export TMPDIR="$EXT/tmp" UV_CACHE_DIR="$EXT/uv-cache" UV_PYTHON_INSTALL_DIR="$EXT/python"
+export PIP_CACHE_DIR="$EXT/pip-cache"
+mkdir -p "$TMPDIR" "$EXT/baselines"
+
+fetch() {  # name, url, commit
+  local d="$EXT/baselines/$1"
+  if [ "$(git -C "$d" rev-parse HEAD 2>/dev/null || true)" != "$3" ] || [ ! -e "$d/.git" ]; then
+    mkdir -p "$d"; [ -e "$d/.git" ] || git -C "$d" init -q
+    git -C "$d" fetch -q --depth 1 "$2" "$3" && git -C "$d" checkout -q FETCH_HEAD
+  fi
+  echo "   $1 $(git -C "$d" rev-parse --short HEAD)"
+}
+echo "== official code (pinned commits)"
+fetch GraphGPS   https://github.com/rampasek/GraphGPS.git            28015707cbab7f8ad72bed0ee872d068ea59c94b
+fetch GRIT       https://github.com/LiamMa/GRIT.git                  6c988ea600a606fbb49a2246c64a2d37396b3ab5
+fetch Graphormer https://github.com/microsoft/Graphormer.git         c55f56923c2d7cd654161a6c84b28a2db65b5f3d
+# The commit Graphormer pins as its submodule. Used from source: its compiled parts
+# (BLEU, data indexing, ...) are not used by Graphormer's model.
+fetch fairseq    https://github.com/facebookresearch/fairseq.git     98ebe4f1ada75d006717d84f9d603519d8ff5579
+
+echo "== Python 3.10 environment"
+UV="$(command -v uv || true)"
+if [ -z "$UV" ]; then
+  [ -x "$EXT/tools/bin/uv" ] || python3 -m pip install -q --target "$EXT/tools" uv
+  UV="$EXT/tools/bin/uv"
+fi
+VENV="$EXT/venv-bench"; PY="$VENV/bin/python"
+[ -x "$PY" ] || "$UV" venv -q --python 3.10 "$VENV"
+"$UV" pip install -q --python "$PY" torch==1.13.1+cu117 torchaudio==0.13.1+cu117 \
+  --index-url https://download.pytorch.org/whl/cu117
+"$UV" pip install -q --python "$PY" -r synthetic_bench/requirements.txt \
+  -c synthetic_bench/requirements.lock.txt
+"$UV" pip install -q --python "$PY" torch_scatter==2.1.1+pt113cu117 torch_sparse==0.6.17+pt113cu117 \
+  --no-index --no-deps -f https://data.pyg.org/whl/torch-1.13.1+cu117.html
+"$PY" -c "import torch, torch_geometric as g, torch_scatter, torch_sparse, numpy as n
+print('   torch', torch.__version__, '| pyg', g.__version__, '| numpy', n.__version__, '| cuda ok', torch.cuda.is_available())"
+
+echo "== Graphormer: compile its algos.pyx, import the model"
+if ! ( cd "$EXT/baselines/Graphormer" \
+       && { ls graphormer/data/algos.*.so >/dev/null 2>&1 \
+            || CFLAGS="-I$("$PY" -c 'import numpy; print(numpy.get_include())')" \
+               "$VENV/bin/cythonize" -i graphormer/data/algos.pyx > "$TMPDIR/algos.log" 2>&1; } \
+       && PYTHONPATH="$EXT/baselines/fairseq" "$PY" -c "
+from graphormer.models.graphormer import GraphormerEncoder
+from graphormer.data import algos; print('   OK', algos.__file__)" ); then
+  echo "STOP: official Graphormer cannot be used here. Send me this output and $TMPDIR/algos.log"
+  exit 1
+fi
+echo "SETUP DONE"

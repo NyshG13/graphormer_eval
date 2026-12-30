@@ -23,7 +23,7 @@ def tree(n, seed):
     ei = torch.tensor(e).t()
     f = torch.randn(len(e), 8, generator=g)
     return Data(x=torch.randn(n, 10, generator=g), edge_index=torch.cat([ei, ei.flip(0)], 1),
-                edge_attr=torch.cat([f, f]), tgt_node=torch.tensor([0]),
+                edge_attr=torch.cat([f, f]), target_idx=torch.tensor([0]),
                 y=torch.zeros(n), num_nodes=n)
 
 

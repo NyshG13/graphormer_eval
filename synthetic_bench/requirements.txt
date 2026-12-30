@@ -7,7 +7,7 @@ scikit-learn==1.2.2
 pandas==1.5.3
 networkx==2.8.8
 torch_geometric==2.2.0
-torchmetrics==0.9.1
+torchmetrics==0.11.4
 pytorch-lightning==1.8.6
 yacs==0.1.8
 opt_einsum==3.3.0
@@ -19,3 +19,12 @@ tensorboardX==2.6
 matplotlib==3.7.5
 setuptools==59.5.0
 cython==0.29.37
+# imported by Graphormer's fairseq (pinned commit, used from source, not compiled)
+hydra-core==1.0.7
+omegaconf==2.0.6
+sacrebleu==2.3.1
+bitarray==2.8.1
+regex==2023.6.3
+cffi
+lmdb
+protobuf==3.20.3

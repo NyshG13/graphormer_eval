@@ -17,7 +17,7 @@ import data as data_mod
 import train_hop_v2 as T
 
 NAME = "Synthetic-Bench"
-LARGEST_K = 20                    # T3 at k=20
+from synthetic_bench.tasks import LARGEST_K  # 20, T3 at k=20
 MAX_HOPS = LARGEST_K + 1          # hop masks cover distances 0 .. max_hops-1
 
 # single mode: one head per distance 1..max_hops-1, plus 1 global head.
@@ -61,20 +61,27 @@ def make_loader(graphs, args, shuffle=False):
     return DataLoader(items, batch_size=args.batch_size, shuffle=shuffle, collate_fn=collate)
 
 
+def build_model(args, node_dim, edge_dim):
+    return _build(args, register(node_dim, edge_dim), None)
+
+
 def build(args, graphs):
     """(loader, model) through the training script's own build function."""
     info = register(graphs[0].x.size(1), graphs[0].edge_attr.size(1))
     loader = make_loader(graphs, args)
+    return loader, _build(args, info, loader)
+
+
+def _build(args, info, loader):
     original = T.get_loaders
     T.get_loaders = lambda **kw: (loader, loader, loader, None, None, None, info)
     try:
-        model = T.build_data_task_model(args)[-1]
+        return T.build_data_task_model(args)[-1]
     finally:
         T.get_loaders = original
-    return loader, model
 
 
-def target_index(batch, field="tgt_node"):
+def target_index(batch, field="target_idx"):
     """Global index of each graph's target node in the batched node list."""
     return batch.ptr[:-1] + getattr(batch, field).view(-1).to(batch.ptr.device)
 
