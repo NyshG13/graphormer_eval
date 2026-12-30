@@ -3,6 +3,7 @@
 #   bash synthetic_bench/setup_env.sh
 # Safe to run again. Uses no GPU, no root and never /tmp.
 set -eu -o pipefail
+export PYTHONNOUSERSITE=1
 cd "$(dirname "$0")/.."
 REPO="$PWD"; EXT="$REPO/external"
 export TMPDIR="$EXT/tmp" UV_CACHE_DIR="$EXT/uv-cache" UV_PYTHON_INSTALL_DIR="$EXT/python"
@@ -26,19 +27,22 @@ fetch Graphormer https://github.com/microsoft/Graphormer.git         c55f56923c2
 fetch fairseq    https://github.com/facebookresearch/fairseq.git     98ebe4f1ada75d006717d84f9d603519d8ff5579
 
 echo "== Python 3.10 environment"
-UV="$(command -v uv || true)"
-if [ -z "$UV" ]; then
-  [ -x "$EXT/tools/bin/uv" ] || python3 -m pip install -q --target "$EXT/tools" uv
-  UV="$EXT/tools/bin/uv"
+# A fixed uv version, not the one on PATH: versions differ in what metadata they accept.
+UV="$EXT/tools/bin/uv"; UV_VERSION=0.13.17
+if ! "$UV" --version 2>/dev/null | grep -q " $UV_VERSION"; then
+  python3 -m pip install -q --upgrade --target "$EXT/tools" "uv==$UV_VERSION"
 fi
+"$UV" --version | sed 's/^/   /'
 VENV="$EXT/venv-bench"; PY="$VENV/bin/python"
+rm -f "$VENV/.ready"
 [ -x "$PY" ] || "$UV" venv -q --python 3.10 "$VENV"
 "$UV" pip install -q --python "$PY" torch==1.13.1+cu117 torchaudio==0.13.1+cu117 \
   --index-url https://download.pytorch.org/whl/cu117
-"$UV" pip install -q --python "$PY" -r synthetic_bench/requirements.txt \
-  -c synthetic_bench/requirements.lock.txt
+# The lock lists every package, so nothing has to be resolved here.
+"$UV" pip install -q --python "$PY" --no-deps -r synthetic_bench/requirements.lock.txt
 "$UV" pip install -q --python "$PY" torch_scatter==2.1.1+pt113cu117 torch_sparse==0.6.17+pt113cu117 \
   --no-index --no-deps -f https://data.pyg.org/whl/torch-1.13.1+cu117.html
+"$UV" pip check --python "$PY" 2>&1 | tail -n 5 || true
 "$PY" -c "import torch, torch_geometric as g, torch_scatter, torch_sparse, numpy as n
 print('   torch', torch.__version__, '| pyg', g.__version__, '| numpy', n.__version__, '| cuda ok', torch.cuda.is_available())"
 
@@ -53,4 +57,5 @@ from graphormer.data import algos; print('   OK', algos.__file__)" ); then
   echo "STOP: official Graphormer cannot be used here. Send me this output and $TMPDIR/algos.log"
   exit 1
 fi
+touch "$VENV/.ready"
 echo "SETUP DONE"

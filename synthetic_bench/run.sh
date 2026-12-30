@@ -10,11 +10,12 @@ MODE="${1:-}"
 case "$MODE" in tests|quick|pilot) ;; *) sed -n 2,8p "$0"; exit 1 ;; esac
 cd "$(dirname "$0")/.." || exit 1
 REPO="$PWD"
-export TMPDIR="$REPO/external/tmp" PYTHONUNBUFFERED=1 CUDA_DEVICE_ORDER=PCI_BUS_ID
+export TMPDIR="$REPO/external/tmp" PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 CUDA_DEVICE_ORDER=PCI_BUS_ID
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" SB_PRE_WORKERS="${SB_PRE_WORKERS:-8}"
 mkdir -p "$TMPDIR"
 PY="${SB_PYTHON:-$REPO/external/venv-bench/bin/python}"
-[ -x "$PY" ] || { echo "no environment: run  bash synthetic_bench/setup_env.sh  first"; exit 1; }
+[ -n "${SB_PYTHON:-}" ] || [ -e external/venv-bench/.ready ] || {
+  echo "environment not ready: bash synthetic_bench/setup_env.sh must end with SETUP DONE"; exit 1; }
 
 if [ "$MODE" = tests ]; then
   export CUDA_VISIBLE_DEVICES=-1
