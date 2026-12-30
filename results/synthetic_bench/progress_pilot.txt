@@ -1,0 +1,62 @@
+[2026-12-30 12:46:58] START  ours__C1__s0 on GPU 1
+[2026-12-30 12:46:59] START  gatedgcn__C1__s0 on GPU 3
+[2026-12-30 12:53:37] DONE   gatedgcn__C1__s0 on GPU 3 in 6.6 min, test acc 0.974 | 0.22 GPU-hours
+[2026-12-30 12:53:37] START  gps__C1__s0 on GPU 3
+[2026-12-30 12:59:31] DONE   ours__C1__s0 on GPU 1 in 12.5 min, test acc 0.987 | 0.42 GPU-hours
+[2026-12-30 12:59:31] START  grit__C1__s0 on GPU 1
+[2026-12-30 13:04:21] DONE   gps__C1__s0 on GPU 3 in 10.7 min, test acc 0.961 | 0.58 GPU-hours
+[2026-12-30 13:04:21] START  graphormer__C1__s0 on GPU 3
+[2026-12-30 13:19:30] DONE   grit__C1__s0 on GPU 1 in 20.0 min, test acc 0.965 | 1.08 GPU-hours
+[2026-12-30 13:19:30] START  gps_official_script__C2__s0 on GPU 1
+[2026-12-30 13:21:23] DONE   graphormer__C1__s0 on GPU 3 in 17.0 min, test acc 0.975 | 1.15 GPU-hours
+[2026-12-30 13:21:23] START  ours__C2__s0 on GPU 3
+[2026-12-30 13:31:58] DONE   gps_official_script__C2__s0 on GPU 1 in 12.5 min, test acc 0.720 | 1.50 GPU-hours
+[2026-12-30 13:31:58] START  gatedgcn__C2__s0 on GPU 1
+[2026-12-30 13:35:06] DONE   ours__C2__s0 on GPU 3 in 13.7 min, test acc 0.926 | 1.60 GPU-hours
+[2026-12-30 13:35:06] START  gps__C2__s0 on GPU 3
+[2026-12-30 13:35:25] DONE   gatedgcn__C2__s0 on GPU 1 in 3.5 min, test acc 0.710 | 1.61 GPU-hours
+[2026-12-30 13:35:25] START  grit__C2__s0 on GPU 1
+[2026-12-30 13:38:50] DONE   gps__C2__s0 on GPU 3 in 3.7 min, test acc 0.728 | 1.73 GPU-hours
+[2026-12-30 13:38:50] START  graphormer__C2__s0 on GPU 3
+[2026-12-30 13:48:35] DONE   grit__C2__s0 on GPU 1 in 13.2 min, test acc 0.751 | 2.05 GPU-hours
+[2026-12-30 13:48:35] START  ours__T1_k2__s0 on GPU 1
+[2026-12-30 13:52:23] DONE   graphormer__C2__s0 on GPU 3 in 13.6 min, test acc 0.963 | 2.18 GPU-hours
+[2026-12-30 13:52:23] START  gatedgcn__T1_k2__s0 on GPU 3
+[2026-12-30 13:55:36] DONE   ours__T1_k2__s0 on GPU 1 in 7.0 min, test acc 0.971 | 2.29 GPU-hours
+[2026-12-30 13:55:36] START  gps__T1_k2__s0 on GPU 1
+[2026-12-30 13:58:49] DONE   gatedgcn__T1_k2__s0 on GPU 3 in 6.4 min, test acc 0.952 | 2.39 GPU-hours
+[2026-12-30 13:58:49] START  grit__T1_k2__s0 on GPU 3
+[2026-12-30 14:06:35] DONE   gps__T1_k2__s0 on GPU 1 in 11.0 min, test acc 0.892 | 2.65 GPU-hours
+[2026-12-30 14:06:35] START  graphormer__T1_k2__s0 on GPU 1
+[2026-12-30 14:29:43] DONE   graphormer__T1_k2__s0 on GPU 1 in 23.1 min, test acc 0.983 | 3.42 GPU-hours
+[2026-12-30 14:29:43] START  ours__T1_k6__s0 on GPU 1
+[2026-12-30 14:30:19] DONE   grit__T1_k2__s0 on GPU 3 in 31.5 min, test acc 0.980 | 3.44 GPU-hours
+[2026-12-30 14:30:19] START  gatedgcn__T1_k6__s0 on GPU 3
+[2026-12-30 14:34:13] DONE   gatedgcn__T1_k6__s0 on GPU 3 in 3.9 min, test acc 0.502 | 3.57 GPU-hours
+[2026-12-30 14:34:13] START  gps__T1_k6__s0 on GPU 3
+[2026-12-30 14:38:13] DONE   gps__T1_k6__s0 on GPU 3 in 4.0 min, test acc 0.507 | 3.71 GPU-hours
+[2026-12-30 14:38:13] START  grit__T1_k6__s0 on GPU 3
+[2026-12-30 14:40:20] DONE   ours__T1_k6__s0 on GPU 1 in 10.6 min, test acc 0.972 | 3.78 GPU-hours
+[2026-12-30 14:40:20] START  graphormer__T1_k6__s0 on GPU 1
+[2026-12-30 14:52:37] DONE   grit__T1_k6__s0 on GPU 3 in 14.4 min, test acc 0.505 | 4.19 GPU-hours
+[2026-12-30 14:52:37] START  ours__T3_k5__s0 on GPU 3
+[2026-12-30 15:00:41] DONE   ours__T3_k5__s0 on GPU 3 in 8.1 min, test acc 0.964 | 4.46 GPU-hours
+[2026-12-30 15:00:41] START  gatedgcn__T3_k5__s0 on GPU 3
+[2026-12-30 15:01:54] DONE   graphormer__T1_k6__s0 on GPU 1 in 21.6 min, test acc 0.979 | 4.50 GPU-hours
+[2026-12-30 15:01:54] START  gps__T3_k5__s0 on GPU 1
+[2026-12-30 15:05:02] DONE   gatedgcn__T3_k5__s0 on GPU 3 in 4.3 min, test acc 0.519 | 4.60 GPU-hours
+[2026-12-30 15:05:02] START  grit__T3_k5__s0 on GPU 3
+[2026-12-30 15:06:33] DONE   gps__T3_k5__s0 on GPU 1 in 4.6 min, test acc 0.499 | 4.65 GPU-hours
+[2026-12-30 15:06:33] START  graphormer__T3_k5__s0 on GPU 1
+[2026-12-30 15:26:27] DONE   grit__T3_k5__s0 on GPU 3 in 21.4 min, test acc 0.645 | 5.31 GPU-hours
+[2026-12-30 15:26:27] START  ours__T3_k10__s0 on GPU 3
+[2026-12-30 15:29:12] DONE   graphormer__T3_k5__s0 on GPU 1 in 22.7 min, test acc 0.550 | 5.41 GPU-hours
+[2026-12-30 15:29:12] START  gatedgcn__T3_k10__s0 on GPU 1
+[2026-12-30 15:32:00] DONE   gatedgcn__T3_k10__s0 on GPU 1 in 2.8 min, test acc 0.502 | 5.50 GPU-hours
+[2026-12-30 15:32:00] START  gps__T3_k10__s0 on GPU 1
+[2026-12-30 15:37:52] DONE   gps__T3_k10__s0 on GPU 1 in 5.9 min, test acc 0.518 | 5.69 GPU-hours
+[2026-12-30 15:37:52] START  grit__T3_k10__s0 on GPU 1
+[2026-12-30 15:39:28] DONE   ours__T3_k10__s0 on GPU 3 in 13.0 min, test acc 0.967 | 5.75 GPU-hours
+[2026-12-30 15:39:28] START  graphormer__T3_k10__s0 on GPU 3
+[2026-12-30 15:49:29] DONE   graphormer__T3_k10__s0 on GPU 3 in 10.0 min, test acc 0.509 | 6.08 GPU-hours
+[2026-12-30 15:53:49] DONE   grit__T3_k10__s0 on GPU 1 in 16.0 min, test acc 0.587 | 6.16 GPU-hours

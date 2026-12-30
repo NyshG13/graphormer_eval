@@ -1,0 +1,15 @@
+{
+ "model": "gps_official_script",
+ "level": "C2",
+ "seed": 0,
+ "best_epoch": 7,
+ "epochs": 100,
+ "val_acc": 0.736,
+ "test_acc": 0.72,
+ "params": 337921,
+ "seconds": 742.8,
+ "commit": "3751210",
+ "job": "gps_official_script__C2__s0",
+ "gpu": "1",
+ "job_seconds": 747.2
+}
