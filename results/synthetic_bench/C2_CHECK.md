@@ -16,7 +16,7 @@ Best shortcut 0.740, needs 0.870.
 | Ours | 0.965 | 1.000 | PASS |
 | GatedGCN | 0.946 | 1.000 | PASS |
 | GPS + RWSE | 0.934 | 0.999 | PASS |
-| GRIT + RRWP | missing | missing | missing |
+| GRIT + RRWP | 0.925 | 0.990 | PASS |
 | Graphormer | 0.960 | 1.000 | PASS |
 
 ## Source at distance 5 (the original C2, now a long-range test)
@@ -33,6 +33,6 @@ Best shortcut 0.752, needs 0.876. The 2,000-graph runs are the pilot's; validati
 
 ## Verdict
 
-Some runs are missing, so there is no verdict yet.
+All five models read the source next to the target, so their input and readout work. What fails at distance 5 is the distance, not the setup.
 
-GPU-hours, failed attempts included: 3.10.
+GPU-hours, failed attempts included: 3.42.

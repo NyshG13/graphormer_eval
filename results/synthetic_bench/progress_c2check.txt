@@ -14,3 +14,5 @@
 [2026-12-30 19:26:15] START  graphormer__C2_k1__s0 on GPU 1
 [2026-12-30 19:52:53] DONE   graphormer__C2_k1__s0 on GPU 1 in 26.6 min, test acc 0.960 | 2.66 GPU-hours
 [2026-12-30 20:19:10] DONE   grit__C2_n8000__s0 on GPU 3 in 106.1 min, test acc 0.984 | 3.10 GPU-hours
+[2026-12-30 21:40:53] START  grit__C2_k1__s0 on GPU 1
+[2026-12-30 22:00:24] DONE   grit__C2_k1__s0 on GPU 1 in 19.5 min, test acc 0.925 | 3.42 GPU-hours
