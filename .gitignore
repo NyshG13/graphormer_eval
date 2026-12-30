@@ -186,3 +186,6 @@ data/
 datasets/
 temp_experiments/
 citeceer_experiments
+
+# Baseline clones, environments, datasets, checkpoints
+external/

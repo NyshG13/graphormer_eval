@@ -1,0 +1,30 @@
+level,task,k,trivial,rule,rule_accuracy,positives_test
+T1_k2,T1,2,0.599,mean of all 8 sources,0.599,0.49
+T1_k4,T1,4,0.603,mean of all 8 sources,0.603,0.48
+T1_k6,T1,6,0.6275,mean of all 8 sources,0.6275,0.4975
+T1_k8,T1,8,0.6005,mean of all 8 sources,0.6005,0.51
+T2_k4,T2,4,0.726,mean of all 5 sources,0.642,0.5025
+T2_k4,T2,4,0.726,sources weighted by distance,0.726,0.5025
+T2_k8,T2,8,0.719,mean of all 5 sources,0.6495,0.5115
+T2_k8,T2,8,0.719,sources weighted by distance,0.719,0.5115
+T2_k16,T2,16,0.7245,mean of all 5 sources,0.634,0.4885
+T2_k16,T2,16,0.7245,sources weighted by distance,0.7245,0.4885
+T3_k2,T3,2,0.777,mean of all edges,0.5525,0.5065
+T3_k2,T3,2,0.777,mean of the edges at t,0.7005,0.5065
+T3_k2,T3,2,0.777,the path edge at t,0.7695,0.5065
+T3_k2,T3,2,0.777,edges weighted by distance from s and t,0.777,0.5065
+T3_k5,T3,5,0.7355,mean of all edges,0.5765,0.501
+T3_k5,T3,5,0.7355,mean of the edges at t,0.61,0.501
+T3_k5,T3,5,0.7355,the path edge at t,0.6355,0.501
+T3_k5,T3,5,0.7355,edges weighted by distance from s and t,0.7355,0.501
+T3_k10,T3,10,0.696,mean of all edges,0.5945,0.492
+T3_k10,T3,10,0.696,mean of the edges at t,0.5655,0.492
+T3_k10,T3,10,0.696,the path edge at t,0.5855,0.492
+T3_k10,T3,10,0.696,edges weighted by distance from s and t,0.696,0.492
+T3_k20,T3,20,0.6945,mean of all edges,0.638,0.5165
+T3_k20,T3,20,0.6945,mean of the edges at t,0.565,0.5165
+T3_k20,T3,20,0.6945,the path edge at t,0.573,0.5165
+T3_k20,T3,20,0.6945,edges weighted by distance from s and t,0.6945,0.5165
+C1,C1,1,0.8435,mean of all edges,0.5285,0.4965
+C1,C1,1,0.8435,mean of the edges at t,0.8435,0.4965
+C2,C2,5,0.752,target node only,0.752,0.5045
