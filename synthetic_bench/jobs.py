@@ -19,29 +19,45 @@ import sys
 import time
 
 from synthetic_bench import tasks
-from synthetic_bench.configs import MODELS
+from synthetic_bench.configs import MODELS, SEARCH
 from synthetic_bench.train import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results", "synthetic_bench")
 EXT = os.path.join(ROOT, "external")
 PILOT_LEVELS = ["C1", "C2", "T1_k2", "T1_k6", "T3_k5", "T3_k10"]
+TUNE_LEVELS = ["C1", "C2", "T1_k6", "T3_k10"]           # one level per task, all in the pilot
+C2_MORE_DATA = ["grit", "gps", "gatedgcn"]              # failed C2 in the pilot; longest first
+
+
+def _train(model, level, config=0, n_train=None):
+    name = f"{model}__{level}" + (f"_n{n_train}" if n_train else "") + (
+        f"__c{config}" if config else "") + "__s0"
+    args = ["--model", model, "--level", level, "--seed", "0", "--config", str(config)]
+    return name, "synthetic_bench.train", args + (["--n_train", str(n_train)] if n_train else [])
 
 
 def jobs(stage):
     """[(name, module, arguments)]; controls first, so a broken adapter shows early."""
     if stage in ("pilot", "quick"):
-        out = [(f"{m}__{lv}__s0", "synthetic_bench.train",
-                ["--model", m, "--level", lv, "--seed", "0"])
-               for lv in PILOT_LEVELS for m in MODELS]
+        out = [_train(m, lv) for lv in PILOT_LEVELS for m in MODELS]
         out.insert(5, ("gps_official_script__C2__s0", "synthetic_bench.official_gps",
                        ["--level", "C2", "--seed", "0"]))
         return out
+    if stage == "c2check":                              # added after the pilot
+        return [_train(m, "C2", n_train=8000) for m in C2_MORE_DATA] + [
+            _train(m, "C2_k1") for m in MODELS]
+    if stage == "tune":                                 # number 0 is the pilot's run
+        return [_train(m, lv, c) for lv in TUNE_LEVELS
+                for m in MODELS for c in range(1, len(SEARCH[m]))]
+    if stage == "quick2":                               # the code paths of the two above
+        return [_train(m, "C2_k1") for m in MODELS] + [
+            _train(m, "T3_k10", c) for m in MODELS for c in range(1, len(SEARCH[m]))]
     raise ValueError(f"stage {stage!r} is not defined yet (waiting for the go-ahead)")
 
 
 def data_dir(stage):
-    return os.path.join(EXT, "synthetic_bench_data" + ("_quick" if stage == "quick" else ""))
+    return os.path.join(EXT, "synthetic_bench_data" + ("_quick" if stage.startswith("quick") else ""))
 
 
 def runs_dir(stage):
@@ -134,7 +150,7 @@ def run_job(stage, job, gpu, run_id, workers):
     if module.endswith(".train"):
         cmd += ["--workers", str(workers), "--ckpt",
                 os.path.join(EXT, "synthetic_bench_ckpt", stage, name + ".pt")]
-    if stage == "quick":
+    if stage.startswith("quick"):
         cmd.append("--quick")
     start = time.time()
     beat = lambda: write_json(usage, dict(job=name, gpu=gpu, start=start, last=time.time()))
@@ -165,7 +181,9 @@ def run_job(stage, job, gpu, run_id, workers):
             row = json.load(f)
         write_json(out, dict(row, job=name, gpu=gpu, job_seconds=round(time.time() - start, 1)))
         os.remove(part)
-        end = f"test acc {row['test_acc']:.3f}"
+        # tuning is judged on validation only, so test accuracy is not shown there
+        shown = "val" if stage == "tune" else "test"
+        end = f"{shown} acc {row[shown + '_acc']:.3f}"
     else:
         os.makedirs(os.path.join(logs, "failed"), exist_ok=True)
         open(os.path.join(logs, "failed", f"{name}.{run_id}"), "w").close()
@@ -193,11 +211,12 @@ def prep(a):
     from synthetic_bench import adapters
     from synthetic_bench.configs import DEFAULT
     ad = adapters.make("graphormer", DEFAULT["graphormer"], tasks.DIM + 2, tasks.DIM)
-    levels = sorted({j[2][j[2].index("--level") + 1] for j in jobs(a.stage)})
+    levels = sorted({j[2][j[2].index("--level") + 1] for j in jobs(a.stage)
+                     if j[0].startswith("graphormer")})
     for level in levels:
         t = time.time()
         for sp in tasks.SPLITS:
-            limit = 2000 if sp == "train" and a.stage != "quick" else None
+            limit = 2000 if sp == "train" and not a.stage.startswith("quick") else None
             ad.prepare(tasks.load(data_dir(a.stage), level, sp, limit))
         print(f"   {level}: {time.time() - t:.0f} s", flush=True)
 

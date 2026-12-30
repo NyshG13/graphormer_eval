@@ -11,7 +11,8 @@ pair), one flagged target t and one binary label at t.
   T2 farthest   1 source at distance D + 4 nearer flagged ones; score = a.x of the farthest
   T3 path mean  1 source at distance k; score = mean of w.e over the s->t path
   C1 edge-only  1 source next to t; score = w.e of the edge s-t
-  C2 node-only  1 source at distance 5; score = a.x_s + b.x_t
+  C2 node-only  1 source at distance k; score = a.x_s + b.x_t. Level C2 has k = 5 (a
+                long-range test since the pilot); C2_k1, added after the pilot, is the control
 
 label = 1 if score > 0. Scores are symmetric around 0, so classes are balanced
 in expectation and no threshold is fitted to any split.
@@ -42,7 +43,7 @@ LEVELS = {
     **{f"T1_k{k}": ("T1", k, 2000) for k in (2, 4, 6, 8)},
     **{f"T2_k{k}": ("T2", k, 2000) for k in (4, 8, 16)},
     **{f"T3_k{k}": ("T3", k, 8000 if k == 10 else 2000) for k in (2, 5, 10, 20)},
-    "C1": ("C1", 1, 2000), "C2": ("C2", 5, 2000),
+    "C1": ("C1", 1, 2000), "C2": ("C2", 5, 8000), "C2_k1": ("C2", 1, 2000),
 }
 LARGEST_K = max(k for _, k, _ in LEVELS.values())
 

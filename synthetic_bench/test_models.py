@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 
 from synthetic_bench import adapters, tasks as S
-from synthetic_bench.configs import DEFAULT, MODELS
+from synthetic_bench.configs import DEFAULT, MODELS, SEARCH
 
 
 def graphs_of(level, n, split="train"):
@@ -140,6 +140,62 @@ def pre_graphormer(ad, gs):
         print("graphormer: compiled algos agree with the port")
 
 
+def path_bias(ad, net, gs):
+    """The value target t adds to its attention on source s is the official sum over the
+    path, Linear(e_r) @ W_r / min(L, max_dist), for path edges r < max_dist, and nothing else.
+    (The official code divides by spatial_pos - 1, and its collator has added 1 to L.)"""
+    bias_of = net.model.graph_encoder.graph_attn_bias
+
+    def bias(g):
+        batch = ad.collate(ad.prepare([g]))
+        with torch.no_grad():
+            net(batch)                                     # hands the features to the encoders
+            return bias_of(batch)[0, :, 1 + int(g.target_idx), 1 + int(g.src_idx[0])]
+    H = bias_of.num_heads
+    W = bias_of.edge_dis_encoder.weight.detach().reshape(-1, H, H)
+    A = bias_of.edge_encoder.linear.weight.detach()
+    for g in gs:
+        base, L = bias(g), len(g.path_edge_idx)
+        E, denom = g.edge_index.size(1) // 2, min(L, ad.max_dist)
+        for r, e in enumerate(reversed(g.path_edge_idx.tolist())):          # r-th edge from t
+            got = bias(edit(g, edge=e)) - base
+            want = -2 * (A @ g.edge_attr[e]) @ W[r] / denom if r < ad.max_dist else 0 * base
+            assert torch.allclose(got, want, atol=1e-7), (L, r, got, want)
+            assert r >= ad.max_dist or got.abs().max() > 1e-6
+        off = [e for e in range(E) if e not in g.path_edge_idx.tolist()][:5]
+        assert all(torch.equal(bias(edit(g, edge=e)), base) for e in off)
+
+
+def check_search(name):
+    """Every tuning configuration: 300-500k parameters, trains, gives finite numbers."""
+    torch.set_num_threads(2)
+    gs = graphs_of("T3_k20", 2) + graphs_of("C2_k1", 2)
+    assert len(SEARCH[name]) == 8 and SEARCH[name][0] == DEFAULT[name]
+    for i, cfg in enumerate(SEARCH[name]):
+        torch.manual_seed(0)
+        ad = adapters.make(name, cfg, S.DIM + 2, S.DIM)
+        net = ad.build()
+        n = sum(p.numel() for p in net.parameters())
+        assert 300_000 <= n <= 500_000, (i, n)
+        items = ad.prepare(gs)
+        net(ad.to(ad.collate(items), "cpu")).sum().backward()
+        assert all(torch.isfinite(p.grad).all() for p in net.parameters() if p.grad is not None)
+        extra = ""
+        if name == "ours":
+            from synthetic_bench.configs import layout
+            sets = net.model.head_hop_sets if hasattr(net.model, "head_hop_sets") else None
+            extra = f" {layout(cfg)} {sets or ''}"
+        if name == "graphormer":
+            path_bias(ad, net, graphs_of("T3_k10", 1) + graphs_of("T3_k20", 1))
+            extra = f" path edges reach the bias up to {ad.max_dist}"
+        if name == "gps":
+            assert items[0].pestat_RWSE.shape[1] == cfg["rwse_steps"]
+        if name == "grit":
+            K = cfg["set"].get("posenc_RRWP.ksteps", 21)
+            assert ad._pe(items[0].clone()).rrwp_val.shape[1] == K
+        print(f"{name}: config {i}: {n:,} parameters{extra}", flush=True)
+
+
 PRE = {"gps": pre_rwse, "grit": pre_rrwp, "graphormer": pre_graphormer}
 
 
@@ -160,3 +216,5 @@ if __name__ == "__main__":
             bad += [m] if q.returncode else []
         sys.exit(f"FAILED: {bad}" if bad else 0)
     check(a.model)
+    check_search(a.model)
+    print(f"PASS {a.model} search")

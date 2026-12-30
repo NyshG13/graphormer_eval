@@ -3,11 +3,12 @@
 #   bash synthetic_bench/run.sh tests                        CPU tests
 #   GPUS=1,3 bash synthetic_bench/run.sh quick               1 epoch, tiny data, no push
 #   mkdir -p external && GPUS=1,3 nohup bash synthetic_bench/run.sh pilot > external/pilot.log 2>&1 &
+#   same for: quick2 (1 epoch of every tuning configuration, no push), c2check, tune
 # GPUS: ids as in nvidia-smi, one worker each (default 1,3). SB_WORKERS: loader processes
 # per run (default 4). The same command again resumes: finished runs are kept.
 set -u -o pipefail
 MODE="${1:-}"
-case "$MODE" in tests|quick|pilot) ;; *) sed -n 2,8p "$0"; exit 1 ;; esac
+case "$MODE" in tests|quick|quick2|pilot|c2check|tune) ;; *) sed -n 2,9p "$0"; exit 1 ;; esac
 cd "$(dirname "$0")/.." || exit 1
 REPO="$PWD"
 export TMPDIR="$REPO/external/tmp" PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -26,8 +27,11 @@ fi
 
 IFS=', ' read -r -a GPU_LIST <<< "${GPUS:-1,3}"
 BRANCH=synthetic-bench
-if [ "$MODE" = pilot ] && [ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]; then
+if [[ "$MODE" != quick* ]] && [ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]; then
   echo "check out $BRANCH first (results are pushed there)"; exit 1
+fi
+if [ "$MODE" = tune ] && [ ! -e results/synthetic_bench/C2_CHECK.md ]; then
+  echo "run c2check first; tuning starts only after its report is reviewed"; exit 1
 fi
 echo "== $MODE | GPUs ${GPU_LIST[*]} | commit $(git rev-parse --short HEAD)"
 command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=index,name,memory.used,memory.total \
@@ -35,7 +39,7 @@ command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=index,name,memory.use
 
 echo "== datasets (CPU)"
 DATA=external/synthetic_bench_data; FLAG=()
-[ "$MODE" = quick ] && { DATA="${DATA}_quick"; FLAG=(--quick); rm -rf results/synthetic_bench/runs/quick; }
+[[ "$MODE" = quick* ]] && { DATA="${DATA}_quick"; FLAG=(--quick); rm -rf "results/synthetic_bench/runs/$MODE"; }
 CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.tasks --out "$DATA" ${FLAG[@]+"${FLAG[@]}"} || exit 1
 echo "== Graphormer preprocessing (CPU, first time only)"
 CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.jobs prep --stage "$MODE" || exit 1
@@ -53,7 +57,14 @@ for p in "${PIDS[@]}"; do wait "$p"; done
 trap - INT TERM
 
 echo "== report"
-"$PY" -m synthetic_bench.report_pilot --stage "$MODE" || exit 1
+case "$MODE" in
+  quick2) N=$(ls results/synthetic_bench/runs/quick2/*.json 2>/dev/null | wc -l)
+          [ "$N" = 40 ] && { echo "quick2: all 40 runs work (nothing pushed)"; exit 0; }
+          echo "quick2: only $N of 40 runs worked, see external/synthetic_bench_logs/quick2"; exit 1 ;;
+  c2check) "$PY" -m synthetic_bench.report_c2 || exit 1 ;;
+  tune) "$PY" -m synthetic_bench.report_tune || exit 1 ;;
+  *) "$PY" -m synthetic_bench.report_pilot --stage "$MODE" || exit 1 ;;
+esac
 [ "$MODE" = quick ] && { echo "quick run done (nothing pushed)"; exit 0; }
 cp "external/synthetic_bench_logs/$MODE/progress.txt" "results/synthetic_bench/progress_$MODE.txt"
 git add results/synthetic_bench

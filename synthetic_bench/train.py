@@ -23,7 +23,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from synthetic_bench import adapters, tasks
-from synthetic_bench.configs import DEFAULT, MODELS, TRAIN
+from synthetic_bench.configs import DEFAULT, MODELS, SEARCH, TRAIN
 
 
 def loader(ad, items, batch, shuffle, workers, seed):
@@ -65,7 +65,7 @@ def run(model, level, seed, data, cfg=None, n_train=None, workers=4, ckpt=None,
     torch.backends.cuda.matmul.allow_tf32 = True              # as in GraphGPS's main.py
     ad = adapters.make(model, cfg, tasks.DIM + 2, tasks.DIM)
     t0 = time.time()
-    n_train = n_train or (None if quick else 2000)
+    n_train = None if quick else n_train or 2000
     graphs = {sp: tasks.load(data, level, sp, n_train if sp == "train" else None)
               for sp in ("train", "val", "test")}
     items = {sp: ad.prepare(gs) for sp, gs in graphs.items()}
@@ -162,14 +162,14 @@ if __name__ == "__main__":
     p.add_argument("--level", required=True, choices=list(tasks.LEVELS))
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n_train", type=int)
-    p.add_argument("--cfg", help="JSON file with a configuration (default: configs.DEFAULT)")
+    p.add_argument("--config", type=int, default=0, help="number in configs.SEARCH; 0 = default")
     p.add_argument("--data", default=os.path.join("external", "synthetic_bench_data"))
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--ckpt")
     p.add_argument("--quick", action="store_true")
     p.add_argument("--out", required=True)
     a = p.parse_args()
-    cfg = json.load(open(a.cfg)) if a.cfg else None
+    cfg = SEARCH[a.model][a.config]
     row = run(a.model, a.level, a.seed, a.data, cfg, a.n_train, a.workers, a.ckpt, quick=a.quick)
     write_json(a.out, row)
     print(f"RESULT {a.model} {a.level} seed {a.seed}: test {row['test_acc']:.4f} val "
