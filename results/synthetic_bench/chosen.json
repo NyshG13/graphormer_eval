@@ -1,0 +1,30 @@
+{
+ "C1": {
+  "ours": 7,
+  "gatedgcn": 5,
+  "gps": 4,
+  "grit": 6,
+  "graphormer": 7
+ },
+ "C2": {
+  "ours": 2,
+  "gatedgcn": 3,
+  "gps": 4,
+  "grit": 5,
+  "graphormer": 2
+ },
+ "T1_k6": {
+  "ours": 7,
+  "gatedgcn": 0,
+  "gps": 4,
+  "grit": 4,
+  "graphormer": 5
+ },
+ "T3_k10": {
+  "ours": 5,
+  "gatedgcn": 6,
+  "gps": 6,
+  "grit": 5,
+  "graphormer": 6
+ }
+}
