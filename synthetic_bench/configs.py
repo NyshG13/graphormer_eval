@@ -120,3 +120,22 @@ SEARCH = {
                     encoder_ffn_embed_dim=112),
         _graphormer(20, dropout=0.1, lr=1e-3, wd=0.1)],
 }
+
+
+# ------------------------------------------------------------------ phase 5
+SEEDS = (1, 2, 3)                      # seed 0 chose the configurations, so it is not reused
+ABLATIONS = {"nopath": "path embeddings off", "nomask": "hop masks off"}
+
+
+def ablate(cfg, what):
+    """Our model with one part removed; everything else, tuning included, is unchanged.
+    nopath  no path embeddings. They are its only access to edge features.
+    nomask  all heads global. The path embeddings keep their distance embedding."""
+    c = copy.deepcopy(cfg)
+    if what == "nopath":
+        c["flags"]["use_path_embeddings"] = False
+    elif what == "nomask":
+        c["flags"]["num_global_heads"] = c["flags"].get("num_heads", 21)
+    else:
+        raise ValueError(what)
+    return c

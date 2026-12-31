@@ -9,15 +9,16 @@ from synthetic_bench.configs import LAYOUTS, MODELS, SEARCH, TRAIN, layout
 from synthetic_bench.report_pilot import NAMES
 
 
-def load(model, level, i):
-    """Run of configuration i; number 0 comes from the pilot, if it is the same run."""
-    name = f"{model}__{level}" + (f"__c{i}" if i else "") + "__s0.json"
-    path = os.path.join(J.runs_dir("tune" if i else "pilot"), name)
+def load(model, level, i, stage=None, patience=TRAIN["patience"]):
+    """Run of configuration i; in the tuning, number 0 is the pilot's run."""
+    full = patience != TRAIN["patience"]
+    name = J._train(model, level, i, full=full)[0] + ".json"
+    path = os.path.join(J.runs_dir(stage or ("tune" if i else "pilot")), name)
     if not os.path.exists(path):
         return None
     with open(path) as f:
         r = json.load(f)
-    same = json.loads(json.dumps([SEARCH[model][i], TRAIN, 2000]))
+    same = json.loads(json.dumps([SEARCH[model][i], dict(TRAIN, patience=patience), 2000]))
     assert [r["cfg"], r["hp"], r["n_train"]] == same, f"{name}: other settings than configs.py"
     return dict(model=model, level=level, config=i, val_acc=r["val_acc"],
                 val_loss=r["history"][r["best_epoch"]]["val_loss"], train_acc=r["train_acc"],
@@ -45,11 +46,13 @@ def describe(model, i):
         " (default)" if c == d else "")
 
 
+order = lambda r: (-r["val_acc"], r["val_loss"], r["config"])        # best first
+
+
 def main():
     rows = [r for lv in J.TUNE_LEVELS for m in MODELS for i in range(len(SEARCH[m]))
             if (r := load(m, lv, i))]
     total = len(J.TUNE_LEVELS) * sum(map(len, SEARCH.values()))
-    order = lambda r: (-r["val_acc"], r["val_loss"], r["config"])
     best, chosen = {}, {}
     for r in sorted(rows, key=order, reverse=True):
         best[r["model"], r["level"]] = r

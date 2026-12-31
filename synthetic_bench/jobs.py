@@ -7,6 +7,7 @@ usage/ holds start and last-seen time of every attempt (failed ones too): GPU-ho
 
   python -m synthetic_bench.jobs prep   --stage pilot          CPU: Graphormer's cache
   python -m synthetic_bench.jobs worker --stage pilot --gpu 1
+  python -m synthetic_bench.jobs check  --stage pilot          lists missing runs
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import sys
 import time
 
 from synthetic_bench import tasks
-from synthetic_bench.configs import MODELS, SEARCH
+from synthetic_bench.configs import MODELS, SEARCH, SEEDS
 from synthetic_bench.train import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,11 +31,70 @@ TUNE_LEVELS = ["C1", "C2", "T1_k6", "T3_k10"]           # one level per task, al
 C2_MORE_DATA = ["grit", "gps", "gatedgcn"]              # failed C2 in the pilot; longest first
 
 
-def _train(model, level, config=0, n_train=None):
-    name = f"{model}__{level}" + (f"_n{n_train}" if n_train else "") + (
-        f"__c{config}" if config else "") + "__s0"
-    args = ["--model", model, "--level", level, "--seed", "0", "--config", str(config)]
-    return name, "synthetic_bench.train", args + (["--n_train", str(n_train)] if n_train else [])
+RETUNE = {"T1_k4": ["gatedgcn", "gps", "grit"],          # models that failed at the middle level
+          "T3_k2": ["gatedgcn", "gps", "grit", "graphormer"]}
+FULL_RUNS = [("grit", "T1_k6", 5), ("grit", "T1_k6", 7)]   # no early stopping
+FINAL_LEVELS = [f"T3_k{k}" for k in (2, 5, 10, 20)] + [f"T1_k{k}" for k in (2, 4, 6, 8)] + [
+    "C2", "C2_k1", "C1"]
+FINAL_SIZES = [500, 8000]                               # T3_k10; 2,000 is the normal run
+ABLATED = {"nopath": [lv for lv in FINAL_LEVELS if lv[:2] in ("T3", "C1")],
+           "nomask": [lv for lv in FINAL_LEVELS if lv[:2] in ("T1", "T3")]}
+NO_STOP = 1000                                          # patience longer than any run
+FINAL_CONFIGS = os.path.join(RESULTS, "final_configs.json")
+
+
+def _train(model, level, config=0, n_train=None, seed=0, ablate=None, full=False, show=True):
+    name = model + (f"-{ablate}" if ablate else "") + f"__{level}" + (
+        f"_n{n_train}" if n_train else "") + (f"__c{config}" if config and show else "") + (
+        "__full" if full and show else "") + f"__s{seed}"
+    args = ["--model", model, "--level", level, "--seed", str(seed), "--config", str(config)]
+    for flag, v in (("--n_train", n_train), ("--ablate", ablate),
+                    ("--patience", NO_STOP if full else None)):
+        args += [flag, str(v)] if v else []
+    return name, "synthetic_bench.train", args
+
+
+def _final():
+    with open(FINAL_CONFIGS) as f:
+        cfg = json.load(f)
+    run = lambda m, lv, s, n=None, ab=None: _train(
+        m, lv, cfg["configs"][lv][m], n, s, ab, full=[m, lv] in cfg["no_early_stopping"], show=False)
+    slow = ["grit", "graphormer", "ours", "gps", "gatedgcn"]
+    out = [run(m, "T3_k10", s, 8000) for m in slow for s in SEEDS]
+    out += [run(m, lv, s) for lv in FINAL_LEVELS for m in slow for s in SEEDS]
+    out += [run("ours", lv, s, None, ab) for ab in ABLATED for lv in ABLATED[ab] for s in SEEDS]
+    return out + [run(m, "T3_k10", s, 500) for m in slow for s in SEEDS]
+
+
+def parse(name):
+    """'ours-nomask__T3_k10_n500__s1' -> ('ours', 'nomask', 'T3_k10', 500, 1)"""
+    who, where, seed = name.split("__")
+    model, _, ab = who.partition("-")
+    level, _, n = where.partition("_n")
+    return model, ab or None, level, int(n) if n else None, int(seed[1:])
+
+
+def _attribution(train_stage, everything=False):
+    """Trained models to explain: those whose median test accuracy over the seeds beats the
+    best shortcut by 0.05. Ablations are not explained."""
+    groups = {}
+    for name, _, _ in jobs(train_stage):
+        if name.count("__") == 2 and "-" not in name.split("__")[0]:
+            groups.setdefault(name.rsplit("__", 1)[0], []).append(name)
+    out = []
+    for names in groups.values():
+        paths = [os.path.join(runs_dir(train_stage), n + ".json") for n in names]
+        if not all(map(os.path.exists, paths)):
+            continue
+        acc = []
+        for path in paths:
+            with open(path) as f:
+                acc.append(json.load(f)["test_acc"])
+        trivial = tasks.meta(data_dir(train_stage), parse(names[0])[2])["trivial"]
+        if everything or sorted(acc)[len(acc) // 2] >= trivial + 0.05:
+            out += [(n, "synthetic_bench.attribution", ["--run", n, "--train_stage", train_stage])
+                    for n in names]
+    return out
 
 
 def jobs(stage):
@@ -53,6 +113,22 @@ def jobs(stage):
     if stage == "quick2":                               # the code paths of the two above
         return [_train(m, "C2_k1") for m in MODELS] + [
             _train(m, "T3_k10", c) for m in MODELS for c in range(1, len(SEARCH[m]))]
+    if stage == "fix":                                  # after the tuning, before phase 5
+        return [_train(m, lv, c, full=True) for m, lv, c in FULL_RUNS] + [
+            _train(m, lv, c) for lv in RETUNE for m in RETUNE[lv] for c in range(len(SEARCH[m]))]
+    if stage == "final":
+        return _final()
+    if stage == "attribution":
+        return _attribution("final")
+    if stage == "quick3":                               # the code paths of fix and final
+        return [_train(m, lv, 4) for lv in ("T1_k2", "T3_k5", "C2_k1") for m in MODELS] + [
+            _train("ours", lv, 1, ablate=ab) for ab, lv in (
+                ("nopath", "C1"), ("nopath", "T3_k5"), ("nomask", "T1_k2"), ("nomask", "T3_k5"))
+            ] + [_train("grit", "T1_k4", 5, full=True)]
+    if stage == "quick3attr":
+        return [(n.replace("__c4", ""), m, a) for n, m, a in (
+            (n, "synthetic_bench.attribution", ["--run", n, "--train_stage", "quick3"])
+            for n, _, _ in jobs("quick3")[:15])]
     raise ValueError(f"stage {stage!r} is not defined yet (waiting for the go-ahead)")
 
 
@@ -147,9 +223,10 @@ def run_job(stage, job, gpu, run_id, workers):
     # Only the worker turns a run's output into a finished result.
     part = os.path.join(logs, "parts", f"{name}.{attempt}.json")
     cmd = [sys.executable, "-u", "-m", module, *args, "--data", data_dir(stage), "--out", part]
+    if module.endswith((".train", ".attribution")):
+        cmd += ["--workers", str(workers)]
     if module.endswith(".train"):
-        cmd += ["--workers", str(workers), "--ckpt",
-                os.path.join(EXT, "synthetic_bench_ckpt", stage, name + ".pt")]
+        cmd += ["--ckpt", os.path.join(EXT, "synthetic_bench_ckpt", stage, name + ".pt")]
     if stage.startswith("quick"):
         cmd.append("--quick")
     start = time.time()
@@ -182,8 +259,8 @@ def run_job(stage, job, gpu, run_id, workers):
         write_json(out, dict(row, job=name, gpu=gpu, job_seconds=round(time.time() - start, 1)))
         os.remove(part)
         # tuning is judged on validation only, so test accuracy is not shown there
-        shown = "val" if stage == "tune" else "test"
-        end = f"{shown} acc {row[shown + '_acc']:.3f}"
+        shown = "val" if stage in ("tune", "fix") else "test"
+        end = row.get("summary") or f"{shown} acc {row[shown + '_acc']:.3f}"
     else:
         os.makedirs(os.path.join(logs, "failed"), exist_ok=True)
         open(os.path.join(logs, "failed", f"{name}.{run_id}"), "w").close()
@@ -211,23 +288,32 @@ def prep(a):
     from synthetic_bench import adapters
     from synthetic_bench.configs import DEFAULT
     ad = adapters.make("graphormer", DEFAULT["graphormer"], tasks.DIM + 2, tasks.DIM)
-    levels = sorted({j[2][j[2].index("--level") + 1] for j in jobs(a.stage)
-                     if j[0].startswith("graphormer")})
-    for level in levels:
+    arg = lambda j, k, default: j[2][j[2].index(k) + 1] if k in j[2] else default
+    levels = sorted({(arg(j, "--level", None), int(arg(j, "--n_train", 2000)))
+                     for j in jobs(a.stage) if j[0].startswith("graphormer")})
+    for level, n in levels:
         t = time.time()
         for sp in tasks.SPLITS:
-            limit = 2000 if sp == "train" and not a.stage.startswith("quick") else None
+            limit = n if sp == "train" and not a.stage.startswith("quick") else None
             ad.prepare(tasks.load(data_dir(a.stage), level, sp, limit))
-        print(f"   {level}: {time.time() - t:.0f} s", flush=True)
+        print(f"   {level}, {n} training graphs: {time.time() - t:.0f} s", flush=True)
+
+
+def check(a):
+    names = [j[0] for j in jobs(a.stage)]
+    missing = [n for n in names if not os.path.exists(os.path.join(runs_dir(a.stage), n + ".json"))]
+    print(f"{a.stage}: {len(names) - len(missing)} of {len(names)} runs finished"
+          + "".join(f"\n   missing: {n}" for n in missing))
+    sys.exit(bool(missing))
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["prep", "worker"])
+    p.add_argument("command", choices=["prep", "worker", "check"])
     p.add_argument("--stage", required=True)
     p.add_argument("--gpu", default="")
     p.add_argument("--run_id", default="0")
     p.add_argument("--workers", type=int, default=4)
     a = p.parse_args()
     os.makedirs(logs_dir(a.stage), exist_ok=True)
-    {"prep": prep, "worker": worker}[a.command](a)
+    {"prep": prep, "worker": worker, "check": check}[a.command](a)

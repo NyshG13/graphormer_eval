@@ -26,4 +26,6 @@ All five models run in one environment: Python 3.10, torch 1.13.1 (CUDA 11.7), P
 6. **Reach in the pilot.** GatedGCN has 12 layers of width 80 (official 5 of width 138), and Graphormer reads 20 path edges (official 5). With the defaults, k = 6 and 10 would only measure those limits. Both are tuned in phase 4.
 7. **GPS** uses RWSE (20 steps, ZINC settings) in place of the PATTERN config's Laplacian encoding.
 
+8. **Phase 5** trains the chosen configurations with seeds 1, 2 and 3. If GRIT's full-length check says so (`TUNING_FIX.md`), GRIT trains on T1 without early stopping; no other model does.
+
 In `data.py` of the hop-masked model, one import is guarded so that it loads on torch 1.13. The model itself is unchanged.

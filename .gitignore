@@ -189,3 +189,4 @@ citeceer_experiments
 
 # Baseline clones, environments, datasets, checkpoints
 external/
+results/synthetic_bench/runs/quick*/

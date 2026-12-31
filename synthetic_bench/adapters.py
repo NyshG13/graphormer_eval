@@ -50,9 +50,14 @@ class Ours:
     def __init__(self, cfg, node_dim, edge_dim):
         from synthetic_bench import my_model as M
         self.M, self.dims = M, (node_dim, edge_dim)
-        flags = [str(v) for kv in cfg.get("flags", {}).items()
+        given = cfg.get("flags", {})
+        off = [k for k, v in given.items() if v is False]    # on/off flags of the official set
+        flags = [str(v) for kv in given.items() if kv[0] not in off
                  for v in ((f"--{kv[0]}",) if kv[1] is True else (f"--{kv[0]}", kv[1]))]
         self.args = M.make_args(flags)
+        for k in off:
+            assert getattr(self.args, k) is True, k
+            setattr(self.args, k, False)
 
     def prepare(self, graphs):
         return [(_slim(g), *self.M.dense_inputs(g, self.args.max_hops)) for g in graphs]

@@ -23,7 +23,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from synthetic_bench import adapters, tasks
-from synthetic_bench.configs import DEFAULT, MODELS, SEARCH, TRAIN
+from synthetic_bench.configs import ABLATIONS, DEFAULT, MODELS, SEARCH, TRAIN, ablate
 
 
 def loader(ad, items, batch, shuffle, workers, seed):
@@ -153,7 +153,13 @@ def write_json(path, obj):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path + ".tmp", "w", newline="\n") as f:
         json.dump(obj, f, indent=1)
-    os.replace(path + ".tmp", path)
+    for wait in (0.1, 0.5, 2, None):
+        try:
+            return os.replace(path + ".tmp", path)
+        except PermissionError:                    # Windows: another process is reading it
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 if __name__ == "__main__":
@@ -163,6 +169,8 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n_train", type=int)
     p.add_argument("--config", type=int, default=0, help="number in configs.SEARCH; 0 = default")
+    p.add_argument("--ablate", choices=list(ABLATIONS), help="our model only")
+    p.add_argument("--patience", type=int, default=TRAIN["patience"])
     p.add_argument("--data", default=os.path.join("external", "synthetic_bench_data"))
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--ckpt")
@@ -170,7 +178,13 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True)
     a = p.parse_args()
     cfg = SEARCH[a.model][a.config]
-    row = run(a.model, a.level, a.seed, a.data, cfg, a.n_train, a.workers, a.ckpt, quick=a.quick)
+    if a.ablate:
+        if a.model != "ours":
+            p.error("--ablate is for our model")
+        cfg = ablate(cfg, a.ablate)
+    row = run(a.model, a.level, a.seed, a.data, cfg, a.n_train, a.workers, a.ckpt, quick=a.quick,
+              patience=a.patience)
+    row.update(config=a.config, ablation=a.ablate)
     write_json(a.out, row)
     print(f"RESULT {a.model} {a.level} seed {a.seed}: test {row['test_acc']:.4f} val "
           f"{row['val_acc']:.4f} train {row['train_acc']:.4f}", flush=True)
