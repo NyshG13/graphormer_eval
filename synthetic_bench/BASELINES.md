@@ -2,6 +2,8 @@
 
 All five models run in one environment: Python 3.10, torch 1.13.1 (CUDA 11.7), PyG 2.2.0, which are GraphGPS's own pins. `setup_env.sh` builds it; exact versions are in `requirements.lock.txt`. The official repositories are cloned at fixed commits and not edited.
 
+**Phase 5 uses newer PyTorch.** It runs on an RTX PRO 6000 Blackwell, which torch 1.13 does not support, so all its runs use torch 2.7.1 (CUDA 12.8), torch_scatter 2.1.2 and torch_sparse 0.6.18 (`setup_env.sh blackwell`). Everything else is the same. The pilot, C2 check, tuning and fixes ran on torch 1.13.1 and RTX A6000 cards. Checked on CPU with identical weights and graphs (T3_k10 and C2): all five models give the same logits in both versions (difference below 1e-6). Gradients agree up to float32 rounding; for GPS and GRIT, where that rounding was largest, they agree to about 1e-12 in double precision. All CPU tests pass on both versions.
+
 | model | code | starting config | parameters | published |
 |---|---|---|---|---|
 | Ours | `upstream/hop_masked_clean` 10862c5 | phase 0 config | 391,445 | |

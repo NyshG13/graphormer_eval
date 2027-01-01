@@ -40,9 +40,34 @@ echo "== $MODE | GPUs ${GPU_LIST[*]} | commit $(git rev-parse --short HEAD)"
 command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=index,name,memory.used,memory.total \
   --format=csv,noheader | sed 's/^/   GPU /'
 
+echo "== GPU check"
+for g in "${GPU_LIST[@]}"; do
+  CUDA_VISIBLE_DEVICES="$g" "$PY" - "$g" "$MODE" <<'PYEOF' || exit 1
+import sys, warnings
+import torch
+g, mode = sys.argv[1:]
+if not torch.cuda.is_available():
+    print(f"   GPU {g}: not usable by torch {torch.__version__}")
+    sys.exit(0 if mode.startswith("quick") and sys.platform == "win32" else 1)
+name = torch.cuda.get_device_name(0)
+try:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        x = torch.randn(64, 64, device="cuda:0", requires_grad=True)
+        (x @ x).relu().sum().backward()
+        assert torch.isfinite(x.grad).all()
+except Exception as e:
+    print(f"   GPU {g}: {name} does not work with torch {torch.__version__}: {str(e).splitlines()[0]}\n"
+          "   On a Blackwell card run first: bash synthetic_bench/setup_env.sh blackwell")
+    sys.exit(1)
+free, total = torch.cuda.mem_get_info(0)
+print(f"   GPU {g}: {name} works with torch {torch.__version__}, "
+      f"{free / 2**30:.0f} of {total / 2**30:.0f} GB free")
+PYEOF
+done
 echo "== datasets (CPU)"
 DATA=external/synthetic_bench_data; FLAG=()
-[[ "$MODE" = quick* ]] && { DATA="${DATA}_quick"; FLAG=(--quick); rm -rf "results/synthetic_bench/runs/$MODE"; }
+[[ "$MODE" = quick* ]] && { DATA="${DATA}_quick"; FLAG=(--quick); rm -rf "results/synthetic_bench/runs/$MODE" "results/synthetic_bench/runs/${MODE}attr"; }
 CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.tasks --out "$DATA" ${FLAG[@]+"${FLAG[@]}"} || exit 1
 echo "== Graphormer preprocessing (CPU, first time only)"
 CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.jobs prep --stage "$MODE" || exit 1

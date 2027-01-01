@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # Environment + official baseline code, everything inside external/ of this repo:
-#   bash synthetic_bench/setup_env.sh
+#   bash synthetic_bench/setup_env.sh              torch 1.13.1, CUDA 11.7 (A6000 and older)
+#   bash synthetic_bench/setup_env.sh blackwell    torch 2.7.1, CUDA 12.8 (RTX PRO 6000 Blackwell)
+# Everything except torch, torch_scatter and torch_sparse is the same in both.
 # Safe to run again. Uses no GPU, no root and never /tmp.
 set -eu -o pipefail
+case "${1:-}" in
+  "") TORCH=1.13.1 AUDIO=0.13.1 CU=cu117 SCATTER=2.1.1+pt113cu117 SPARSE=0.6.17+pt113cu117 PYG_TORCH=1.13.1 ;;
+  blackwell) TORCH=2.7.1 AUDIO=2.7.1 CU=cu128 SCATTER=2.1.2+pt27cu128 SPARSE=0.6.18+pt27cu128 PYG_TORCH=2.7.0 ;;
+  *) echo "usage: bash synthetic_bench/setup_env.sh [blackwell]"; exit 1 ;;
+esac
 export PYTHONNOUSERSITE=1
 cd "$(dirname "$0")/.."
 REPO="$PWD"; EXT="$REPO/external"
@@ -36,12 +43,12 @@ fi
 VENV="$EXT/venv-bench"; PY="$VENV/bin/python"
 rm -f "$VENV/.ready"
 [ -x "$PY" ] || "$UV" venv -q --python 3.10 "$VENV"
-"$UV" pip install -q --python "$PY" torch==1.13.1+cu117 torchaudio==0.13.1+cu117 \
-  --index-url https://download.pytorch.org/whl/cu117
+"$UV" pip install -q --python "$PY" "torch==$TORCH+$CU" "torchaudio==$AUDIO+$CU" \
+  --index-url "https://download.pytorch.org/whl/$CU"
 # The lock lists every package, so nothing has to be resolved here.
 "$UV" pip install -q --python "$PY" --no-deps -r synthetic_bench/requirements.lock.txt
-"$UV" pip install -q --python "$PY" torch_scatter==2.1.1+pt113cu117 torch_sparse==0.6.17+pt113cu117 \
-  --no-index --no-deps -f https://data.pyg.org/whl/torch-1.13.1+cu117.html
+"$UV" pip install -q --python "$PY" "torch_scatter==$SCATTER" "torch_sparse==$SPARSE" \
+  --no-index --no-deps -f "https://data.pyg.org/whl/torch-$PYG_TORCH+$CU.html"
 "$UV" pip check --python "$PY" 2>&1 | tail -n 5 || true
 "$PY" -c "import torch, torch_geometric as g, torch_scatter, torch_sparse, numpy as n
 print('   torch', torch.__version__, '| pyg', g.__version__, '| numpy', n.__version__, '| cuda ok', torch.cuda.is_available())"
