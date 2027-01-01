@@ -308,7 +308,7 @@ def block(R):
     L += table(["levels", "model", "configuration", "parameters", "sec/epoch", "train accuracy"], rows)
     L += ["The runs with 500 graphs use the T3_k10 settings. Those with 8,000 do too, but always with "
           "early stopping.", ""]
-    L += [f"GPU-hours of the final stage: {J.gpu_hours('final'):.1f} for training, "
+    L += [f"Summed run time of the final stage (several runs share a GPU, so GPU-hours are lower): {J.gpu_hours('final'):.1f} hours for training, "
           f"{J.gpu_hours('attribution'):.1f} for attribution."]
     return L
 

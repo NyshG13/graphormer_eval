@@ -98,4 +98,4 @@ Our model is `hop_masked_clean` at 10862c5, the newest pushed version. The mento
 
 Listed in `synthetic_bench/BASELINES.md`: one shared training loop, a readout at the target node, linear encoders for continuous features, and the versions used.
 
-The final runs use a different GPU and a newer PyTorch (RTX PRO 6000 Blackwell, torch 2.7.1) than the pilot and the tuning (RTX A6000, torch 1.13.1), because the older PyTorch does not support that card. All five models changed together, so the final results are comparable with each other; seconds per epoch are not comparable with the earlier files. With identical weights, both versions give the same outputs (`BASELINES.md`).
+The final runs use a different GPU and a newer PyTorch (RTX PRO 6000 Blackwell, torch 2.7.1) than the pilot and the tuning (RTX A6000, torch 1.13.1), because the older PyTorch does not support that card. All five models changed together, so the final results are comparable with each other; several runs also share each GPU, so seconds per epoch are only a rough guide and are not comparable with the earlier files. With identical weights, both versions give the same outputs (`BASELINES.md`).

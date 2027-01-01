@@ -4,7 +4,7 @@
 #   GPUS=1,3 bash synthetic_bench/run.sh quick               1 epoch, tiny data, no push
 #   mkdir -p external && GPUS=1,3 nohup bash synthetic_bench/run.sh pilot > external/pilot.log 2>&1 &
 #   same for: c2check, tune, fix, final (runs, then attribution); quick2, quick3: tiny, no push
-# GPUS: ids as in nvidia-smi, one worker each (default 1,3). SB_WORKERS: loader processes
+# GPUS: ids as in nvidia-smi, one worker per entry (default 1,3); 0,0,2,2 = two runs at once on each. SB_WORKERS: loader processes
 # per run (default 4). The same command again resumes: finished runs are kept.
 set -u -o pipefail
 MODE="${1:-}"
