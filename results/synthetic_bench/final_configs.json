@@ -1,0 +1,82 @@
+{
+ "configs": {
+  "T3_k2": {
+   "ours": 5,
+   "gatedgcn": 5,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 7
+  },
+  "T3_k5": {
+   "ours": 5,
+   "gatedgcn": 5,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 7
+  },
+  "T3_k10": {
+   "ours": 5,
+   "gatedgcn": 5,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 7
+  },
+  "T3_k20": {
+   "ours": 5,
+   "gatedgcn": 5,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 7
+  },
+  "T1_k2": {
+   "ours": 7,
+   "gatedgcn": 7,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 5
+  },
+  "T1_k4": {
+   "ours": 7,
+   "gatedgcn": 7,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 5
+  },
+  "T1_k6": {
+   "ours": 7,
+   "gatedgcn": 7,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 5
+  },
+  "T1_k8": {
+   "ours": 7,
+   "gatedgcn": 7,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 5
+  },
+  "C2": {
+   "ours": 2,
+   "gatedgcn": 3,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 2
+  },
+  "C2_k1": {
+   "ours": 2,
+   "gatedgcn": 3,
+   "gps": 4,
+   "grit": 5,
+   "graphormer": 2
+  },
+  "C1": {
+   "ours": 7,
+   "gatedgcn": 5,
+   "gps": 4,
+   "grit": 6,
+   "graphormer": 7
+  }
+ },
+ "no_early_stopping": []
+}

@@ -1,0 +1,116 @@
+[2026-12-31 12:37:21] START  grit__T1_k6__c5__full__s0 on GPU 1
+[2026-12-31 12:37:22] START  grit__T1_k6__c7__full__s0 on GPU 3
+[2026-12-31 13:17:42] DONE   grit__T1_k6__c5__full__s0 on GPU 1 in 40.4 min, val acc 0.597 | 1.34 GPU-hours
+[2026-12-31 13:17:42] START  gatedgcn__T1_k4__s0 on GPU 1
+[2026-12-31 13:17:43] DONE   grit__T1_k6__c7__full__s0 on GPU 3 in 40.3 min, val acc 0.526 | 1.35 GPU-hours
+[2026-12-31 13:17:43] START  gatedgcn__T1_k4__c1__s0 on GPU 3
+[2026-12-31 13:19:32] DONE   gatedgcn__T1_k4__c1__s0 on GPU 3 in 1.8 min, val acc 0.530 | 1.40 GPU-hours
+[2026-12-31 13:19:32] START  gatedgcn__T1_k4__c2__s0 on GPU 3
+[2026-12-31 13:21:53] DONE   gatedgcn__T1_k4__c2__s0 on GPU 3 in 2.4 min, val acc 0.527 | 1.48 GPU-hours
+[2026-12-31 13:21:53] START  gatedgcn__T1_k4__c3__s0 on GPU 3
+[2026-12-31 13:22:19] DONE   gatedgcn__T1_k4__s0 on GPU 1 in 4.6 min, val acc 0.534 | 1.50 GPU-hours
+[2026-12-31 13:22:19] START  gatedgcn__T1_k4__c4__s0 on GPU 1
+[2026-12-31 13:25:32] DONE   gatedgcn__T1_k4__c3__s0 on GPU 3 in 3.6 min, val acc 0.529 | 1.61 GPU-hours
+[2026-12-31 13:25:32] START  gatedgcn__T1_k4__c5__s0 on GPU 3
+[2026-12-31 13:29:51] DONE   gatedgcn__T1_k4__c4__s0 on GPU 1 in 7.5 min, val acc 0.540 | 1.75 GPU-hours
+[2026-12-31 13:29:51] START  gatedgcn__T1_k4__c6__s0 on GPU 1
+[2026-12-31 13:34:02] DONE   gatedgcn__T1_k4__c5__s0 on GPU 3 in 8.5 min, val acc 0.548 | 1.89 GPU-hours
+[2026-12-31 13:34:02] START  gatedgcn__T1_k4__c7__s0 on GPU 3
+[2026-12-31 13:34:53] DONE   gatedgcn__T1_k4__c6__s0 on GPU 1 in 5.0 min, val acc 0.526 | 1.92 GPU-hours
+[2026-12-31 13:34:53] START  gps__T1_k4__s0 on GPU 1
+[2026-12-31 13:39:40] DONE   gatedgcn__T1_k4__c7__s0 on GPU 3 in 5.6 min, val acc 0.549 | 2.08 GPU-hours
+[2026-12-31 13:39:40] START  gps__T1_k4__c1__s0 on GPU 3
+[2026-12-31 13:40:08] DONE   gps__T1_k4__s0 on GPU 1 in 5.3 min, val acc 0.535 | 2.09 GPU-hours
+[2026-12-31 13:40:08] START  gps__T1_k4__c2__s0 on GPU 1
+[2026-12-31 13:44:38] DONE   gps__T1_k4__c1__s0 on GPU 3 in 5.0 min, val acc 0.549 | 2.24 GPU-hours
+[2026-12-31 13:44:38] START  gps__T1_k4__c3__s0 on GPU 3
+[2026-12-31 13:46:45] DONE   gps__T1_k4__c2__s0 on GPU 1 in 6.6 min, val acc 0.525 | 2.31 GPU-hours
+[2026-12-31 13:46:45] START  gps__T1_k4__c4__s0 on GPU 1
+[2026-12-31 13:50:02] DONE   gps__T1_k4__c3__s0 on GPU 3 in 5.4 min, val acc 0.537 | 2.42 GPU-hours
+[2026-12-31 13:50:02] START  gps__T1_k4__c5__s0 on GPU 3
+[2026-12-31 13:53:44] DONE   gps__T1_k4__c4__s0 on GPU 1 in 7.0 min, val acc 0.559 | 2.55 GPU-hours
+[2026-12-31 13:53:44] START  gps__T1_k4__c6__s0 on GPU 1
+[2026-12-31 13:55:24] DONE   gps__T1_k4__c5__s0 on GPU 3 in 5.4 min, val acc 0.532 | 2.60 GPU-hours
+[2026-12-31 13:55:24] START  gps__T1_k4__c7__s0 on GPU 3
+[2026-12-31 13:58:11] DONE   gps__T1_k4__c6__s0 on GPU 1 in 4.5 min, val acc 0.538 | 2.69 GPU-hours
+[2026-12-31 13:58:11] START  grit__T1_k4__s0 on GPU 1
+[2026-12-31 14:05:10] DONE   gps__T1_k4__c7__s0 on GPU 3 in 9.8 min, val acc 0.541 | 2.92 GPU-hours
+[2026-12-31 14:05:10] START  grit__T1_k4__c1__s0 on GPU 3
+[2026-12-31 14:19:32] DONE   grit__T1_k4__c1__s0 on GPU 3 in 14.4 min, val acc 0.533 | 3.41 GPU-hours
+[2026-12-31 14:19:32] START  grit__T1_k4__c2__s0 on GPU 3
+[2026-12-31 14:38:45] DONE   grit__T1_k4__s0 on GPU 1 in 40.6 min, val acc 0.624 | 4.05 GPU-hours
+[2026-12-31 14:38:45] START  grit__T1_k4__c3__s0 on GPU 1
+[2026-12-31 14:56:50] DONE   grit__T1_k4__c2__s0 on GPU 3 in 37.3 min, val acc 0.653 | 4.65 GPU-hours
+[2026-12-31 14:56:50] START  grit__T1_k4__c4__s0 on GPU 3
+[2026-12-31 15:18:25] DONE   grit__T1_k4__c3__s0 on GPU 1 in 39.7 min, val acc 0.690 | 5.37 GPU-hours
+[2026-12-31 15:18:25] START  grit__T1_k4__c5__s0 on GPU 1
+[2026-12-31 15:35:41] DONE   grit__T1_k4__c4__s0 on GPU 3 in 38.8 min, val acc 0.975 | 5.94 GPU-hours
+[2026-12-31 15:35:41] START  grit__T1_k4__c6__s0 on GPU 3
+[2026-12-31 15:59:33] DONE   grit__T1_k4__c5__s0 on GPU 1 in 41.1 min, val acc 0.983 | 6.74 GPU-hours
+[2026-12-31 15:59:33] START  grit__T1_k4__c7__s0 on GPU 1
+[2026-12-31 16:17:26] DONE   grit__T1_k4__c6__s0 on GPU 3 in 41.8 min, val acc 0.979 | 7.34 GPU-hours
+[2026-12-31 16:17:26] START  gatedgcn__T3_k2__s0 on GPU 3
+[2026-12-31 16:19:02] DONE   grit__T1_k4__c7__s0 on GPU 1 in 19.5 min, val acc 0.532 | 7.39 GPU-hours
+[2026-12-31 16:19:02] START  gatedgcn__T3_k2__c1__s0 on GPU 1
+[2026-12-31 16:23:15] DONE   gatedgcn__T3_k2__c1__s0 on GPU 1 in 4.2 min, val acc 0.834 | 7.53 GPU-hours
+[2026-12-31 16:23:15] START  gatedgcn__T3_k2__c2__s0 on GPU 1
+[2026-12-31 16:26:39] DONE   gatedgcn__T3_k2__s0 on GPU 3 in 9.2 min, val acc 0.869 | 7.64 GPU-hours
+[2026-12-31 16:26:39] START  gatedgcn__T3_k2__c3__s0 on GPU 3
+[2026-12-31 16:29:46] DONE   gatedgcn__T3_k2__c2__s0 on GPU 1 in 6.5 min, val acc 0.898 | 7.74 GPU-hours
+[2026-12-31 16:29:46] START  gatedgcn__T3_k2__c4__s0 on GPU 1
+[2026-12-31 16:31:42] DONE   gatedgcn__T3_k2__c3__s0 on GPU 3 in 5.1 min, val acc 0.922 | 7.81 GPU-hours
+[2026-12-31 16:31:42] START  gatedgcn__T3_k2__c5__s0 on GPU 3
+[2026-12-31 16:43:34] DONE   gatedgcn__T3_k2__c5__s0 on GPU 3 in 11.9 min, val acc 0.931 | 8.20 GPU-hours
+[2026-12-31 16:43:34] START  gatedgcn__T3_k2__c6__s0 on GPU 3
+[2026-12-31 16:43:40] DONE   gatedgcn__T3_k2__c4__s0 on GPU 1 in 13.9 min, val acc 0.850 | 8.21 GPU-hours
+[2026-12-31 16:43:40] START  gatedgcn__T3_k2__c7__s0 on GPU 1
+[2026-12-31 16:57:07] DONE   gatedgcn__T3_k2__c6__s0 on GPU 3 in 13.6 min, val acc 0.856 | 8.66 GPU-hours
+[2026-12-31 16:57:07] START  gps__T3_k2__s0 on GPU 3
+[2026-12-31 16:59:27] DONE   gatedgcn__T3_k2__c7__s0 on GPU 1 in 15.8 min, val acc 0.921 | 8.74 GPU-hours
+[2026-12-31 16:59:27] START  gps__T3_k2__c1__s0 on GPU 1
+[2026-12-31 17:04:20] DONE   gps__T3_k2__c1__s0 on GPU 1 in 4.9 min, val acc 0.530 | 8.90 GPU-hours
+[2026-12-31 17:04:20] START  gps__T3_k2__c2__s0 on GPU 1
+[2026-12-31 17:06:24] DONE   gps__T3_k2__s0 on GPU 3 in 9.3 min, val acc 0.563 | 8.97 GPU-hours
+[2026-12-31 17:06:24] START  gps__T3_k2__c3__s0 on GPU 3
+[2026-12-31 17:34:33] DONE   gps__T3_k2__c3__s0 on GPU 3 in 28.1 min, val acc 0.572 | 9.91 GPU-hours
+[2026-12-31 17:34:33] START  gps__T3_k2__c4__s0 on GPU 3
+[2026-12-31 17:37:05] DONE   gps__T3_k2__c2__s0 on GPU 1 in 32.8 min, val acc 0.529 | 9.99 GPU-hours
+[2026-12-31 17:37:05] START  gps__T3_k2__c5__s0 on GPU 1
+[2026-12-31 18:08:59] DONE   gps__T3_k2__c4__s0 on GPU 3 in 34.4 min, val acc 0.938 | 11.05 GPU-hours
+[2026-12-31 18:08:59] START  gps__T3_k2__c6__s0 on GPU 3
+[2026-12-31 18:10:15] DONE   gps__T3_k2__c5__s0 on GPU 1 in 33.2 min, val acc 0.780 | 11.09 GPU-hours
+[2026-12-31 18:10:15] START  gps__T3_k2__c7__s0 on GPU 1
+[2026-12-31 18:26:51] DONE   gps__T3_k2__c7__s0 on GPU 1 in 16.6 min, val acc 0.832 | 11.65 GPU-hours
+[2026-12-31 18:26:51] START  grit__T3_k2__s0 on GPU 1
+[2026-12-31 18:29:03] DONE   gps__T3_k2__c6__s0 on GPU 3 in 20.1 min, val acc 0.820 | 11.72 GPU-hours
+[2026-12-31 18:29:03] START  grit__T3_k2__c1__s0 on GPU 3
+[2026-12-31 20:14:36] DONE   grit__T3_k2__s0 on GPU 1 in 107.7 min, val acc 0.916 | 15.24 GPU-hours
+[2026-12-31 20:14:36] START  grit__T3_k2__c2__s0 on GPU 1
+[2026-12-31 21:34:35] DONE   grit__T3_k2__c1__s0 on GPU 3 in 185.5 min, val acc 0.897 | 17.90 GPU-hours
+[2026-12-31 21:34:35] START  grit__T3_k2__c3__s0 on GPU 3
+[2026-12-31 23:16:49] DONE   grit__T3_k2__c2__s0 on GPU 1 in 182.2 min, val acc 0.910 | 21.31 GPU-hours
+[2026-12-31 23:16:49] START  grit__T3_k2__c4__s0 on GPU 1
+[2027-01-01 00:57:49] DONE   grit__T3_k2__c3__s0 on GPU 3 in 203.2 min, val acc 0.913 | 24.68 GPU-hours
+[2027-01-01 00:57:49] START  grit__T3_k2__c5__s0 on GPU 3
+[2027-01-01 02:57:19] DONE   grit__T3_k2__c4__s0 on GPU 1 in 220.5 min, val acc 0.930 | 28.66 GPU-hours
+[2027-01-01 02:57:19] START  grit__T3_k2__c6__s0 on GPU 1
+[2027-01-01 05:04:39] DONE   grit__T3_k2__c5__s0 on GPU 3 in 246.8 min, val acc 0.933 | 32.91 GPU-hours
+[2027-01-01 05:04:39] START  grit__T3_k2__c7__s0 on GPU 3
+[2027-01-01 05:49:56] DONE   grit__T3_k2__c6__s0 on GPU 1 in 172.6 min, val acc 0.931 | 34.42 GPU-hours
+[2027-01-01 05:49:56] START  graphormer__T3_k2__s0 on GPU 1
+[2027-01-01 06:20:40] DONE   graphormer__T3_k2__s0 on GPU 1 in 30.7 min, val acc 0.559 | 35.44 GPU-hours
+[2027-01-01 06:20:40] START  graphormer__T3_k2__c1__s0 on GPU 1
+[2027-01-01 06:32:39] DONE   graphormer__T3_k2__c1__s0 on GPU 1 in 12.0 min, val acc 0.678 | 35.84 GPU-hours
+[2027-01-01 06:32:39] START  graphormer__T3_k2__c2__s0 on GPU 1
+[2027-01-01 06:47:39] DONE   graphormer__T3_k2__c2__s0 on GPU 1 in 15.0 min, val acc 0.966 | 36.34 GPU-hours
+[2027-01-01 06:47:39] START  graphormer__T3_k2__c3__s0 on GPU 1
+[2027-01-01 07:12:22] DONE   graphormer__T3_k2__c3__s0 on GPU 1 in 24.7 min, val acc 0.974 | 37.17 GPU-hours
+[2027-01-01 07:12:22] START  graphormer__T3_k2__c4__s0 on GPU 1
+[2027-01-01 08:23:00] DONE   graphormer__T3_k2__c4__s0 on GPU 1 in 70.6 min, val acc 0.749 | 39.52 GPU-hours
+[2027-01-01 08:23:00] START  graphormer__T3_k2__c5__s0 on GPU 1
+[2027-01-01 08:23:34] DONE   grit__T3_k2__c7__s0 on GPU 3 in 198.9 min, val acc 0.928 | 39.54 GPU-hours
+[2027-01-01 08:23:34] START  graphormer__T3_k2__c6__s0 on GPU 3
+[2027-01-01 08:31:31] DONE   graphormer__T3_k2__c5__s0 on GPU 1 in 8.5 min, val acc 0.511 | 39.80 GPU-hours
+[2027-01-01 08:31:31] START  graphormer__T3_k2__c7__s0 on GPU 1
+[2027-01-01 09:10:47] DONE   graphormer__T3_k2__c7__s0 on GPU 1 in 39.3 min, val acc 0.988 | 41.11 GPU-hours
+[2027-01-01 09:13:16] DONE   graphormer__T3_k2__c6__s0 on GPU 3 in 49.7 min, val acc 0.928 | 41.16 GPU-hours
