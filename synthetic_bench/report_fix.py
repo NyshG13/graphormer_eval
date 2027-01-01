@@ -83,7 +83,7 @@ def main():
             else "missing | | |"))
     L += ["", "Early stopping cut GRIT short: on T1 it now trains for all epochs with configuration "
           f"{late[0]['config']}." if late else
-          "Training for all epochs does not help, so early stopping was fair and stays."
+          "Neither beats the best shortcut by 0.05, so rule 2 changes nothing."
           if all(r for *_, r in full) else "Not decided: runs are missing."]
     L += ["", "## Configurations used in phase 5", "", "| level | " + " | ".join(
         NAMES[m] for m in MODELS) + " |", "|---" * (len(MODELS) + 1) + "|"]

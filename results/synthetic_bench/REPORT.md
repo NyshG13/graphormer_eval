@@ -1,11 +1,11 @@
 # Synthetic benchmark: where does the hop-masked model learn signals that others miss?
 
-The text outside the results section was written before the final runs, from the pilot and the tuning. The results section is generated from the runs.
+The text outside the results section was written before the final runs, from the pilot, the tuning and the tuning fixes. The results section is generated from the runs.
 
 ## Short version
 
-- **T3 (average edge value on a path) is our main result.** After tuning, only our model learned it at k = 10 with 2,000 training graphs.
-- **T1 (source at an exact distance) is shared with Graphormer.** GatedGCN, GPS and GRIT failed at k = 6.
+- **T3 (average edge value on a path) is our main result.** After tuning, only our model learned it at k = 10 with 2,000 training graphs. At k = 2 all four baselines learn it too, so the claim is about longer paths.
+- **T1 (source at an exact distance) is shared with Graphormer,** and with GRIT up to k = 4. At k = 6 GatedGCN, GPS and GRIT failed.
 - **C2 (node at distance 5) no longer sets us apart.** GPS and GRIT learn it once tuned, and Graphormer scores highest.
 - **Our head layout does not matter.** One, two or about three distances per head gave the same validation accuracy within 0.01.
 - **T1 and T3 suit our design**, and our model has known limits. Both are described below.
@@ -43,6 +43,7 @@ One seed each. Pilot numbers are test accuracy, tuning numbers validation accura
 *Best of 8 configurations on validation (`TUNING.md`). The best shortcut scores 0.844, 0.752, 0.627 and 0.696 on the test set.*
 
 - **C2 depends on tuning.** With default settings GPS and GRIT missed it (0.728 and 0.751 in the pilot) and learned it only with 8,000 graphs (`C2_CHECK.md`). Tuned, they learn it from 2,000. Defaults alone would have overstated our advantage.
+- **Easier levels** (validation, `TUNING_FIX.md`). T3 at k = 2: Graphormer 0.988, GPS 0.938, GRIT 0.933, GatedGCN 0.931. T1 at k = 4: GRIT 0.983, while GPS (0.559) and GatedGCN (0.549) failed, so their T1 configurations are close to a random choice.
 - **Head layout.** The best validation accuracies of our three layouts (21, 11 or 8 heads) differ by at most 0.009 on any task, which is within noise. One head per distance is not needed.
 
 ## Rules for the final results, fixed in advance
@@ -50,7 +51,8 @@ One seed each. Pilot numbers are test accuracy, tuning numbers validation accura
 1. **"Ours better" at a level** only if the median of our 3 seeds is more than 0.05 above the best baseline's median, and all 3 of our seeds are above that median.
 2. **Tuning** uses validation accuracy only: 8 configurations per model, at T1 k = 6, T3 k = 10, C1 and C2. The configuration chosen for a task is used at all its levels. C2_k1 uses the one chosen for C2.
    - **Added after the tuning, in favour of the baselines:** a model that failed at the middle level with all 8 configurations is tuned again at an easier one, T1 k = 4 (GatedGCN, GPS, GRIT) or T3 k = 2 (all four baselines), and uses that choice.
-   - Two GRIT runs at T1 k = 6 may have stopped too early. They are repeated for all 100 epochs. If either beats the best shortcut by 0.05, GRIT trains without early stopping on T1. Results: `TUNING_FIX.md`.
+   - Two GRIT runs at T1 k = 6 may have stopped too early. They are repeated for all 100 epochs. If either beats the best shortcut by 0.05, GRIT trains without early stopping on T1. Neither did. Results: `TUNING_FIX.md`.
+   - **Added after those runs, in favour of the baselines:** two Graphormer configurations began to learn T3 at k = 2 only after about 50 epochs. The four baselines therefore train for all 100 epochs at T3 k = 5, 10 and 20 and at T1 k = 6 and 8. Our model keeps early stopping. With 8,000 graphs every model keeps it, because an epoch there has four times as many steps.
 3. **Exception for GatedGCN.** With fewer than k layers it cannot see the source. At such a level it uses its best configuration, by validation, with at least k layers.
 4. **Attribution** is reported only where a model's median beats the best shortcut by at least 0.05.
 5. **Seeds** 1, 2 and 3. Seed 0 chose the configurations, so it is not used again.

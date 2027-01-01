@@ -123,7 +123,7 @@ def test_jobs():
         J.FINAL_CONFIGS = os.path.join(d, "f.json")
         with open(J.FINAL_CONFIGS, "w") as f:
             json.dump(dict(configs={lv: {m: 3 for m in MODELS} for lv in J.FINAL_LEVELS},
-                           no_early_stopping=[["grit", "T1_k6"]]), f)
+                           no_early_stopping=[["grit", "T1_k2"]]), f)
         js = J.jobs("final")
     J.FINAL_CONFIGS = saved
     seen = {J.parse(n) for n, _, _ in js}
@@ -135,7 +135,9 @@ def test_jobs():
         a = dict(zip(args[::2], args[1::2]))
         assert (a["--model"], a["--level"], a["--seed"], a["--config"]) == (m, lv, str(s), "3")
         assert a.get("--ablate") == ab and a.get("--n_train") == (str(n) if n else None)
-        assert ("--patience" in a) == ((m, lv) == ("grit", "T1_k6"))
+        full = (m, lv) == ("grit", "T1_k2") or (m != "ours" and n != 8000 and lv in (
+            "T3_k5", "T3_k10", "T3_k20", "T1_k6", "T1_k8"))
+        assert ("--patience" in a) == full, name
     fix = J.jobs("fix")
     assert len(fix) == len({j[0] for j in fix}) == 58
     assert DEFAULT["ours"] == SEARCH["ours"][0]

@@ -296,7 +296,7 @@ def block(R):
     for lv in J.FINAL_LEVELS:
         for m in MODELS:
             text = f"{cfg['configs'][lv][m]}: {describe(m, cfg['configs'][lv][m])}" + (
-                ", no early stopping" if [m, lv] in cfg["no_early_stopping"] else "")
+                ", no early stopping" if J.full_length(cfg, m, lv) else "")
             groups.setdefault((lv.split("_k")[0], m, text), []).append(lv)
     rows = []
     for (_, m, text), lvs in groups.items():
@@ -306,6 +306,8 @@ def block(R):
             f"{min(r['train_acc'] for r in rs):.3f}-{max(r['train_acc'] for r in rs):.3f}"]
             if rs else [""] * 3))
     L += table(["levels", "model", "configuration", "parameters", "sec/epoch", "train accuracy"], rows)
+    L += ["The runs with 500 graphs use the T3_k10 settings. Those with 8,000 do too, but always with "
+          "early stopping.", ""]
     L += [f"GPU-hours of the final stage: {J.gpu_hours('final'):.1f} for training, "
           f"{J.gpu_hours('attribution'):.1f} for attribution."]
     return L

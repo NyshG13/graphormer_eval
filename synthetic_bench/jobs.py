@@ -40,6 +40,8 @@ FINAL_SIZES = [500, 8000]                               # T3_k10; 2,000 is the n
 ABLATED = {"nopath": [lv for lv in FINAL_LEVELS if lv[:2] in ("T3", "C1")],
            "nomask": [lv for lv in FINAL_LEVELS if lv[:2] in ("T1", "T3")]}
 NO_STOP = 1000                                          # patience longer than any run
+# Baselines train for all epochs here (decided after the fix stage: some took off late).
+FULL_LENGTH = ["T3_k5", "T3_k10", "T3_k20", "T1_k6", "T1_k8"]
 FINAL_CONFIGS = os.path.join(RESULTS, "final_configs.json")
 
 
@@ -54,11 +56,17 @@ def _train(model, level, config=0, n_train=None, seed=0, ablate=None, full=False
     return name, "synthetic_bench.train", args
 
 
+def full_length(cfg, model, level, n_train=None):
+    """No early stopping in phase 5? Not at 8,000 graphs: four times the steps per epoch."""
+    return [model, level] in cfg["no_early_stopping"] or (
+        model != "ours" and level in FULL_LENGTH and n_train != 8000)
+
+
 def _final():
     with open(FINAL_CONFIGS) as f:
         cfg = json.load(f)
     run = lambda m, lv, s, n=None, ab=None: _train(
-        m, lv, cfg["configs"][lv][m], n, s, ab, full=[m, lv] in cfg["no_early_stopping"], show=False)
+        m, lv, cfg["configs"][lv][m], n, s, ab, full=full_length(cfg, m, lv, n), show=False)
     slow = ["grit", "graphormer", "ours", "gps", "gatedgcn"]
     out = [run(m, "T3_k10", s, 8000) for m in slow for s in SEEDS]
     out += [run(m, lv, s) for lv in FINAL_LEVELS for m in slow for s in SEEDS]
