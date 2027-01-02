@@ -62,7 +62,145 @@ One seed each. Pilot numbers are test accuracy, tuning numbers validation accura
 
 <!-- results:begin (written by report_final.py) -->
 
+Median test accuracy over 3 seeds (lowest-highest). Bold: highest median. "Ours better?" applies rule 1. A model "learns" a signal if its median beats the best shortcut by at least 0.05. In the charts, dots are medians and vertical lines run from the lowest to the highest seed.
+
+### T3: average edge value on the path (main result)
+
+| model | k = 2 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| *best shortcut* | *0.777* | *0.736* | *0.696* | *0.695* |
+| Ours | 0.973 (0.972-0.976) | **0.974** (0.968-0.975) | **0.968** (0.967-0.972) | **0.964** (0.964-0.966) |
+| GatedGCN | 0.933 (0.931-0.937) | 0.568 (0.562-0.571) | 0.509 (0.502-0.527) | 0.509 (0.501-0.515) |
+| GPS + RWSE | 0.942 (0.941-0.948) | 0.526 (0.524-0.533) | 0.504 (0.501-0.513) | 0.495 (0.485-0.499) |
+| GRIT + RRWP | 0.940 (0.934-0.941) | 0.719 (0.682-0.735) | 0.651 (0.650-0.668) | 0.675 (0.655-0.683) |
+| Graphormer | **0.984** (0.983-0.985) | 0.973 (0.507-0.978) | 0.496 (0.484-0.519) | 0.533 (0.531-0.609) |
+| ours better? | no | no | **yes** | **yes** |
+
+**Ours better than every baseline: at k = 10, k = 20.** Signal learned: Ours at every distance; GatedGCN at k = 2; GPS + RWSE at k = 2; GRIT + RRWP at k = 2; Graphormer at k = 2, k = 5.
+
+![Accuracy against distance](figures/accuracy_vs_distance.png)
+
+### T3 at k = 10 with less and more training data
+
+| model | 500 graphs | 2,000 graphs | 8,000 graphs |
+|---|---|---|---|
+| *best shortcut* | *0.696* | *0.696* | *0.696* |
+| Ours | **0.720** (0.699-0.727) | **0.968** (0.967-0.972) | **0.985** (0.985-0.987) |
+| GatedGCN | 0.492 (0.477-0.520) | 0.509 (0.502-0.527) | 0.566 (0.562-0.579) |
+| GPS + RWSE | 0.500 (0.497-0.503) | 0.504 (0.501-0.513) | 0.496 (0.488-0.500) |
+| GRIT + RRWP | 0.538 (0.522-0.551) | 0.651 (0.650-0.668) | 0.951 (0.948-0.956) |
+| Graphormer | 0.500 (0.497-0.513) | 0.496 (0.484-0.519) | 0.492 (0.482-0.492) |
+| ours better? | **yes** | **yes** | no |
+
+**Ours better than every baseline: at 500 graphs, 2,000 graphs.** Signal learned: Ours at 2,000 graphs, 8,000 graphs; GatedGCN at no size; GPS + RWSE at no size; GRIT + RRWP at 8,000 graphs; Graphormer at no size.
+
+![Accuracy against training size](figures/accuracy_vs_data.png)
+
+With 8,000 graphs GRIT + RRWP also learns T3, so the difference there is the amount of data needed, not what can be learned.
+
+### T1: source at exactly distance k
+
+| model | k = 2 | k = 4 | k = 6 | k = 8 |
+|---|---|---|---|---|
+| *best shortcut* | *0.599* | *0.603* | *0.627* | *0.601* |
+| Ours | **0.987** (0.981-0.989) | **0.983** (0.981-0.990) | 0.979 (0.978-0.981) | 0.981 (0.978-0.983) |
+| GatedGCN | 0.968 (0.968-0.976) | 0.498 (0.480-0.505) | 0.491 (0.480-0.507) | 0.506 (0.502-0.512) |
+| GPS + RWSE | 0.981 (0.977-0.982) | 0.516 (0.499-0.523) | 0.547 (0.538-0.548) | 0.539 (0.536-0.552) |
+| GRIT + RRWP | 0.984 (0.983-0.989) | 0.978 (0.976-0.983) | 0.538 (0.515-0.551) | 0.563 (0.552-0.949) |
+| Graphormer | 0.986 (0.983-0.987) | 0.981 (0.976-0.986) | **0.989** (0.988-0.990) | **0.987** (0.983-0.988) |
+| ours better? | no | no | no | no |
+
+**Ours better than every baseline: at no distance.** Signal learned: Ours at every distance; GatedGCN at k = 2; GPS + RWSE at k = 2; GRIT + RRWP at k = 2, k = 4; Graphormer at every distance.
+
+### C2: long-range node test
+
+| model | C2, distance 5 |
+|---|---|
+| *best shortcut* | *0.752* |
+| Ours | 0.941 (0.932-0.944) |
+| GatedGCN | 0.728 (0.725-0.732) |
+| GPS + RWSE | 0.949 (0.943-0.957) |
+| GRIT + RRWP | 0.949 (0.929-0.964) |
+| Graphormer | **0.968** (0.965-0.972) |
+| ours better? | no |
+
+**Ours better than every baseline: no.** Signal learned: Ours yes; GatedGCN no; GPS + RWSE yes; GRIT + RRWP yes; Graphormer yes.
+
+### Controls
+
+Passed if a model closes at least half of the gap between the best shortcut and 1.
+
+| model | C1 (edge at the target), needs 0.922 | C2_k1 (node at distance 1), needs 0.870 |
+|---|---|---|
+| Ours | 0.979 (0.977-0.981), pass | 0.968 (0.965-0.971), pass |
+| GatedGCN | 0.983 (0.978-0.984), pass | 0.958 (0.957-0.960), pass |
+| GPS + RWSE | 0.988 (0.986-0.990), pass | 0.953 (0.946-0.959), pass |
+| GRIT + RRWP | 0.975 (0.972-0.978), pass | 0.953 (0.949-0.954), pass |
+| Graphormer | 0.989 (0.983-0.993), pass | 0.958 (0.956-0.966), pass |
+
+### Our model with one part removed
+
+Same configuration as the full model, trained again from scratch, not tuned again.
+
+| level | best shortcut | full model | path embeddings off | hop masks off |
+|---|---|---|---|---|
+| T3_k2 | 0.777 | 0.973 (0.972-0.976) | 0.497 (0.488-0.497), -0.476 | 0.967 (0.965-0.969), -0.006 |
+| T3_k5 | 0.736 | 0.974 (0.968-0.975) | 0.496 (0.465-0.499), -0.478 | 0.974 (0.966-0.978), +0.000 |
+| T3_k10 | 0.696 | 0.968 (0.967-0.972) | 0.500 (0.497-0.504), -0.468 | 0.962 (0.953-0.967), -0.006 |
+| T3_k20 | 0.695 | 0.964 (0.964-0.966) | 0.509 (0.506-0.510), -0.455 | 0.962 (0.961-0.969), -0.002 |
+| T1_k2 | 0.599 | 0.987 (0.981-0.989) | not run | 0.980 (0.979-0.982), -0.007 |
+| T1_k4 | 0.603 | 0.983 (0.981-0.990) | not run | 0.965 (0.962-0.971), -0.018 |
+| T1_k6 | 0.627 | 0.979 (0.978-0.981) | not run | 0.615 (0.575-0.811), -0.364 |
+| T1_k8 | 0.601 | 0.981 (0.978-0.983) | not run | 0.702 (0.504-0.972), -0.280 |
+| C1 | 0.844 | 0.979 (0.977-0.981) | 0.514 (0.513-0.520), -0.465 | not run |
+
+- **Path embeddings off:** this removes all edge features from our model, so it cannot solve T3 or C1 by construction. It confirms that nothing else gives the label away. It does not show that path embeddings beat other ways to read edges.
+- **Hop masks off:** accuracy falls by more than 0.05 at T1_k6, T1_k8. The model still knows each distance, because the path embeddings include it.
+
+![Ablations](figures/ablations.png)
+
+### Does each model use the planted signal?
+
+Only where a model beats the best shortcut by 0.05. In 200 test graphs, one item's features change sign at a time. **Hit rate:** share of planted items among those with the largest effect. **AUROC:** how often a planted item has a larger effect than a distractor (0.5 = chance). **Near:** only distractors that touch a planted item. Medians over 3 seeds.
+
 Not run yet.
+
+### Configurations and cost
+
+| levels | model | configuration | parameters | sec/epoch | train accuracy |
+|---|---|---|---|---|---|
+| T3_k2, T3_k5, T3_k10, T3_k20 | Ours | 5: contiguous blocks (8 heads), dropout 0.2, lr 0.0005, wd 0.01 | 429,093 | 9.6 | 1.000-1.000 |
+| T3_k2 | GatedGCN | 5: 20 layers of 62, dropout 0.2, lr 0.001, wd 0.01 | 404,675 | 3.9 | 1.000-1.000 |
+| T3_k2 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01 | 337,801 | 9.2 | 0.998-1.000 |
+| T3_k2 | GRIT + RRWP | 5: RRWP 24, attention dropout 0.2, dropout 0.1, lr 0.001, wd 0.01 | 479,297 | 20.9 | 0.998-1.000 |
+| T3_k2 | Graphormer | 7: path edges up to 20, dropout 0.1, 12 layers, lr 0.001, wd 0.1 | 493,937 | 13.2 | 0.992-0.999 |
+| T3_k5, T3_k10, T3_k20 | GatedGCN | 5: 20 layers of 62, dropout 0.2, lr 0.001, wd 0.01, no early stopping | 404,675 | 3.5 | 0.953-0.996 |
+| T3_k5, T3_k10, T3_k20 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01, no early stopping | 337,801 | 7.3 | 0.582-0.987 |
+| T3_k5, T3_k10, T3_k20 | GRIT + RRWP | 5: RRWP 24, attention dropout 0.2, dropout 0.1, lr 0.001, wd 0.01, no early stopping | 479,297 | 20.9 | 0.775-0.990 |
+| T3_k5, T3_k10, T3_k20 | Graphormer | 7: path edges up to 20, dropout 0.1, 12 layers, lr 0.001, wd 0.1, no early stopping | 493,937 | 11.5 | 0.531-1.000 |
+| T1_k2, T1_k4, T1_k6, T1_k8 | Ours | 7: 2 distances per head (11 heads), dropout 0.1, lr 0.002, wd 0.0003 | 429,093 | 6.9 | 0.997-1.000 |
+| T1_k2, T1_k4 | GatedGCN | 7: 24 layers of 56, dropout 0.1, lr 0.001, wd 0 | 395,977 | 3.6 | 0.598-1.000 |
+| T1_k2, T1_k4 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01 | 337,801 | 7.6 | 0.654-1.000 |
+| T1_k2, T1_k4 | GRIT + RRWP | 5: RRWP 24, attention dropout 0.2, dropout 0.1, lr 0.001, wd 0.01 | 479,297 | 25.6 | 1.000-1.000 |
+| T1_k2, T1_k4 | Graphormer | 5: path edges up to 5, dropout 0.1, 12 layers, lr 0.0005, wd 0.01 | 493,937 | 3.3 | 0.987-1.000 |
+| T1_k6, T1_k8 | GatedGCN | 7: 24 layers of 56, dropout 0.1, lr 0.001, wd 0, no early stopping | 395,977 | 3.5 | 0.932-0.995 |
+| T1_k6, T1_k8 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01, no early stopping | 337,801 | 2.8 | 0.663-0.960 |
+| T1_k6, T1_k8 | GRIT + RRWP | 5: RRWP 24, attention dropout 0.2, dropout 0.1, lr 0.001, wd 0.01, no early stopping | 479,297 | 21.0 | 0.964-1.000 |
+| T1_k6, T1_k8 | Graphormer | 5: path edges up to 5, dropout 0.1, 12 layers, lr 0.0005, wd 0.01, no early stopping | 493,937 | 3.2 | 0.999-1.000 |
+| C2, C2_k1 | Ours | 2: contiguous blocks (8 heads), dropout 0.1, lr 0.001, wd 0.0003 | 429,093 | 3.0 | 0.982-1.000 |
+| C2, C2_k1 | GatedGCN | 3: 12 layers of 80, dropout 0.2, lr 0.001, wd 0.01 | 407,281 | 2.2 | 0.769-1.000 |
+| C2, C2_k1 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01 | 337,801 | 2.8 | 0.992-1.000 |
+| C2, C2_k1 | GRIT + RRWP | 5: RRWP 24, attention dropout 0.2, dropout 0.1, lr 0.001, wd 0.01 | 479,297 | 23.4 | 0.998-1.000 |
+| C2, C2_k1 | Graphormer | 2: path edges up to 20, dropout 0.0, 12 layers, lr 0.0005, wd 0.01 | 493,937 | 8.8 | 0.986-1.000 |
+| C1 | Ours | 7: 2 distances per head (11 heads), dropout 0.1, lr 0.002, wd 0.0003 | 429,093 | 3.0 | 0.999-1.000 |
+| C1 | GatedGCN | 5: 20 layers of 62, dropout 0.2, lr 0.001, wd 0.01 | 404,675 | 3.0 | 1.000-1.000 |
+| C1 | GPS + RWSE | 4: RWSE 16, 6 layers, attention dropout 0.5, dropout 0.2, lr 0.001, wd 0.01 | 337,801 | 3.4 | 0.996-1.000 |
+| C1 | GRIT + RRWP | 6: RRWP 16, attention dropout 0.2, dropout 0.0, lr 0.001, wd 1e-05 | 478,273 | 26.3 | 0.996-0.999 |
+| C1 | Graphormer | 7: path edges up to 20, dropout 0.1, 12 layers, lr 0.001, wd 0.1 | 493,937 | 8.6 | 0.997-1.000 |
+
+The runs with 500 graphs use the T3_k10 settings. Those with 8,000 do too, but always with early stopping.
+
+Summed run time of the final stage (several runs share a GPU, so GPU-hours are lower): 57.8 hours for training, 0.0 for attribution.
 
 <!-- results:end -->
 
