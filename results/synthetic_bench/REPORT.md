@@ -1,14 +1,23 @@
 # Synthetic benchmark: where does the hop-masked model learn signals that others miss?
 
-The text outside the results section was written before the final runs, from the pilot, the tuning and the tuning fixes. The results section is generated from the runs.
+The short version was rewritten after the final runs. The rules were fixed before them and have not changed. The results section is generated from the runs.
 
 ## Short version
 
-- **T3 (average edge value on a path) is our main result.** After tuning, only our model learned it at k = 10 with 2,000 training graphs. At k = 2 all four baselines learn it too, so the claim is about longer paths.
-- **T1 (source at an exact distance) is shared with Graphormer,** and with GRIT up to k = 4. At k = 6 GatedGCN, GPS and GRIT failed.
-- **C2 (node at distance 5) no longer sets us apart.** GPS and GRIT learn it once tuned, and Graphormer scores highest.
-- **Our head layout does not matter.** One, two or about three distances per head gave the same validation accuracy within 0.01.
-- **T1 and T3 suit our design**, and our model has known limits. Both are described below.
+Numbers are median test accuracy over 3 seeds, with 2,000 training graphs unless stated.
+
+- **T3 (average edge value on a path) is our main result.** At k = 10 and 20 only our model learns it (0.968 and 0.964). No baseline beats the best shortcut there (0.696 and 0.695). At k = 2 every model learns it, and at k = 5 Graphormer matches us in 2 of 3 seeds.
+- **Less data is needed than for GRIT.** At k = 10 GRIT fails with 2,000 graphs (0.651) and learns with 8,000 (0.951), where our model reaches 0.985. This is the only baseline for which the results show a difference in data needed. GatedGCN stays below the shortcut at every size. With 8,000 graphs Graphormer and GPS do not even fit the training set (accuracy 0.51 to 0.55), so their failure is one of training, and other settings might fix it.
+- **500 graphs are too few for our model as well.** It is ahead of the baselines (0.720), but only 0.024 above the best shortcut, so we do not count T3 as learned there.
+- **On T3 the path embeddings matter, not the hop masks.** Without masks our model scores the same at every distance (within 0.006). The T3 result is therefore evidence for the path embeddings, not for hop masking.
+- **T1 (source at an exact distance) is shared with Graphormer,** which learns it at every distance, as we do. GRIT learns it up to k = 4, and in 1 of 3 seeds at k = 8. GPS and GatedGCN learn only k = 2.
+- **On T1 the hop masks do matter from k = 6.** Without them the median falls from 0.979 to 0.615 at k = 6 and from 0.981 to 0.702 at k = 8. Results then vary a lot between seeds (0.504 to 0.972 at k = 8), so the masks make learning reliable; they are not strictly required.
+- **C2 (node at distance 5) does not set us apart.** Graphormer is best (0.968), GPS and GRIT reach 0.949, and our model 0.941. GatedGCN fails.
+- **All five models pass both controls,** so the failures above are not caused by a broken setup.
+- **Models that learn a signal do use the planted items.** On T3 our model picks them out less sharply than the baselines that also learn it: at k = 2 our hit rate is 0.677 against 0.757 to 0.870, and at k = 10 with 8,000 graphs 0.726 against 0.855 for GRIT.
+- **Our head layout does not matter.** In the tuning, one, two or about three distances per head gave the same validation accuracy within 0.01.
+
+**What this supports:** on signals spread along long paths, our model learns from fewer graphs than GRIT, and where the other three baselines fail. **What it does not support:** that our model is better in general, that the baselines cannot express these signals, or that hop masking is the reason for the T3 result. T1 and T3 suit our design, and our model has known limits. Both are described below.
 
 ## The question
 
@@ -19,7 +28,7 @@ Can our model learn a planted signal from limited data where other graph models 
 | task | label depends on | role |
 |---|---|---|
 | T1 | the source at exactly distance k, among 8 sources | **favours our design**: each head sees only certain distances |
-| T3 | the average edge value on the path from source to target | **favours our design**: path-edge embeddings are summed, and heads are tied to distances |
+| T3 | the average edge value on the path from source to target | **favours our design**: path-edge embeddings are summed. Heads are also tied to distances, but the ablation shows T3 does not need that |
 | C1 | the edge between target and source | control |
 | C2_k1 | the target node and a source at distance 1 | control, added after the pilot |
 | C2 | the target node and a source at distance 5 | long-range test |
