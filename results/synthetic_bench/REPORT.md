@@ -14,7 +14,7 @@ Numbers are median test accuracy over 3 seeds, with 2,000 training graphs unless
 - **On T1 the hop masks do matter from k = 6.** Without them the median falls from 0.979 to 0.615 at k = 6 and from 0.981 to 0.702 at k = 8. Results then vary a lot between seeds (0.504 to 0.972 at k = 8), so the masks make learning reliable; they are not strictly required.
 - **C2 (node at distance 5) does not set us apart.** Graphormer is best (0.968), GPS and GRIT reach 0.949, and our model 0.941. GatedGCN fails.
 - **All five models pass both controls,** so the failures above are not caused by a broken setup.
-- **Models that learn a signal do use the planted items.** On T3 our model picks them out less sharply than the baselines that also learn it: at k = 2 our hit rate is 0.677 against 0.757 to 0.870, and at k = 10 with 8,000 graphs 0.726 against 0.855 for GRIT.
+- **Models that learn a signal do use the planted items** (see Attribution). On T3 our model picks them out less sharply than the baselines that also learn it: at k = 2 our hit rate is 0.677 against 0.757 to 0.870, and at k = 10 with 8,000 graphs 0.726 against 0.855 for GRIT.
 - **Our head layout does not matter.** In the tuning, one, two or about three distances per head gave the same validation accuracy within 0.01.
 
 **What this supports:** on signals spread along long paths, our model learns from fewer graphs than GRIT, and where the other three baselines fail. **What it does not support:** that our model is better in general, that the baselines cannot express these signals, or that hop masking is the reason for the T3 result. T1 and T3 suit our design, and our model has known limits. Both are described below.
@@ -168,67 +168,7 @@ Same configuration as the full model, trained again from scratch, not tuned agai
 
 ![Ablations](figures/ablations.png)
 
-### Does each model use the planted signal?
-
-Only where a model beats the best shortcut by 0.05. In 200 test graphs, one item's features change sign at a time. **Hit rate:** share of planted items among those with the largest effect. **AUROC:** how often a planted item has a larger effect than a distractor (0.5 = chance). **Near:** only distractors that touch a planted item. Medians over 3 seeds.
-
-| level | model | hit rate | hit rate by chance | AUROC | AUROC, near |  |
-|---|---|---|---|---|---|---|
-| T3_k2 | Ours | 0.677 | 0.020 | 0.936 | 0.858 |  |
-| T3_k2 | GatedGCN | 0.757 | 0.020 | 0.994 | 0.888 |  |
-| T3_k2 | GPS + RWSE | 0.792 | 0.020 | 0.995 | 0.893 |  |
-| T3_k2 | GRIT + RRWP | 0.805 | 0.020 | 0.990 | 0.896 |  |
-| T3_k2 | Graphormer | 0.870 | 0.020 | 0.977 | 0.942 |  |
-| T3_k5 | Ours | 0.622 | 0.051 | 0.911 | 0.864 |  |
-| T3_k5 | Graphormer | 0.724 | 0.051 | 0.944 | 0.912 |  |
-| T3_k10 | Ours | 0.594 | 0.101 | 0.887 | 0.873 |  |
-| T3_k10, 8,000 graphs | Ours | 0.726 | 0.101 | 0.942 | 0.930 |  |
-| T3_k10, 8,000 graphs | GRIT + RRWP | 0.855 | 0.101 | 0.979 | 0.929 |  |
-| T3_k20 | Ours | 0.724 | 0.202 | 0.908 | 0.898 |  |
-| T1_k2 | Ours | 0.995 | 0.125 | 0.999 |  |  |
-| T1_k2 | GatedGCN | 0.965 | 0.125 | 0.993 |  |  |
-| T1_k2 | GPS + RWSE | 0.990 | 0.125 | 0.999 |  |  |
-| T1_k2 | GRIT + RRWP | 0.990 | 0.125 | 0.997 |  |  |
-| T1_k2 | Graphormer | 0.990 | 0.125 | 0.999 |  |  |
-| T1_k4 | Ours | 0.995 | 0.125 | 0.999 |  |  |
-| T1_k4 | GRIT + RRWP | 0.990 | 0.125 | 0.996 |  |  |
-| T1_k4 | Graphormer | 0.985 | 0.125 | 0.995 |  |  |
-| T1_k6 | Ours | 0.985 | 0.125 | 0.997 |  |  |
-| T1_k6 | Graphormer | 0.995 | 0.125 | 0.996 |  |  |
-| T1_k8 | Ours | 0.990 | 0.125 | 0.995 |  |  |
-| T1_k8 | Graphormer | 0.985 | 0.125 | 0.993 |  |  |
-| C2 | Ours | 0.897 | 0.020 | 0.986 | 0.978 |  |
-| C2 | GPS + RWSE | 0.792 | 0.020 | 0.989 | 0.934 |  |
-| C2 | GRIT + RRWP | 0.790 | 0.020 | 0.985 | 0.915 |  |
-| C2 | Graphormer | 0.975 | 0.020 | 0.993 | 0.993 |  |
-| C2_k1 | Ours | 0.870 | 0.020 | 0.987 | 0.972 |  |
-| C2_k1 | GatedGCN | 0.800 | 0.020 | 0.996 | 0.886 |  |
-| C2_k1 | GPS + RWSE | 0.833 | 0.020 | 0.993 | 0.905 |  |
-| C2_k1 | GRIT + RRWP | 0.843 | 0.020 | 0.992 | 0.914 |  |
-| C2_k1 | Graphormer | 0.940 | 0.020 | 0.997 | 0.975 |  |
-| C1 | Ours | 1.000 | 0.010 | 1.000 | 1.000 |  |
-| C1 | GatedGCN | 0.975 | 0.010 | 1.000 | 0.987 |  |
-| C1 | GPS + RWSE | 1.000 | 0.010 | 1.000 | 1.000 |  |
-| C1 | GRIT + RRWP | 0.990 | 0.010 | 1.000 | 0.990 |  |
-| C1 | Graphormer | 0.995 | 0.010 | 1.000 | 0.998 |  |
-
-### Which channel our model uses
-
-Change in test accuracy when one channel of the trained model is replaced by its mean, in all layers. Median over seeds. Of the heads, only the three with the largest losses are shown; all are in `attribution.csv`. Channels overlap, so the losses do not add up.
-
-| level | path term | path content only | node features and flags | node features only | heads with the largest loss |
-|---|---|---|---|---|---|
-| T3_k2 | -0.477 | -0.480 | -0.193 | +0.007 | distances 1-3 -0.344; distances 4-6 -0.001; distances 10-12 -0.000 |
-| T3_k5 | -0.463 | -0.473 | -0.212 | +0.014 | distances 4-6 -0.374; distances 19-20 -0.001; distances 1-3 -0.000 |
-| T3_k10 | -0.476 | -0.461 | -0.238 | -0.005 | distances 10-12 -0.341; distances 1-3 -0.000; distances 7-9 +0.000 |
-| T3_k20 | -0.444 | -0.465 | -0.098 | -0.020 | distances 19-20 -0.292; distances 1-3 -0.001; distances 4-6 -0.001 |
-| T1_k2 | -0.244 | -0.002 | -0.485 | -0.479 | distances 1-2 -0.491; global head -0.006; distances 7-8 -0.002 |
-| T1_k4 | -0.242 | +0.000 | -0.503 | -0.503 | distances 3-4 -0.508; global head -0.015; distances 9-10 -0.007 |
-| T1_k6 | -0.231 | +0.002 | -0.478 | -0.490 | distances 5-6 -0.471; global head -0.010; distances 11-12 -0.002 |
-| T1_k8 | -0.234 | +0.002 | -0.468 | -0.472 | distances 7-8 -0.471; distances 3-4 -0.002; distances 17-18 -0.002 |
-| C2 | +0.003 | +0.002 | -0.445 | -0.445 | distances 4-6 -0.214; distances 7-9 -0.001; global head +0.000 |
-| C2_k1 | -0.205 | -0.297 | -0.472 | -0.465 | distances 1-3 -0.281; distances 4-6 -0.001; distances 10-12 +0.000 |
-| C1 | -0.475 | -0.475 | -0.193 | +0.010 | distances 1-2 -0.465; distances 9-10 -0.002; distances 19-20 -0.001 |
+Whether each model uses the planted signal, and through which channel: see the Attribution section below (tables by `report_attribution.py`).
 
 ### Configurations and cost
 
@@ -268,6 +208,145 @@ The runs with 500 graphs use the T3_k10 settings. Those with 8,000 do too, but a
 Summed run time of the final stage (several runs share a GPU, so GPU-hours are lower): 57.8 hours for training, 0.8 for attribution.
 
 <!-- results:end -->
+
+## Attribution: does each model use the planted signal?
+
+**Summary**
+
+1. Every model that learns a task relies on the planted items: their hit rate is far above chance and above what the best shortcut would give.
+2. On T1 this is almost perfect for every model that learns it (hit rate 0.965 to 0.995). In our model one head carries it, the one that covers distance k.
+3. On T3 our model uses the path edges, not a shortcut: against neighbouring edges its AUROC is 0.858 to 0.898 with 2,000 graphs, where the best shortcut gets 0.520 to 0.568. It is not exact: 28% to 41% of its top-ranked edges are off the path.
+4. The path embeddings carry T3. Without the path's edge content the trained model falls to chance (about 0.50), while retraining without hop masks costs at most 0.006.
+5. Our attribution is not sharper than the baselines'. Where a baseline also learns T3, its hit rate is higher than ours.
+
+### What was measured
+
+For each trained model and 200 test graphs, we flipped the sign of one item's random features at a time and measured how much the target's output changed. An item is a source node in T1, an edge in T3 and C1, and any node in C2. The planted items are the ones that decide the label: the source at distance k, the edges on the path, the edge at the target, or the source and the target. All others are distractors.
+
+- **Hit rate:** if m items are planted, the share of them among the m items that change the output most.
+- **AUROC:** the probability that a planted item changes the output more than a distractor does (0.5 is chance, 1 is perfect).
+- **Near AUROC:** the same, but only against distractors that touch a planted item. T1 has none.
+
+A model that used only the planted items would score 1 on all three. Values are medians over 3 seeds.
+
+**When attribution counts.** A model passes if its median accuracy beats the best shortcut by at least 0.05. Otherwise the cell says "skipped, failed", because explaining a model that did not learn the task means little. Median test accuracy is in brackets.
+
+**Read near AUROC on T3, not plain AUROC.** The best T3 shortcut weights edges by their distance from source and target. Scored the same way, it reaches an AUROC of 0.980 at k = 2 and 0.937 at k = 5, above our model, because most distractors are far away and easy to rank low. Near AUROC exposes it (0.568 and 0.552). The "best shortcut" rows were computed from the shortcut rules, without running any model.
+
+### Verdict per task
+
+**T1, exact distance**
+- **Our model uses the planted signal** at every distance. The best shortcut, averaging all 8 sources, would have a hit rate of 0.105 to 0.170.
+- **So do the baselines that learn it:** all four at k = 2, GRIT and Graphormer at k = 4, Graphormer at k = 6 and 8.
+- **Channel:** the head that covers distance k, and the node features. Switching off any other head costs at most 0.015. Edge content plays no part.
+- **The distance embedding helps too.** Switching off the whole path term leaves an accuracy of about 0.75. Each distance head covers two distances, so it sees two sources, and averaging two sources would give exactly 0.75. The likely reading is that the mask narrows 8 sources to 2, and the distance embedding picks the right one.
+
+**T3, average edge value on the path**
+- **Our model uses the planted signal, with some spill to other edges.** Near AUROC and hit rate are well above the shortcut at every distance, and accuracy is 0.20 to 0.27 above it.
+- **So do the baselines that learn it:** all four at k = 2, Graphormer at k = 5, GRIT at k = 10 with 8,000 graphs. Each has a higher hit rate than our model on the same test.
+- **Do the results support "the path embeddings do the work"? Yes, from the channel tests and the ablations together.** Switching off only the path's edge content leaves accuracy at about 0.50, although distances, heads and node features are intact. Retraining without hop masks changes accuracy by at most 0.006.
+- **Two limits on that claim.** Path embeddings are our model's only access to edge features, so removing them must break T3; this does not show that they beat other ways to read edges. And the item test shows which edges matter, not which channel carries them.
+- **The head result does not contradict this.** In the model trained with masks, the path information flows through the head that covers distance k, so switching that head off hurts (-0.292 to -0.374). Trained without masks, the model finds another way.
+- The node flags also matter (-0.098 to -0.238), as they mark the source. The random node features do not.
+
+**T3 at k = 10, by training size**
+- **With more data our model focuses better on the path:** from 2,000 to 8,000 graphs the hit rate rises from 0.594 to 0.726 and near AUROC from 0.873 to 0.930.
+- **GRIT at 8,000 graphs** has a higher hit rate (0.855) and the same near AUROC (0.929), although its accuracy is lower (0.951 against 0.985).
+- With 500 graphs no model passes, ours included.
+
+**C1, edge at the target (control)**
+- **All five models use the planted edge** (hit rate 0.975 or more). The best shortcut, averaging all edges at the target, would get 0.590.
+- **Channel:** edge content through the head for distances 1-2. Retraining without path embeddings gives chance, as it must.
+
+**C2, a source at distance 1 (control) or 5**
+- **Our model uses both planted nodes** (hit rates 0.870 and 0.897; using only the target would give 0.500). So does every baseline that passes; GatedGCN fails at distance 5.
+- **Channel:** node features. Without the head that covers the source's distance, accuracy falls to about the level of the target-only shortcut or below, so that head brings in the source.
+- At distance 5, GPS and GRIT rank neighbours of the planted nodes too high more often (near AUROC 0.934 and 0.915) than our model (0.978) and Graphormer (0.993).
+
+### Surprises
+
+- **Accurate, but partly attributed to distractors: our model on T3.** At k = 10 it is right on 96.8% of graphs, yet about 41% of its top-10 edges are off the path. At k = 2 it is more accurate than GatedGCN, GPS and GRIT but has the lowest hit rate of all five. Its errors are also less local: for those three, the confused edges are mostly neighbours of the path (AUROC 0.990 or more, near AUROC about 0.89), while ours also include distant edges (0.936 and 0.858). The improvement with 8,000 graphs fits some leftover memorising of the training graphs, but we did not test this.
+- **C2_k1 reacts to edge content that the label does not use** (-0.297). Replacing a channel by its mean can push a model outside what it saw in training, so a switch-off can overstate how much a channel matters. At distance 5 the effect is absent (+0.002).
+- **Medians hide three seeds.** Graphormer at T3, k = 5 includes one seed that never learned the task (accuracy 0.507, hit rate 0.257); the other two have 0.724 and 0.866. GRIT at T1, k = 8 is skipped on its median, but one seed did learn it (0.949), and it was not explained. Our model at T3, k = 10 varies between 0.542 and 0.657.
+
+### Limits
+
+- The ablated models were not explained. We know that the model without hop masks solves T3, not which edges it relies on.
+- A sign flip tests one item at a time, so it can miss items that matter only together.
+- Hit rates at different k are not comparable, because the chance level grows with k.
+
+### Tables
+
+<!-- attribution:begin (written by report_attribution.py) -->
+
+#### T1: source at exactly distance k (hit rate / AUROC)
+
+| model | k = 2 | k = 4 | k = 6 | k = 8 |
+|---|---|---|---|---|
+| *random order* | *0.125 / 0.500* | *0.125 / 0.500* | *0.125 / 0.500* | *0.125 / 0.500* |
+| *best shortcut* | *0.130 / 0.504* | *0.105 / 0.491* | *0.170 / 0.538* | *0.105 / 0.476* |
+| Ours | pass (0.987): **0.995 / 0.999** | pass (0.983): **0.995 / 0.999** | pass (0.979): **0.985 / 0.997** | pass (0.981): **0.990 / 0.995** |
+| GatedGCN | pass (0.968): **0.965 / 0.993** | skipped, failed (0.498) | skipped, failed (0.491) | skipped, failed (0.506) |
+| GPS + RWSE | pass (0.981): **0.990 / 0.999** | skipped, failed (0.516) | skipped, failed (0.547) | skipped, failed (0.539) |
+| GRIT + RRWP | pass (0.984): **0.990 / 0.997** | pass (0.978): **0.990 / 0.996** | skipped, failed (0.538) | skipped, failed (0.563) |
+| Graphormer | pass (0.986): **0.990 / 0.999** | pass (0.981): **0.985 / 0.995** | pass (0.989): **0.995 / 0.996** | pass (0.987): **0.985 / 0.993** |
+
+#### T3: average edge value on the path (hit rate / AUROC / near AUROC)
+
+| model | k = 2 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| *random order* | *0.020 / 0.500 / 0.500* | *0.051 / 0.500 / 0.500* | *0.101 / 0.500 / 0.500* | *0.202 / 0.500 / 0.500* |
+| *best shortcut* | *0.465 / 0.980 / 0.568* | *0.440 / 0.937 / 0.552* | *0.366 / 0.799 / 0.538* | *0.343 / 0.652 / 0.520* |
+| Ours | pass (0.973): **0.677 / 0.936 / 0.858** | pass (0.974): **0.622 / 0.911 / 0.864** | pass (0.968): **0.594 / 0.887 / 0.873** | pass (0.964): **0.724 / 0.908 / 0.898** |
+| GatedGCN | pass (0.933): **0.757 / 0.994 / 0.888** | skipped, failed (0.568) | skipped, failed (0.509) | skipped, failed (0.509) |
+| GPS + RWSE | pass (0.942): **0.792 / 0.995 / 0.893** | skipped, failed (0.526) | skipped, failed (0.504) | skipped, failed (0.495) |
+| GRIT + RRWP | pass (0.940): **0.805 / 0.990 / 0.896** | skipped, failed (0.719) | skipped, failed (0.651) | skipped, failed (0.675) |
+| Graphormer | pass (0.984): **0.870 / 0.977 / 0.942** | pass (0.973): **0.724 / 0.944 / 0.912** | skipped, failed (0.496) | skipped, failed (0.533) |
+
+#### T3 at k = 10, by number of training graphs (hit rate / AUROC / near AUROC)
+
+| model | 500 | 2,000 | 8,000 |
+|---|---|---|---|
+| *random order* | *0.101 / 0.500 / 0.500* | *0.101 / 0.500 / 0.500* | *0.101 / 0.500 / 0.500* |
+| *best shortcut* | *0.366 / 0.799 / 0.538* | *0.366 / 0.799 / 0.538* | *0.366 / 0.799 / 0.538* |
+| Ours | skipped, failed (0.720) | pass (0.968): **0.594 / 0.887 / 0.873** | pass (0.985): **0.726 / 0.942 / 0.930** |
+| GatedGCN | skipped, failed (0.492) | skipped, failed (0.509) | skipped, failed (0.566) |
+| GPS + RWSE | skipped, failed (0.500) | skipped, failed (0.504) | skipped, failed (0.496) |
+| GRIT + RRWP | skipped, failed (0.538) | skipped, failed (0.651) | pass (0.951): **0.855 / 0.979 / 0.929** |
+| Graphormer | skipped, failed (0.500) | skipped, failed (0.496) | skipped, failed (0.492) |
+
+#### C1 and C2 (hit rate / AUROC / near AUROC)
+
+| model | C1, edge at the target | C2_k1, node at distance 1 | C2, node at distance 5 |
+|---|---|---|---|
+| *random order* | *0.010 / 0.500 / 0.500* | *0.020 / 0.500 / 0.500* | *0.020 / 0.500 / 0.500* |
+| *best shortcut* | *0.590 / 0.994 / 0.774* | *0.500 / 0.750 / 0.750* | *0.500 / 0.750 / 0.750* |
+| Ours | pass (0.979): **1.000 / 1.000 / 1.000** | pass (0.968): **0.870 / 0.987 / 0.972** | pass (0.941): **0.897 / 0.986 / 0.978** |
+| GatedGCN | pass (0.983): **0.975 / 1.000 / 0.987** | pass (0.958): **0.800 / 0.996 / 0.886** | skipped, failed (0.728) |
+| GPS + RWSE | pass (0.988): **1.000 / 1.000 / 1.000** | pass (0.953): **0.833 / 0.993 / 0.905** | pass (0.949): **0.792 / 0.989 / 0.934** |
+| GRIT + RRWP | pass (0.975): **0.990 / 1.000 / 0.990** | pass (0.953): **0.843 / 0.992 / 0.914** | pass (0.949): **0.790 / 0.985 / 0.915** |
+| Graphormer | pass (0.989): **0.995 / 1.000 / 0.998** | pass (0.958): **0.940 / 0.997 / 0.975** | pass (0.968): **0.975 / 0.993 / 0.993** |
+
+#### Our model: which channel carries each task
+
+Change in test accuracy. The first six columns switch a channel off in the trained model (replaced by its mean in all layers). The last two retrain the model without that part.
+
+| level | accuracy | head that covers distance k | worst other head | path term | path content only | node features and flags | node features only | retrained: path embeddings off | retrained: hop masks off |
+|---|---|---|---|---|---|---|---|---|---|
+| T1_k2 | 0.987 | -0.491 (1-2) | -0.006 | -0.244 | -0.002 | -0.485 | -0.479 | not run | -0.007 |
+| T1_k4 | 0.983 | -0.508 (3-4) | -0.015 | -0.242 | +0.000 | -0.503 | -0.503 | not run | -0.018 |
+| T1_k6 | 0.979 | -0.471 (5-6) | -0.010 | -0.231 | +0.002 | -0.478 | -0.490 | not run | -0.364 |
+| T1_k8 | 0.981 | -0.471 (7-8) | -0.002 | -0.234 | +0.002 | -0.468 | -0.472 | not run | -0.280 |
+| T3_k2 | 0.973 | -0.344 (1-3) | -0.001 | -0.477 | -0.480 | -0.193 | +0.007 | -0.476 | -0.006 |
+| T3_k5 | 0.974 | -0.374 (4-6) | -0.001 | -0.463 | -0.473 | -0.212 | +0.014 | -0.478 | +0.000 |
+| T3_k10 | 0.968 | -0.341 (10-12) | -0.000 | -0.476 | -0.461 | -0.238 | -0.005 | -0.468 | -0.006 |
+| T3_k20 | 0.964 | -0.292 (19-20) | -0.001 | -0.444 | -0.465 | -0.098 | -0.020 | -0.455 | -0.002 |
+| T3_k10, 8,000 graphs | 0.985 | -0.366 (10-12) | -0.001 | -0.483 | -0.484 | -0.199 | +0.002 | not run | not run |
+| C1 | 0.979 | -0.465 (1-2) | -0.002 | -0.475 | -0.475 | -0.193 | +0.010 | -0.465 | not run |
+| C2_k1 | 0.968 | -0.281 (1-3) | -0.001 | -0.205 | -0.297 | -0.472 | -0.465 | not run | not run |
+| C2 | 0.941 | -0.214 (4-6) | -0.001 | +0.003 | +0.002 | -0.445 | -0.445 | not run | not run |
+
+<!-- attribution:end -->
 
 ## Known limits of our model
 

@@ -118,7 +118,7 @@ case "$MODE" in
   fix) "$PY" -m synthetic_bench.report_fix || exit 1 ;;
   final) "$PY" -m synthetic_bench.report_final && push_results final
          run_stage attribution
-         "$PY" -m synthetic_bench.report_final && push_results attribution final; exit ;;
+         "$PY" -m synthetic_bench.report_final && "$PY" -m synthetic_bench.report_attribution && push_results attribution final; exit ;;
   *) "$PY" -m synthetic_bench.report_pilot --stage "$MODE" || exit 1 ;;
 esac
 push_results "$MODE"

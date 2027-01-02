@@ -256,38 +256,8 @@ def block(R):
               + "The model still knows each distance, because the path embeddings include it.", ""]
     L += ["![Ablations](figures/ablations.png)", ""]
 
-    L += ["### Does each model use the planted signal?", "", "Only where a model beats the best "
-          f"shortcut by {MARGIN}. In 200 test graphs, one item's features change sign at a time. "
-          "**Hit rate:** share of planted items among those with the largest effect. **AUROC:** how "
-          "often a planted item has a larger effect than a distractor (0.5 = chance). **Near:** only "
-          "distractors that touch a planted item. Medians over 3 seeds.", ""]
-    rows = []
-    for (m, _, lv, n), rs in R.attr.items():
-        rs = [r for r in rs if r]
-        if rs:
-            mid = lambda key: "" if rs[0][key] is None else f"{median(r[key] for r in rs):.3f}"
-            rows.append((J.FINAL_LEVELS.index(lv), n or 2000, MODELS.index(m), [
-                lv + (f", {n:,} graphs" if n else ""), NAMES[m], mid("hit_rate"), mid("chance_hit"),
-                mid("auroc"), mid("near_auroc")] + ([f"{len(rs)} seeds only"] if len(rs) < 3 else [""])))
-    L += table(["level", "model", "hit rate", "hit rate by chance", "AUROC", "AUROC, near", ""],
-               [r[-1] for r in sorted(rows, key=lambda r: r[:3])]) if rows else ["Not run yet.", ""]
-
-    ours = {lv: [r for r in R.attr.get(("ours", None, lv, None), []) if r] for lv in J.FINAL_LEVELS}
-    if any(ours.values()):
-        L += ["### Which channel our model uses", "", "Change in test accuracy when one channel of "
-              "the trained model is replaced by its mean, in all layers. Median over seeds. Of the "
-              "heads, only the three with the largest losses are shown; all are in "
-              "`attribution.csv`. Channels overlap, so the losses do not add up.", ""]
-        off = ["path term", "path content only", "node features and flags", "node features only"]
-        rows = []
-        for lv, rs in ours.items():
-            if rs:
-                drop = {c: median(r["switch_off"][c] - r["switch_off"]["none"] for r in rs)
-                        for c in rs[0]["switch_off"] if c != "none"}
-                heads = sorted((c for c in drop if "head" in c), key=drop.get)[:3]
-                rows.append([lv, *(f"{drop[c]:+.3f}" for c in off),
-                             "; ".join(f"{c.replace('head, ', '')} {drop[c]:+.3f}" for c in heads)])
-        L += table(["level", *off, "heads with the largest loss"], rows)
+    L += ["Whether each model uses the planted signal, and through which channel: see the Attribution "
+          "section below (tables by `report_attribution.py`).", ""]
 
     L += ["### Configurations and cost", ""]
     with open(J.FINAL_CONFIGS) as f:
