@@ -31,3 +31,30 @@ All five models run in one environment: Python 3.10, torch 1.13.1 (CUDA 11.7), P
 8. **Phase 5** trains the chosen configurations with seeds 1, 2 and 3. Early stopping is off for the four baselines at T3 k = 5, 10 and 20 and at T1 k = 6 and 8, because some of them start learning late (`TUNING_FIX.md`). It stays on for our model, at the easier levels and with 8,000 graphs.
 
 In `data.py` of the hop-masked model, one import is guarded so that it loads on torch 1.13. The model itself is unchanged.
+
+## Official recipes (experiment 1)
+
+The four baselines again with their authors' settings, not tuned here, next to the tuned runs. Code: `configs.OFFICIAL`. `test_official.py` compares the values with the official files and the linear schedule with fairseq's own code.
+
+| | GatedGCN | GPS + RWSE | GRIT + RRWP | Graphormer |
+|---|---|---|---|---|
+| source | GraphGPS `vocsuperpixels-GatedGCN` | GraphGPS `pattern-GPS` | GRIT `pattern-GRIT-RRWP` | Graphormer `zinc.sh`, graphormer_slim |
+| layers / width / heads | 8 / 107 / - | 6 / 64 / 4 | 10 / 64 / 8 | 12 / 80 / 8 |
+| dropout / attention dropout | 0 / - | 0 / 0.5 | 0 / 0.2 | 0, activation 0.1 / 0.1 |
+| optimiser, peak lr, weight decay | Adam, 5e-4, 0 | AdamW, 5e-4, 1e-5 | AdamW, 5e-4, 1e-5 | Adam with decoupled decay (= AdamW), 2e-4, 0.01 |
+| schedule | halved after 10 epochs without a lower validation loss, minimum 1e-5 | 5% warm-up, cosine to 0 | 5% warm-up, cosine to 0 | 15% warm-up, linear to 1e-9 |
+| batch, epochs, clipping | 32, 500, none | 32, 100, 1.0 | 32, 100, 1.0 | 64, 500, 5.0 |
+| encoding | none | RWSE, 20 steps | RRWP, 21 steps | multi-hop edges up to distance 20 |
+| parameters | 491,024 | 337,921 | 478,913 | 493,937 |
+
+Changes to the official recipes:
+
+1. **GatedGCN width 108 -> 107.** With our inputs, 108 gives 500,149 parameters, just above the 500k budget. The repository has no PATTERN or CLUSTER config for GatedGCN, so its node-level superpixel config is used.
+2. **GatedGCN keeps its official 8 layers.** It cannot see a source further away than 8 edges, so at T3 k = 10 and 20 it must fail. Those cells are marked "8 layers < source distance".
+3. **GPS: RWSE in place of the Laplacian encoding** of its PATTERN config, with the settings of its ZINC config.
+4. **Graphormer: 500 epochs in place of about 2,560** (400,000 steps of batch 64 on 10,000 ZINC graphs). Warm-up share and linear decay are kept. With 2,000 graphs this is 16,000 steps, 4% of the official number. One extra run (T3 k = 10, seed 1) therefore trains for all 400,000 steps, with the official 60,000 warm-up steps.
+5. **Graphormer: path edges up to distance 20 in place of 5**, on every task. 5 is the default of the current code, which `zinc.sh` uses. The ZINC script of the original release (branch v1.0) uses 20.
+6. **Graphormer: `zinc.sh` rather than the paper.** They differ in batch size (64 or 256) and warm-up (60,000 or 40,000 of 400,000 steps). `zinc.sh` belongs to the code used here, and batch 256 would leave only 4,000 steps in 500 epochs.
+7. **Warm-up and cosine are applied per step** in place of per epoch (GPS, GRIT). Graphormer trains in 32-bit precision in place of 16-bit.
+8. **Same as in all other runs:** target-node head, linear feature encoders, loss, data and evaluation. Weight decay covers all parameters, as in the official optimisers; the tuned runs exclude biases and norms.
+9. **No early stopping,** as in the official code. The weights with the best validation accuracy are tested.

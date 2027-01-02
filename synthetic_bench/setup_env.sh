@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Environment + official baseline code, everything inside external/ of this repo:
 #   bash synthetic_bench/setup_env.sh              torch 1.13.1, CUDA 11.7 (A6000 and older)
-#   bash synthetic_bench/setup_env.sh blackwell    torch 2.7.1, CUDA 12.8 (RTX PRO 6000 Blackwell)
+#   bash synthetic_bench/setup_env.sh blackwell    torch 2.7.1, CUDA 12.8 (Blackwell; also runs on the A6000)
 # Everything except torch, torch_scatter and torch_sparse is the same in both.
 # Safe to run again. Uses no GPU, no root and never /tmp.
 set -eu -o pipefail
@@ -21,7 +21,12 @@ fetch() {  # name, url, commit
   local d="$EXT/baselines/$1"
   if [ "$(git -C "$d" rev-parse HEAD 2>/dev/null || true)" != "$3" ] || [ ! -e "$d/.git" ]; then
     mkdir -p "$d"; [ -e "$d/.git" ] || git -C "$d" init -q
-    git -C "$d" fetch -q --depth 1 "$2" "$3" && git -C "$d" checkout -q FETCH_HEAD
+    for _ in 1 2 3 4 5; do
+      git -C "$d" fetch -q --depth 1 "$2" "$3" && git -C "$d" checkout -q FETCH_HEAD && break
+      sleep 5
+    done
+    [ "$(git -C "$d" rev-parse -q --verify HEAD || true)" = "$3" ] || {
+      echo "DOWNLOAD FAILED: $1. Run the same command again."; exit 1; }
   fi
   echo "   $1 $(git -C "$d" rev-parse --short HEAD)"
 }

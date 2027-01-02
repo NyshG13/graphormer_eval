@@ -74,6 +74,18 @@ def _final():
     return out + [run(m, "T3_k10", s, 500) for m in slow for s in SEEDS]
 
 
+def _official(model, level, seed=1, n_train=None, recipe="official"):
+    """A baseline with its authors' settings (configs.OFFICIAL)."""
+    return (f"{model}-{recipe}__{level}" + (f"_n{n_train}" if n_train else "") + f"__s{seed}",
+            "synthetic_bench.train", ["--model", model, "--level", level, "--seed", str(seed),
+                                      "--recipe", recipe]
+            + (["--n_train", str(n_train)] if n_train else []))
+
+
+OFFICIAL_MODELS = ["graphormer", "grit", "gatedgcn", "gps"]          # longest first
+OFFICIAL_PILOT = ["T3_k10", "T1_k6", "C1", "C2_k1"]
+
+
 def parse(name):
     """'ours-nomask__T3_k10_n500__s1' -> ('ours', 'nomask', 'T3_k10', 500, 1)"""
     who, where, seed = name.split("__")
@@ -128,6 +140,15 @@ def jobs(stage):
         return _final()
     if stage == "attribution":
         return _attribution("final")
+    if stage == "envcheck":                             # one tuned run again, before the pilot
+        return [j for j in _final() if j[0] == "grit__T3_k10__s1"]
+    if stage == "official_long":                        # the official 400,000 steps
+        return [_official("graphormer", "T3_k10", recipe="official400k")]
+    if stage == "official":                             # only the pilot until the go-ahead
+        return [_official(m, lv) for lv in OFFICIAL_PILOT for m in OFFICIAL_MODELS]
+    if stage == "quick4":                               # the code paths of the three above
+        return [_official(m, lv) for lv in ("T3_k10", "C2_k1") for m in OFFICIAL_MODELS] + [
+            *jobs("official_long")]
     if stage == "quick3":                               # the code paths of fix and final
         return [_train(m, lv, 4) for lv in ("T1_k2", "T3_k5", "C2_k1") for m in MODELS] + [
             _train("ours", lv, 1, ablate=ab) for ab, lv in (

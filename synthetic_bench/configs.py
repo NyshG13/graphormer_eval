@@ -139,3 +139,30 @@ def ablate(cfg, what):
     else:
         raise ValueError(what)
     return c
+
+
+# ------------------------------------------------------- official recipes (experiment 1)
+# The authors' own settings, not tuned here. Sources and every change: BASELINES.md.
+# decay_all: weight decay on all parameters, as in the official optimisers. No early stopping.
+_COSINE = dict(batch_size=32, max_epochs=100, warmup=0.05, clip=1.0, schedule="cosine")
+OFFICIAL = {
+    "gatedgcn": dict(
+        cfg=dict(repo="GraphGPS", package="graphgps",
+                 yaml="configs/GatedGCN/vocsuperpixels-GatedGCN.yaml",
+                 set={**HEAD, "dataset.node_encoder_name": "LinearNode", "gnn.dim_inner": 107},
+                 lr=5e-4, wd=0.0),
+        hp=dict(batch_size=32, max_epochs=500, clip=None, schedule="plateau", factor=0.5,
+                plateau_patience=10, end_lr=1e-5)),
+    "gps": dict(cfg=DEFAULT["gps"], hp=_COSINE),
+    "grit": dict(cfg=DEFAULT["grit"], hp=_COSINE),
+    "graphormer": dict(
+        cfg=DEFAULT["graphormer"],
+        hp=dict(batch_size=64, max_epochs=500, warmup=0.15, clip=5.0, schedule="linear",
+                end_lr=1e-9)),
+}
+for _r in OFFICIAL.values():
+    _r["hp"] = dict(_r["hp"], patience=10 ** 9, decay_all=True)
+# Graphormer with the official number of steps, and a look at the test set on the way.
+LONG = dict(cfg=OFFICIAL["graphormer"]["cfg"], hp=dict(
+    OFFICIAL["graphormer"]["hp"], total_steps=400_000,
+    milestones=[16_000, 50_000, 100_000, 200_000, 400_000]))

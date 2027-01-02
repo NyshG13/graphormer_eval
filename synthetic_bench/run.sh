@@ -3,12 +3,14 @@
 #   bash synthetic_bench/run.sh tests                        CPU tests
 #   GPUS=1,3 bash synthetic_bench/run.sh quick               1 epoch, tiny data, no push
 #   mkdir -p external && GPUS=1,3 nohup bash synthetic_bench/run.sh pilot > external/pilot.log 2>&1 &
-#   same for: c2check, tune, fix, final (runs, then attribution); quick2, quick3: tiny, no push
+#   same for: c2check, tune, fix, final (runs, then attribution); quick2, quick3, quick4: tiny, no push
+#   official_pilot: one old run again (must match), then the authors' recipes. The first GPU
+#   does the 400,000-step Graphormer run, the others the rest; pushes after each part.
 # GPUS: ids as in nvidia-smi, one worker per entry (default 1,3); 0,0,2,2 = two runs at once on each. SB_WORKERS: loader processes
 # per run (default 4). The same command again resumes: finished runs are kept.
 set -u -o pipefail
 MODE="${1:-}"
-case "$MODE" in tests|quick|quick2|quick3|pilot|c2check|tune|fix|final) ;; *) sed -n 2,9p "$0"; exit 1 ;; esac
+case "$MODE" in tests|quick|quick2|quick3|quick4|pilot|c2check|tune|fix|final|official_pilot) ;; *) sed -n 2,11p "$0"; exit 1 ;; esac
 cd "$(dirname "$0")/.." || exit 1
 REPO="$PWD"
 export TMPDIR="$REPO/external/tmp" PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -20,7 +22,7 @@ PY="${SB_PYTHON:-$REPO/external/venv-bench/bin/python}"
 
 if [ "$MODE" = tests ]; then
   export CUDA_VISIBLE_DEVICES=-1
-  "$PY" -m synthetic_bench.test_tasks && "$PY" -m synthetic_bench.test_jobs | tail -n 1 && "$PY" -m synthetic_bench.test_attribution && "$PY" synthetic_bench/test_my_model.py | tail -n 1 \
+  "$PY" -m synthetic_bench.test_tasks && "$PY" -m synthetic_bench.test_jobs | tail -n 1 && "$PY" -m synthetic_bench.test_attribution && "$PY" -m synthetic_bench.test_official && "$PY" synthetic_bench/test_my_model.py | tail -n 1 \
     && "$PY" -m synthetic_bench.test_models --all && echo "ALL TESTS PASSED"
   exit $?
 fi
@@ -70,7 +72,8 @@ DATA=external/synthetic_bench_data; FLAG=()
 [[ "$MODE" = quick* ]] && { DATA="${DATA}_quick"; FLAG=(--quick); rm -rf "results/synthetic_bench/runs/$MODE" "results/synthetic_bench/runs/${MODE}attr"; }
 CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.tasks --out "$DATA" ${FLAG[@]+"${FLAG[@]}"} || exit 1
 echo "== Graphormer preprocessing (CPU, first time only)"
-CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.jobs prep --stage "$MODE" || exit 1
+PREP="$MODE"; [ "$MODE" != official_pilot ] || PREP=official
+CUDA_VISIBLE_DEVICES=-1 "$PY" -m synthetic_bench.jobs prep --stage "$PREP" || exit 1
 
 PIDS=()
 stop() { trap - INT TERM; [ ${#PIDS[@]} -eq 0 ] || kill "${PIDS[@]}" 2>/dev/null; wait; exit 130; }
@@ -107,11 +110,31 @@ push_results() {  # stage names whose progress files are added
   echo "PUSH FAILED (committed locally): results/synthetic_bench"; return 1
 }
 
+if [ "$MODE" = official_pilot ]; then
+  ALL=("${GPU_LIST[@]}")
+  GPU_LIST=("${ALL[0]}"); run_stage envcheck
+  "$PY" -m synthetic_bench.report_official envcheck || { echo "STOPPED before the pilot"; exit 1; }
+  report() { "$PY" -m synthetic_bench.report_official pilot && push_results "$@"; }
+  if [ ${#ALL[@]} -gt 1 ]; then
+    ( trap stop INT TERM; run_stage official_long ) & LONG_PID=$!
+    stop_both() { kill "$LONG_PID" 2>/dev/null; stop; }
+    trap stop_both INT TERM
+    GPU_LIST=("${ALL[@]:1}"); run_stage official
+    report official envcheck
+    echo "== the 400,000-step run continues on GPU ${ALL[0]}"
+    wait "$LONG_PID"
+  else
+    run_stage official; report official envcheck
+    run_stage official_long
+  fi
+  report official_long official envcheck
+  exit
+fi
 run_stage "$MODE"; COMPLETE=$?
 echo "== report"
 case "$MODE" in
   quick) "$PY" -m synthetic_bench.report_pilot --stage quick; exit ;;
-  quick2) exit $COMPLETE ;;
+  quick2|quick4) exit $COMPLETE ;;
   quick3) [ $COMPLETE = 0 ] && run_stage quick3attr && echo "quick3: everything works (nothing pushed)"; exit ;;
   c2check) "$PY" -m synthetic_bench.report_c2 || exit 1 ;;
   tune) "$PY" -m synthetic_bench.report_tune || exit 1 ;;
