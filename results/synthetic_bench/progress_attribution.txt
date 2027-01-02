@@ -1,0 +1,222 @@
+[2027-01-02 12:29:20] START  grit__T3_k10_n8000__s1 on GPU 0
+[2027-01-02 12:29:20] START  grit__T3_k10_n8000__s2 on GPU 2
+[2027-01-02 12:29:21] START  grit__T3_k10_n8000__s3 on GPU 0
+[2027-01-02 12:29:21] START  ours__T3_k10_n8000__s1 on GPU 0
+[2027-01-02 12:29:59] DONE   grit__T3_k10_n8000__s2 on GPU 2 in 0.6 min, hit rate 0.855, AUROC 0.977 | 0.04 GPU-hours
+[2027-01-02 12:29:59] START  ours__T3_k10_n8000__s2 on GPU 2
+[2027-01-02 12:30:16] DONE   ours__T3_k10_n8000__s1 on GPU 0 in 0.9 min, hit rate 0.637, AUROC 0.900 | 0.06 GPU-hours
+[2027-01-02 12:30:16] START  ours__T3_k10_n8000__s3 on GPU 0
+[2027-01-02 12:30:22] DONE   ours__T3_k10_n8000__s2 on GPU 2 in 0.4 min, hit rate 0.726, AUROC 0.942 | 0.07 GPU-hours
+[2027-01-02 12:30:22] START  grit__T3_k2__s1 on GPU 2
+[2027-01-02 12:30:38] DONE   grit__T3_k10_n8000__s1 on GPU 0 in 1.3 min, hit rate 0.859, AUROC 0.980 | 0.08 GPU-hours
+[2027-01-02 12:30:38] START  grit__T3_k2__s2 on GPU 0
+[2027-01-02 12:30:39] DONE   grit__T3_k10_n8000__s3 on GPU 0 in 1.3 min, hit rate 0.849, AUROC 0.979 | 0.08 GPU-hours
+[2027-01-02 12:30:39] START  grit__T3_k2__s3 on GPU 0
+[2027-01-02 12:31:02] DONE   grit__T3_k2__s1 on GPU 2 in 0.7 min, hit rate 0.792, AUROC 0.985 | 0.11 GPU-hours
+[2027-01-02 12:31:02] START  graphormer__T3_k2__s1 on GPU 2
+[2027-01-02 12:31:02] DONE   ours__T3_k10_n8000__s3 on GPU 0 in 0.8 min, hit rate 0.764, AUROC 0.947 | 0.11 GPU-hours
+[2027-01-02 12:31:02] START  graphormer__T3_k2__s2 on GPU 0
+[2027-01-02 12:31:19] DONE   graphormer__T3_k2__s1 on GPU 2 in 0.3 min, hit rate 0.812, AUROC 0.976 | 0.13 GPU-hours
+[2027-01-02 12:31:19] START  graphormer__T3_k2__s3 on GPU 2
+[2027-01-02 12:31:22] DONE   graphormer__T3_k2__s2 on GPU 0 in 0.3 min, hit rate 0.902, AUROC 0.992 | 0.13 GPU-hours
+[2027-01-02 12:31:22] START  ours__T3_k2__s1 on GPU 0
+[2027-01-02 12:31:38] DONE   graphormer__T3_k2__s3 on GPU 2 in 0.3 min, hit rate 0.870, AUROC 0.977 | 0.15 GPU-hours
+[2027-01-02 12:31:38] START  ours__T3_k2__s2 on GPU 2
+[2027-01-02 12:31:56] DONE   grit__T3_k2__s2 on GPU 0 in 1.3 min, hit rate 0.805, AUROC 0.990 | 0.17 GPU-hours
+[2027-01-02 12:31:56] START  ours__T3_k2__s3 on GPU 0
+[2027-01-02 12:31:58] DONE   grit__T3_k2__s3 on GPU 0 in 1.3 min, hit rate 0.810, AUROC 0.995 | 0.17 GPU-hours
+[2027-01-02 12:31:58] START  gps__T3_k2__s1 on GPU 0
+[2027-01-02 12:32:01] DONE   ours__T3_k2__s2 on GPU 2 in 0.4 min, hit rate 0.667, AUROC 0.911 | 0.17 GPU-hours
+[2027-01-02 12:32:01] START  gps__T3_k2__s2 on GPU 2
+[2027-01-02 12:32:05] DONE   ours__T3_k2__s1 on GPU 0 in 0.7 min, hit rate 0.720, AUROC 0.949 | 0.18 GPU-hours
+[2027-01-02 12:32:05] START  gps__T3_k2__s3 on GPU 0
+[2027-01-02 12:32:10] DONE   gps__T3_k2__s2 on GPU 2 in 0.2 min, hit rate 0.750, AUROC 0.992 | 0.19 GPU-hours
+[2027-01-02 12:32:10] START  gatedgcn__T3_k2__s1 on GPU 2
+[2027-01-02 12:32:12] DONE   gps__T3_k2__s1 on GPU 0 in 0.2 min, hit rate 0.797, AUROC 0.996 | 0.19 GPU-hours
+[2027-01-02 12:32:12] START  gatedgcn__T3_k2__s2 on GPU 0
+[2027-01-02 12:32:18] DONE   gatedgcn__T3_k2__s1 on GPU 2 in 0.1 min, hit rate 0.757, AUROC 0.994 | 0.19 GPU-hours
+[2027-01-02 12:32:18] START  gatedgcn__T3_k2__s3 on GPU 2
+[2027-01-02 12:32:19] DONE   gps__T3_k2__s3 on GPU 0 in 0.2 min, hit rate 0.792, AUROC 0.995 | 0.20 GPU-hours
+[2027-01-02 12:32:19] START  graphormer__T3_k5__s1 on GPU 0
+[2027-01-02 12:32:21] DONE   gatedgcn__T3_k2__s2 on GPU 0 in 0.2 min, hit rate 0.760, AUROC 0.994 | 0.20 GPU-hours
+[2027-01-02 12:32:21] START  graphormer__T3_k5__s2 on GPU 0
+[2027-01-02 12:32:21] DONE   ours__T3_k2__s3 on GPU 0 in 0.4 min, hit rate 0.677, AUROC 0.936 | 0.20 GPU-hours
+[2027-01-02 12:32:21] START  graphormer__T3_k5__s3 on GPU 0
+[2027-01-02 12:32:28] DONE   gatedgcn__T3_k2__s3 on GPU 2 in 0.2 min, hit rate 0.750, AUROC 0.993 | 0.20 GPU-hours
+[2027-01-02 12:32:28] START  ours__T3_k5__s1 on GPU 2
+[2027-01-02 12:32:38] DONE   graphormer__T3_k5__s1 on GPU 0 in 0.3 min, hit rate 0.257, AUROC 0.699 | 0.21 GPU-hours
+[2027-01-02 12:32:38] START  ours__T3_k5__s2 on GPU 0
+[2027-01-02 12:32:39] DONE   graphormer__T3_k5__s3 on GPU 0 in 0.3 min, hit rate 0.866, AUROC 0.980 | 0.22 GPU-hours
+[2027-01-02 12:32:40] START  ours__T3_k5__s3 on GPU 0
+[2027-01-02 12:32:41] DONE   graphormer__T3_k5__s2 on GPU 0 in 0.3 min, hit rate 0.724, AUROC 0.944 | 0.22 GPU-hours
+[2027-01-02 12:32:41] START  ours__T3_k10__s1 on GPU 0
+[2027-01-02 12:32:53] DONE   ours__T3_k5__s1 on GPU 2 in 0.4 min, hit rate 0.645, AUROC 0.922 | 0.23 GPU-hours
+[2027-01-02 12:32:53] START  ours__T3_k10__s2 on GPU 2
+[2027-01-02 12:33:13] DONE   ours__T3_k5__s2 on GPU 0 in 0.6 min, hit rate 0.622, AUROC 0.911 | 0.26 GPU-hours
+[2027-01-02 12:33:13] START  ours__T3_k10__s3 on GPU 0
+[2027-01-02 12:33:16] DONE   ours__T3_k5__s3 on GPU 0 in 0.6 min, hit rate 0.589, AUROC 0.887 | 0.26 GPU-hours
+[2027-01-02 12:33:16] START  ours__T3_k20__s1 on GPU 0
+[2027-01-02 12:33:17] DONE   ours__T3_k10__s2 on GPU 2 in 0.4 min, hit rate 0.657, AUROC 0.915 | 0.26 GPU-hours
+[2027-01-02 12:33:17] START  ours__T3_k20__s2 on GPU 2
+[2027-01-02 12:33:18] DONE   ours__T3_k10__s1 on GPU 0 in 0.6 min, hit rate 0.542, AUROC 0.869 | 0.26 GPU-hours
+[2027-01-02 12:33:18] START  ours__T3_k20__s3 on GPU 0
+[2027-01-02 12:33:42] DONE   ours__T3_k20__s2 on GPU 2 in 0.4 min, hit rate 0.743, AUROC 0.913 | 0.28 GPU-hours
+[2027-01-02 12:33:42] START  grit__T1_k2__s1 on GPU 2
+[2027-01-02 12:33:50] DONE   grit__T1_k2__s1 on GPU 2 in 0.1 min, hit rate 0.995, AUROC 0.999 | 0.30 GPU-hours
+[2027-01-02 12:33:50] START  grit__T1_k2__s2 on GPU 2
+[2027-01-02 12:33:52] DONE   ours__T3_k10__s3 on GPU 0 in 0.6 min, hit rate 0.594, AUROC 0.887 | 0.30 GPU-hours
+[2027-01-02 12:33:52] START  grit__T1_k2__s3 on GPU 0
+[2027-01-02 12:33:53] DONE   ours__T3_k20__s1 on GPU 0 in 0.6 min, hit rate 0.724, AUROC 0.908 | 0.30 GPU-hours
+[2027-01-02 12:33:53] START  graphormer__T1_k2__s1 on GPU 0
+[2027-01-02 12:33:54] DONE   ours__T3_k20__s3 on GPU 0 in 0.6 min, hit rate 0.720, AUROC 0.902 | 0.30 GPU-hours
+[2027-01-02 12:33:54] START  graphormer__T1_k2__s2 on GPU 0
+[2027-01-02 12:33:58] DONE   graphormer__T1_k2__s1 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.996 | 0.30 GPU-hours
+[2027-01-02 12:33:58] START  graphormer__T1_k2__s3 on GPU 0
+[2027-01-02 12:33:58] DONE   grit__T1_k2__s2 on GPU 2 in 0.1 min, hit rate 0.990, AUROC 0.997 | 0.31 GPU-hours
+[2027-01-02 12:33:58] START  ours__T1_k2__s1 on GPU 2
+[2027-01-02 12:34:00] DONE   graphormer__T1_k2__s2 on GPU 0 in 0.1 min, hit rate 1.000, AUROC 1.000 | 0.31 GPU-hours
+[2027-01-02 12:34:01] START  ours__T1_k2__s2 on GPU 0
+[2027-01-02 12:34:01] DONE   grit__T1_k2__s3 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.997 | 0.31 GPU-hours
+[2027-01-02 12:34:01] START  ours__T1_k2__s3 on GPU 0
+[2027-01-02 12:34:03] DONE   graphormer__T1_k2__s3 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.999 | 0.31 GPU-hours
+[2027-01-02 12:34:03] START  gps__T1_k2__s1 on GPU 0
+[2027-01-02 12:34:10] DONE   gps__T1_k2__s1 on GPU 0 in 0.1 min, hit rate 0.975, AUROC 0.994 | 0.32 GPU-hours
+[2027-01-02 12:34:10] START  gps__T1_k2__s2 on GPU 0
+[2027-01-02 12:34:17] DONE   gps__T1_k2__s2 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.999 | 0.32 GPU-hours
+[2027-01-02 12:34:17] START  gps__T1_k2__s3 on GPU 0
+[2027-01-02 12:34:19] DONE   ours__T1_k2__s1 on GPU 2 in 0.3 min, hit rate 0.995, AUROC 0.999 | 0.33 GPU-hours
+[2027-01-02 12:34:19] START  gatedgcn__T1_k2__s1 on GPU 2
+[2027-01-02 12:34:24] DONE   gps__T1_k2__s3 on GPU 0 in 0.1 min, hit rate 0.995, AUROC 0.999 | 0.33 GPU-hours
+[2027-01-02 12:34:24] START  gatedgcn__T1_k2__s2 on GPU 0
+[2027-01-02 12:34:24] DONE   ours__T1_k2__s2 on GPU 0 in 0.4 min, hit rate 1.000, AUROC 1.000 | 0.33 GPU-hours
+[2027-01-02 12:34:24] START  gatedgcn__T1_k2__s3 on GPU 0
+[2027-01-02 12:34:25] DONE   gatedgcn__T1_k2__s1 on GPU 2 in 0.1 min, hit rate 0.985, AUROC 0.996 | 0.34 GPU-hours
+[2027-01-02 12:34:25] START  grit__T1_k4__s1 on GPU 2
+[2027-01-02 12:34:25] DONE   ours__T1_k2__s3 on GPU 0 in 0.4 min, hit rate 0.985, AUROC 0.998 | 0.34 GPU-hours
+[2027-01-02 12:34:25] START  grit__T1_k4__s2 on GPU 0
+[2027-01-02 12:34:28] DONE   gatedgcn__T1_k2__s3 on GPU 0 in 0.1 min, hit rate 0.960, AUROC 0.992 | 0.34 GPU-hours
+[2027-01-02 12:34:28] START  grit__T1_k4__s3 on GPU 0
+[2027-01-02 12:34:30] DONE   gatedgcn__T1_k2__s2 on GPU 0 in 0.1 min, hit rate 0.965, AUROC 0.993 | 0.34 GPU-hours
+[2027-01-02 12:34:30] START  graphormer__T1_k4__s1 on GPU 0
+[2027-01-02 12:34:34] DONE   grit__T1_k4__s1 on GPU 2 in 0.1 min, hit rate 0.990, AUROC 0.996 | 0.34 GPU-hours
+[2027-01-02 12:34:34] START  graphormer__T1_k4__s2 on GPU 2
+[2027-01-02 12:34:35] DONE   grit__T1_k4__s2 on GPU 0 in 0.2 min, hit rate 0.990, AUROC 0.996 | 0.35 GPU-hours
+[2027-01-02 12:34:35] START  graphormer__T1_k4__s3 on GPU 0
+[2027-01-02 12:34:36] DONE   graphormer__T1_k4__s1 on GPU 0 in 0.1 min, hit rate 0.985, AUROC 0.991 | 0.35 GPU-hours
+[2027-01-02 12:34:36] START  ours__T1_k4__s1 on GPU 0
+[2027-01-02 12:34:37] DONE   grit__T1_k4__s3 on GPU 0 in 0.2 min, hit rate 0.975, AUROC 0.991 | 0.35 GPU-hours
+[2027-01-02 12:34:37] START  ours__T1_k4__s2 on GPU 0
+[2027-01-02 12:34:40] DONE   graphormer__T1_k4__s2 on GPU 2 in 0.1 min, hit rate 0.980, AUROC 0.996 | 0.35 GPU-hours
+[2027-01-02 12:34:40] START  ours__T1_k4__s3 on GPU 2
+[2027-01-02 12:34:41] DONE   graphormer__T1_k4__s3 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.995 | 0.35 GPU-hours
+[2027-01-02 12:34:41] START  graphormer__T1_k6__s1 on GPU 0
+[2027-01-02 12:34:47] DONE   graphormer__T1_k6__s1 on GPU 0 in 0.1 min, hit rate 0.995, AUROC 0.999 | 0.36 GPU-hours
+[2027-01-02 12:34:47] START  graphormer__T1_k6__s2 on GPU 0
+[2027-01-02 12:34:53] DONE   graphormer__T1_k6__s2 on GPU 0 in 0.1 min, hit rate 0.980, AUROC 0.988 | 0.36 GPU-hours
+[2027-01-02 12:34:53] START  graphormer__T1_k6__s3 on GPU 0
+[2027-01-02 12:34:58] DONE   graphormer__T1_k6__s3 on GPU 0 in 0.1 min, hit rate 0.995, AUROC 0.996 | 0.37 GPU-hours
+[2027-01-02 12:34:58] START  ours__T1_k6__s1 on GPU 0
+[2027-01-02 12:35:00] DONE   ours__T1_k4__s3 on GPU 2 in 0.3 min, hit rate 1.000, AUROC 1.000 | 0.37 GPU-hours
+[2027-01-02 12:35:00] START  ours__T1_k6__s2 on GPU 2
+[2027-01-02 12:35:01] DONE   ours__T1_k4__s1 on GPU 0 in 0.4 min, hit rate 0.995, AUROC 0.998 | 0.38 GPU-hours
+[2027-01-02 12:35:01] START  ours__T1_k6__s3 on GPU 0
+[2027-01-02 12:35:01] DONE   ours__T1_k4__s2 on GPU 0 in 0.4 min, hit rate 0.995, AUROC 0.999 | 0.38 GPU-hours
+[2027-01-02 12:35:01] START  graphormer__T1_k8__s1 on GPU 0
+[2027-01-02 12:35:07] DONE   graphormer__T1_k8__s1 on GPU 0 in 0.1 min, hit rate 0.985, AUROC 0.992 | 0.38 GPU-hours
+[2027-01-02 12:35:07] START  graphormer__T1_k8__s2 on GPU 0
+[2027-01-02 12:35:12] DONE   graphormer__T1_k8__s2 on GPU 0 in 0.1 min, hit rate 0.990, AUROC 0.993 | 0.39 GPU-hours
+[2027-01-02 12:35:12] START  graphormer__T1_k8__s3 on GPU 0
+[2027-01-02 12:35:18] DONE   graphormer__T1_k8__s3 on GPU 0 in 0.1 min, hit rate 0.980, AUROC 0.996 | 0.39 GPU-hours
+[2027-01-02 12:35:18] START  ours__T1_k8__s1 on GPU 0
+[2027-01-02 12:35:21] DONE   ours__T1_k6__s1 on GPU 0 in 0.4 min, hit rate 0.990, AUROC 0.998 | 0.40 GPU-hours
+[2027-01-02 12:35:21] START  ours__T1_k8__s2 on GPU 0
+[2027-01-02 12:35:22] DONE   ours__T1_k6__s2 on GPU 2 in 0.4 min, hit rate 0.985, AUROC 0.993 | 0.40 GPU-hours
+[2027-01-02 12:35:22] START  ours__T1_k8__s3 on GPU 2
+[2027-01-02 12:35:27] DONE   ours__T1_k6__s3 on GPU 0 in 0.4 min, hit rate 0.985, AUROC 0.997 | 0.40 GPU-hours
+[2027-01-02 12:35:27] START  grit__C2__s1 on GPU 0
+[2027-01-02 12:35:42] DONE   ours__T1_k8__s3 on GPU 2 in 0.3 min, hit rate 0.975, AUROC 0.991 | 0.42 GPU-hours
+[2027-01-02 12:35:42] START  grit__C2__s2 on GPU 2
+[2027-01-02 12:35:46] DONE   ours__T1_k8__s1 on GPU 0 in 0.5 min, hit rate 0.990, AUROC 0.995 | 0.42 GPU-hours
+[2027-01-02 12:35:46] START  grit__C2__s3 on GPU 0
+[2027-01-02 12:35:56] DONE   ours__T1_k8__s2 on GPU 0 in 0.6 min, hit rate 0.990, AUROC 0.998 | 0.43 GPU-hours
+[2027-01-02 12:35:56] START  graphormer__C2__s1 on GPU 0
+[2027-01-02 12:36:16] DONE   graphormer__C2__s1 on GPU 0 in 0.3 min, hit rate 0.988, AUROC 0.995 | 0.45 GPU-hours
+[2027-01-02 12:36:16] START  graphormer__C2__s2 on GPU 0
+[2027-01-02 12:36:22] DONE   grit__C2__s2 on GPU 2 in 0.7 min, hit rate 0.782, AUROC 0.988 | 0.46 GPU-hours
+[2027-01-02 12:36:22] START  graphormer__C2__s3 on GPU 2
+[2027-01-02 12:36:35] DONE   graphormer__C2__s2 on GPU 0 in 0.3 min, hit rate 0.968, AUROC 0.993 | 0.48 GPU-hours
+[2027-01-02 12:36:35] START  ours__C2__s1 on GPU 0
+[2027-01-02 12:36:40] DONE   graphormer__C2__s3 on GPU 2 in 0.3 min, hit rate 0.975, AUROC 0.989 | 0.48 GPU-hours
+[2027-01-02 12:36:40] START  ours__C2__s2 on GPU 2
+[2027-01-02 12:36:40] DONE   grit__C2__s1 on GPU 0 in 1.2 min, hit rate 0.807, AUROC 0.975 | 0.49 GPU-hours
+[2027-01-02 12:36:40] START  ours__C2__s3 on GPU 0
+[2027-01-02 12:36:59] DONE   grit__C2__s3 on GPU 0 in 1.2 min, hit rate 0.790, AUROC 0.985 | 0.50 GPU-hours
+[2027-01-02 12:36:59] START  gps__C2__s1 on GPU 0
+[2027-01-02 12:37:04] DONE   ours__C2__s2 on GPU 2 in 0.4 min, hit rate 0.925, AUROC 0.993 | 0.51 GPU-hours
+[2027-01-02 12:37:04] START  gps__C2__s2 on GPU 2
+[2027-01-02 12:37:12] DONE   ours__C2__s1 on GPU 0 in 0.6 min, hit rate 0.897, AUROC 0.986 | 0.52 GPU-hours
+[2027-01-02 12:37:12] START  gps__C2__s3 on GPU 0
+[2027-01-02 12:37:13] DONE   gps__C2__s2 on GPU 2 in 0.2 min, hit rate 0.782, AUROC 0.989 | 0.52 GPU-hours
+[2027-01-02 12:37:13] START  grit__C2_k1__s1 on GPU 2
+[2027-01-02 12:37:14] DONE   gps__C2__s1 on GPU 0 in 0.2 min, hit rate 0.792, AUROC 0.989 | 0.52 GPU-hours
+[2027-01-02 12:37:14] START  grit__C2_k1__s2 on GPU 0
+[2027-01-02 12:37:15] DONE   ours__C2__s3 on GPU 0 in 0.6 min, hit rate 0.887, AUROC 0.982 | 0.52 GPU-hours
+[2027-01-02 12:37:15] START  grit__C2_k1__s3 on GPU 0
+[2027-01-02 12:37:32] DONE   gps__C2__s3 on GPU 0 in 0.3 min, hit rate 0.792, AUROC 0.990 | 0.54 GPU-hours
+[2027-01-02 12:37:32] START  graphormer__C2_k1__s1 on GPU 0
+[2027-01-02 12:37:51] DONE   graphormer__C2_k1__s1 on GPU 0 in 0.3 min, hit rate 0.960, AUROC 0.998 | 0.56 GPU-hours
+[2027-01-02 12:37:51] START  graphormer__C2_k1__s2 on GPU 0
+[2027-01-02 12:37:53] DONE   grit__C2_k1__s1 on GPU 2 in 0.7 min, hit rate 0.850, AUROC 0.994 | 0.56 GPU-hours
+[2027-01-02 12:37:53] START  graphormer__C2_k1__s3 on GPU 2
+[2027-01-02 12:38:10] DONE   graphormer__C2_k1__s3 on GPU 2 in 0.3 min, hit rate 0.932, AUROC 0.997 | 0.58 GPU-hours
+[2027-01-02 12:38:10] START  ours__C2_k1__s1 on GPU 2
+[2027-01-02 12:38:12] DONE   graphormer__C2_k1__s2 on GPU 0 in 0.3 min, hit rate 0.940, AUROC 0.997 | 0.58 GPU-hours
+[2027-01-02 12:38:12] START  ours__C2_k1__s2 on GPU 0
+[2027-01-02 12:38:28] DONE   grit__C2_k1__s3 on GPU 0 in 1.2 min, hit rate 0.805, AUROC 0.984 | 0.60 GPU-hours
+[2027-01-02 12:38:28] START  ours__C2_k1__s3 on GPU 0
+[2027-01-02 12:38:29] DONE   grit__C2_k1__s2 on GPU 0 in 1.3 min, hit rate 0.843, AUROC 0.992 | 0.60 GPU-hours
+[2027-01-02 12:38:29] START  gps__C2_k1__s1 on GPU 0
+[2027-01-02 12:38:32] DONE   ours__C2_k1__s1 on GPU 2 in 0.4 min, hit rate 0.860, AUROC 0.987 | 0.61 GPU-hours
+[2027-01-02 12:38:32] START  gps__C2_k1__s2 on GPU 2
+[2027-01-02 12:38:41] DONE   gps__C2_k1__s2 on GPU 2 in 0.2 min, hit rate 0.833, AUROC 0.993 | 0.62 GPU-hours
+[2027-01-02 12:38:41] START  gps__C2_k1__s3 on GPU 2
+[2027-01-02 12:38:46] DONE   gps__C2_k1__s1 on GPU 0 in 0.3 min, hit rate 0.863, AUROC 0.994 | 0.62 GPU-hours
+[2027-01-02 12:38:46] START  gatedgcn__C2_k1__s1 on GPU 0
+[2027-01-02 12:38:47] DONE   ours__C2_k1__s2 on GPU 0 in 0.6 min, hit rate 0.870, AUROC 0.985 | 0.62 GPU-hours
+[2027-01-02 12:38:47] START  gatedgcn__C2_k1__s2 on GPU 0
+[2027-01-02 12:38:51] DONE   gps__C2_k1__s3 on GPU 2 in 0.2 min, hit rate 0.818, AUROC 0.993 | 0.63 GPU-hours
+[2027-01-02 12:38:51] START  gatedgcn__C2_k1__s3 on GPU 2
+[2027-01-02 12:38:56] DONE   gatedgcn__C2_k1__s1 on GPU 0 in 0.2 min, hit rate 0.820, AUROC 0.997 | 0.63 GPU-hours
+[2027-01-02 12:38:56] START  grit__C1__s1 on GPU 0
+[2027-01-02 12:38:56] DONE   ours__C2_k1__s3 on GPU 0 in 0.5 min, hit rate 0.905, AUROC 0.994 | 0.63 GPU-hours
+[2027-01-02 12:38:56] START  grit__C1__s2 on GPU 0
+[2027-01-02 12:38:57] DONE   gatedgcn__C2_k1__s2 on GPU 0 in 0.2 min, hit rate 0.800, AUROC 0.996 | 0.64 GPU-hours
+[2027-01-02 12:38:57] START  grit__C1__s3 on GPU 0
+[2027-01-02 12:38:59] DONE   gatedgcn__C2_k1__s3 on GPU 2 in 0.1 min, hit rate 0.752, AUROC 0.995 | 0.64 GPU-hours
+[2027-01-02 12:38:59] START  graphormer__C1__s1 on GPU 2
+[2027-01-02 12:39:16] DONE   graphormer__C1__s1 on GPU 2 in 0.3 min, hit rate 0.970, AUROC 1.000 | 0.66 GPU-hours
+[2027-01-02 12:39:16] START  graphormer__C1__s2 on GPU 2
+[2027-01-02 12:39:32] DONE   graphormer__C1__s2 on GPU 2 in 0.3 min, hit rate 1.000, AUROC 1.000 | 0.67 GPU-hours
+[2027-01-02 12:39:32] START  graphormer__C1__s3 on GPU 2
+[2027-01-02 12:39:47] DONE   graphormer__C1__s3 on GPU 2 in 0.3 min, hit rate 0.995, AUROC 1.000 | 0.69 GPU-hours
+[2027-01-02 12:39:48] START  ours__C1__s1 on GPU 2
+[2027-01-02 12:40:12] DONE   ours__C1__s1 on GPU 2 in 0.4 min, hit rate 1.000, AUROC 1.000 | 0.72 GPU-hours
+[2027-01-02 12:40:12] START  ours__C1__s2 on GPU 2
+[2027-01-02 12:40:35] DONE   grit__C1__s1 on GPU 0 in 1.6 min, hit rate 0.985, AUROC 1.000 | 0.74 GPU-hours
+[2027-01-02 12:40:35] START  ours__C1__s3 on GPU 0
+[2027-01-02 12:40:35] DONE   grit__C1__s2 on GPU 0 in 1.7 min, hit rate 0.990, AUROC 1.000 | 0.75 GPU-hours
+[2027-01-02 12:40:35] START  gps__C1__s1 on GPU 0
+[2027-01-02 12:40:36] DONE   grit__C1__s3 on GPU 0 in 1.7 min, hit rate 0.990, AUROC 1.000 | 0.75 GPU-hours
+[2027-01-02 12:40:36] START  gps__C1__s2 on GPU 0
+[2027-01-02 12:40:36] DONE   ours__C1__s2 on GPU 2 in 0.4 min, hit rate 1.000, AUROC 1.000 | 0.75 GPU-hours
+[2027-01-02 12:40:36] START  gps__C1__s3 on GPU 2
+[2027-01-02 12:40:45] DONE   gps__C1__s3 on GPU 2 in 0.2 min, hit rate 1.000, AUROC 1.000 | 0.76 GPU-hours
+[2027-01-02 12:40:45] START  gatedgcn__C1__s1 on GPU 2
+[2027-01-02 12:40:49] DONE   gps__C1__s2 on GPU 0 in 0.2 min, hit rate 1.000, AUROC 1.000 | 0.76 GPU-hours
+[2027-01-02 12:40:49] START  gatedgcn__C1__s2 on GPU 0
+[2027-01-02 12:40:50] DONE   gps__C1__s1 on GPU 0 in 0.2 min, hit rate 1.000, AUROC 1.000 | 0.76 GPU-hours
+[2027-01-02 12:40:50] START  gatedgcn__C1__s3 on GPU 0
+[2027-01-02 12:40:54] DONE   gatedgcn__C1__s1 on GPU 2 in 0.1 min, hit rate 0.980, AUROC 1.000 | 0.76 GPU-hours
+[2027-01-02 12:41:00] DONE   gatedgcn__C1__s2 on GPU 0 in 0.2 min, hit rate 0.975, AUROC 1.000 | 0.77 GPU-hours
+[2027-01-02 12:41:01] DONE   gatedgcn__C1__s3 on GPU 0 in 0.2 min, hit rate 0.970, AUROC 0.999 | 0.77 GPU-hours
+[2027-01-02 12:41:02] DONE   ours__C1__s3 on GPU 0 in 0.5 min, hit rate 0.990, AUROC 1.000 | 0.78 GPU-hours

@@ -1,0 +1,15 @@
+{
+ "model": "grit",
+ "level": "T3_k10",
+ "run": "grit__T3_k10_n8000__s2",
+ "commit": "e96b453",
+ "hit_rate": 0.8545000000000001,
+ "auroc": 0.9774157303370788,
+ "near_auroc": 0.9263452382649171,
+ "chance_hit": 0.10101010101010101,
+ "graphs": 200,
+ "summary": "hit rate 0.855, AUROC 0.977",
+ "job": "grit__T3_k10_n8000__s2",
+ "gpu": "2",
+ "job_seconds": 38.5
+}

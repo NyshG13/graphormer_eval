@@ -1,0 +1,15 @@
+{
+ "model": "graphormer",
+ "level": "T3_k2",
+ "run": "graphormer__T3_k2__s3",
+ "commit": "e96b453",
+ "hit_rate": 0.87,
+ "auroc": 0.9774742268041237,
+ "near_auroc": 0.9417857142857143,
+ "chance_hit": 0.0202020202020202,
+ "graphs": 200,
+ "summary": "hit rate 0.870, AUROC 0.977",
+ "job": "graphormer__T3_k2__s3",
+ "gpu": "2",
+ "job_seconds": 18.7
+}

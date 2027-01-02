@@ -1,0 +1,15 @@
+{
+ "model": "gatedgcn",
+ "level": "T1_k2",
+ "run": "gatedgcn__T1_k2__s3",
+ "commit": "e96b453",
+ "hit_rate": 0.96,
+ "auroc": 0.9921428571428572,
+ "near_auroc": null,
+ "chance_hit": 0.125,
+ "graphs": 200,
+ "summary": "hit rate 0.960, AUROC 0.992",
+ "job": "gatedgcn__T1_k2__s3",
+ "gpu": "0",
+ "job_seconds": 4.5
+}

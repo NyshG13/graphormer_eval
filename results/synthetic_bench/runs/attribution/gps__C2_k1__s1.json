@@ -1,0 +1,15 @@
+{
+ "model": "gps",
+ "level": "C2_k1",
+ "run": "gps__C2_k1__s1",
+ "commit": "e96b453",
+ "hit_rate": 0.8625,
+ "auroc": 0.9938903061224491,
+ "near_auroc": 0.9051666666666667,
+ "chance_hit": 0.019999999999999997,
+ "graphs": 200,
+ "summary": "hit rate 0.863, AUROC 0.994",
+ "job": "gps__C2_k1__s1",
+ "gpu": "0",
+ "job_seconds": 17.5
+}

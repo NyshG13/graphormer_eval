@@ -1,1 +1,958 @@
 run,measure,value
+grit__T3_k10_n8000__s1,hit_rate,0.8590000000000001
+grit__T3_k10_n8000__s1,chance_hit,0.10101010101010101
+grit__T3_k10_n8000__s1,auroc,0.9797556179775282
+grit__T3_k10_n8000__s1,near_auroc,0.9291794166746566
+grit__T3_k10_n8000__s2,hit_rate,0.8545000000000001
+grit__T3_k10_n8000__s2,chance_hit,0.10101010101010101
+grit__T3_k10_n8000__s2,auroc,0.9774157303370788
+grit__T3_k10_n8000__s2,near_auroc,0.9263452382649171
+grit__T3_k10_n8000__s3,hit_rate,0.8490000000000001
+grit__T3_k10_n8000__s3,chance_hit,0.10101010101010101
+grit__T3_k10_n8000__s3,auroc,0.9788679775280898
+grit__T3_k10_n8000__s3,near_auroc,0.93619860672738
+ours__T3_k10_n8000__s1,hit_rate,0.637
+ours__T3_k10_n8000__s1,chance_hit,0.10101010101010101
+ours__T3_k10_n8000__s1,auroc,0.9000112359550562
+ours__T3_k10_n8000__s1,near_auroc,0.8869584549416012
+ours__T3_k10_n8000__s1,"test accuracy, off: none",0.9845000505447388
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 1-3",0.983500063419342
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 4-6",0.983500063419342
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 7-9",0.9855000376701355
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 10-12",0.5750000476837158
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 13-15",0.9845000505447388
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 16-18",0.9850000739097595
+ours__T3_k10_n8000__s1,"test accuracy, off: head, distances 19-20",0.983500063419342
+ours__T3_k10_n8000__s1,"test accuracy, off: global head",0.9830000400543213
+ours__T3_k10_n8000__s1,"test accuracy, off: path term",0.5020000338554382
+ours__T3_k10_n8000__s1,"test accuracy, off: path content only",0.49500003457069397
+ours__T3_k10_n8000__s1,"test accuracy, off: node features and flags",0.7860000133514404
+ours__T3_k10_n8000__s1,"test accuracy, off: node features only",0.9855000376701355
+ours__T3_k10_n8000__s2,hit_rate,0.7260000000000001
+ours__T3_k10_n8000__s2,chance_hit,0.10101010101010101
+ours__T3_k10_n8000__s2,auroc,0.9424325842696629
+ours__T3_k10_n8000__s2,near_auroc,0.9300784293385493
+ours__T3_k10_n8000__s2,"test accuracy, off: none",0.9865000247955322
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 1-3",0.9860000610351562
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 4-6",0.987000048160553
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 7-9",0.9860000610351562
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 10-12",0.6215000152587891
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 13-15",0.9865000247955322
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 16-18",0.9865000247955322
+ours__T3_k10_n8000__s2,"test accuracy, off: head, distances 19-20",0.9855000376701355
+ours__T3_k10_n8000__s2,"test accuracy, off: global head",0.9860000610351562
+ours__T3_k10_n8000__s2,"test accuracy, off: path term",0.5035000443458557
+ours__T3_k10_n8000__s2,"test accuracy, off: path content only",0.5024999976158142
+ours__T3_k10_n8000__s2,"test accuracy, off: node features and flags",0.7250000238418579
+ours__T3_k10_n8000__s2,"test accuracy, off: node features only",0.9890000224113464
+ours__T3_k10_n8000__s3,hit_rate,0.764
+ours__T3_k10_n8000__s3,chance_hit,0.10101010101010101
+ours__T3_k10_n8000__s3,auroc,0.9470814606741572
+ours__T3_k10_n8000__s3,near_auroc,0.9388743654028289
+ours__T3_k10_n8000__s3,"test accuracy, off: none",0.9845000505447388
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 1-3",0.983500063419342
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 4-6",0.9845000505447388
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 7-9",0.9845000505447388
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 10-12",0.6185000538825989
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 13-15",0.9850000739097595
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 16-18",0.9850000739097595
+ours__T3_k10_n8000__s3,"test accuracy, off: head, distances 19-20",0.984000027179718
+ours__T3_k10_n8000__s3,"test accuracy, off: global head",0.9845000505447388
+ours__T3_k10_n8000__s3,"test accuracy, off: path term",0.5115000009536743
+ours__T3_k10_n8000__s3,"test accuracy, off: path content only",0.5005000233650208
+ours__T3_k10_n8000__s3,"test accuracy, off: node features and flags",0.8115000128746033
+ours__T3_k10_n8000__s3,"test accuracy, off: node features only",0.987000048160553
+grit__T3_k2__s1,hit_rate,0.7925
+grit__T3_k2__s1,chance_hit,0.0202020202020202
+grit__T3_k2__s1,auroc,0.9846649484536083
+grit__T3_k2__s1,near_auroc,0.8855416666666668
+grit__T3_k2__s2,hit_rate,0.805
+grit__T3_k2__s2,chance_hit,0.0202020202020202
+grit__T3_k2__s2,auroc,0.9899355670103094
+grit__T3_k2__s2,near_auroc,0.8960952380952381
+grit__T3_k2__s3,hit_rate,0.81
+grit__T3_k2__s3,chance_hit,0.0202020202020202
+grit__T3_k2__s3,auroc,0.9948324742268042
+grit__T3_k2__s3,near_auroc,0.908952380952381
+graphormer__T3_k2__s1,hit_rate,0.8125
+graphormer__T3_k2__s1,chance_hit,0.0202020202020202
+graphormer__T3_k2__s1,auroc,0.976159793814433
+graphormer__T3_k2__s1,near_auroc,0.8988720238095237
+graphormer__T3_k2__s2,hit_rate,0.9025
+graphormer__T3_k2__s2,chance_hit,0.0202020202020202
+graphormer__T3_k2__s2,auroc,0.9924484536082474
+graphormer__T3_k2__s2,near_auroc,0.965625
+graphormer__T3_k2__s3,hit_rate,0.87
+graphormer__T3_k2__s3,chance_hit,0.0202020202020202
+graphormer__T3_k2__s3,auroc,0.9774742268041237
+graphormer__T3_k2__s3,near_auroc,0.9417857142857143
+ours__T3_k2__s1,hit_rate,0.72
+ours__T3_k2__s1,chance_hit,0.0202020202020202
+ours__T3_k2__s1,auroc,0.9490077319587629
+ours__T3_k2__s1,near_auroc,0.8758869047619049
+ours__T3_k2__s1,"test accuracy, off: none",0.971500039100647
+ours__T3_k2__s1,"test accuracy, off: head, distances 1-3",0.5120000243186951
+ours__T3_k2__s1,"test accuracy, off: head, distances 4-6",0.9705000519752502
+ours__T3_k2__s1,"test accuracy, off: head, distances 7-9",0.9720000624656677
+ours__T3_k2__s1,"test accuracy, off: head, distances 10-12",0.971000075340271
+ours__T3_k2__s1,"test accuracy, off: head, distances 13-15",0.9705000519752502
+ours__T3_k2__s1,"test accuracy, off: head, distances 16-18",0.971000075340271
+ours__T3_k2__s1,"test accuracy, off: head, distances 19-20",0.971500039100647
+ours__T3_k2__s1,"test accuracy, off: global head",0.971500039100647
+ours__T3_k2__s1,"test accuracy, off: path term",0.4845000207424164
+ours__T3_k2__s1,"test accuracy, off: path content only",0.492000013589859
+ours__T3_k2__s1,"test accuracy, off: node features and flags",0.7785000205039978
+ours__T3_k2__s1,"test accuracy, off: node features only",0.9740000367164612
+ours__T3_k2__s2,hit_rate,0.6675
+ours__T3_k2__s2,chance_hit,0.0202020202020202
+ours__T3_k2__s2,auroc,0.9108762886597939
+ours__T3_k2__s2,near_auroc,0.8550714285714285
+ours__T3_k2__s2,"test accuracy, off: none",0.9760000705718994
+ours__T3_k2__s2,"test accuracy, off: head, distances 1-3",0.6320000290870667
+ours__T3_k2__s2,"test accuracy, off: head, distances 4-6",0.9765000343322754
+ours__T3_k2__s2,"test accuracy, off: head, distances 7-9",0.9760000705718994
+ours__T3_k2__s2,"test accuracy, off: head, distances 10-12",0.9755000472068787
+ours__T3_k2__s2,"test accuracy, off: head, distances 13-15",0.9760000705718994
+ours__T3_k2__s2,"test accuracy, off: head, distances 16-18",0.9755000472068787
+ours__T3_k2__s2,"test accuracy, off: head, distances 19-20",0.9765000343322754
+ours__T3_k2__s2,"test accuracy, off: global head",0.9755000472068787
+ours__T3_k2__s2,"test accuracy, off: path term",0.499500036239624
+ours__T3_k2__s2,"test accuracy, off: path content only",0.5125000476837158
+ours__T3_k2__s2,"test accuracy, off: node features and flags",0.753000020980835
+ours__T3_k2__s2,"test accuracy, off: node features only",0.9830000400543213
+ours__T3_k2__s3,hit_rate,0.6775
+ours__T3_k2__s3,chance_hit,0.0202020202020202
+ours__T3_k2__s3,auroc,0.9363788659793815
+ours__T3_k2__s3,near_auroc,0.8578571428571428
+ours__T3_k2__s3,"test accuracy, off: none",0.9725000262260437
+ours__T3_k2__s3,"test accuracy, off: head, distances 1-3",0.7085000276565552
+ours__T3_k2__s3,"test accuracy, off: head, distances 4-6",0.971500039100647
+ours__T3_k2__s3,"test accuracy, off: head, distances 7-9",0.9725000262260437
+ours__T3_k2__s3,"test accuracy, off: head, distances 10-12",0.9720000624656677
+ours__T3_k2__s3,"test accuracy, off: head, distances 13-15",0.9725000262260437
+ours__T3_k2__s3,"test accuracy, off: head, distances 16-18",0.9735000729560852
+ours__T3_k2__s3,"test accuracy, off: head, distances 19-20",0.9720000624656677
+ours__T3_k2__s3,"test accuracy, off: global head",0.9720000624656677
+ours__T3_k2__s3,"test accuracy, off: path term",0.5024999976158142
+ours__T3_k2__s3,"test accuracy, off: path content only",0.49150002002716064
+ours__T3_k2__s3,"test accuracy, off: node features and flags",0.7890000343322754
+ours__T3_k2__s3,"test accuracy, off: node features only",0.9815000295639038
+gps__T3_k2__s1,hit_rate,0.7975
+gps__T3_k2__s1,chance_hit,0.0202020202020202
+gps__T3_k2__s1,auroc,0.9960567010309279
+gps__T3_k2__s1,near_auroc,0.905514880952381
+gps__T3_k2__s2,hit_rate,0.75
+gps__T3_k2__s2,chance_hit,0.0202020202020202
+gps__T3_k2__s2,auroc,0.9919072164948455
+gps__T3_k2__s2,near_auroc,0.8719910714285715
+gps__T3_k2__s3,hit_rate,0.7925
+gps__T3_k2__s3,chance_hit,0.0202020202020202
+gps__T3_k2__s3,auroc,0.9953994845360825
+gps__T3_k2__s3,near_auroc,0.8935
+gatedgcn__T3_k2__s1,hit_rate,0.7575
+gatedgcn__T3_k2__s1,chance_hit,0.0202020202020202
+gatedgcn__T3_k2__s1,auroc,0.9937886597938145
+gatedgcn__T3_k2__s1,near_auroc,0.8881428571428571
+gatedgcn__T3_k2__s2,hit_rate,0.76
+gatedgcn__T3_k2__s2,chance_hit,0.0202020202020202
+gatedgcn__T3_k2__s2,auroc,0.9942396907216495
+gatedgcn__T3_k2__s2,near_auroc,0.8916071428571428
+gatedgcn__T3_k2__s3,hit_rate,0.75
+gatedgcn__T3_k2__s3,chance_hit,0.0202020202020202
+gatedgcn__T3_k2__s3,auroc,0.993389175257732
+gatedgcn__T3_k2__s3,near_auroc,0.8737380952380953
+graphormer__T3_k5__s1,hit_rate,0.257
+graphormer__T3_k5__s1,chance_hit,0.050505050505050504
+graphormer__T3_k5__s1,auroc,0.6994999999999999
+graphormer__T3_k5__s1,near_auroc,0.516871608946609
+graphormer__T3_k5__s2,hit_rate,0.7240000000000001
+graphormer__T3_k5__s2,chance_hit,0.050505050505050504
+graphormer__T3_k5__s2,auroc,0.9438510638297873
+graphormer__T3_k5__s2,near_auroc,0.9122173520923522
+graphormer__T3_k5__s3,hit_rate,0.8660000000000001
+graphormer__T3_k5__s3,chance_hit,0.050505050505050504
+graphormer__T3_k5__s3,auroc,0.9804840425531915
+graphormer__T3_k5__s3,near_auroc,0.9611191558441559
+ours__T3_k5__s1,hit_rate,0.645
+ours__T3_k5__s1,chance_hit,0.050505050505050504
+ours__T3_k5__s1,auroc,0.922031914893617
+ours__T3_k5__s1,near_auroc,0.864197077922078
+ours__T3_k5__s1,"test accuracy, off: none",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: head, distances 1-3",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: head, distances 4-6",0.6460000276565552
+ours__T3_k5__s1,"test accuracy, off: head, distances 7-9",0.9750000238418579
+ours__T3_k5__s1,"test accuracy, off: head, distances 10-12",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: head, distances 13-15",0.9745000600814819
+ours__T3_k5__s1,"test accuracy, off: head, distances 16-18",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: head, distances 19-20",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: global head",0.9735000729560852
+ours__T3_k5__s1,"test accuracy, off: path term",0.5105000138282776
+ours__T3_k5__s1,"test accuracy, off: path content only",0.49400001764297485
+ours__T3_k5__s1,"test accuracy, off: node features and flags",0.7815000414848328
+ours__T3_k5__s1,"test accuracy, off: node features only",0.9875000715255737
+ours__T3_k5__s2,hit_rate,0.622
+ours__T3_k5__s2,chance_hit,0.050505050505050504
+ours__T3_k5__s2,auroc,0.9113989361702127
+ours__T3_k5__s2,near_auroc,0.8382636363636364
+ours__T3_k5__s2,"test accuracy, off: none",0.9675000309944153
+ours__T3_k5__s2,"test accuracy, off: head, distances 1-3",0.9670000672340393
+ours__T3_k5__s2,"test accuracy, off: head, distances 4-6",0.593000054359436
+ours__T3_k5__s2,"test accuracy, off: head, distances 7-9",0.968500018119812
+ours__T3_k5__s2,"test accuracy, off: head, distances 10-12",0.9675000309944153
+ours__T3_k5__s2,"test accuracy, off: head, distances 13-15",0.9675000309944153
+ours__T3_k5__s2,"test accuracy, off: head, distances 16-18",0.9675000309944153
+ours__T3_k5__s2,"test accuracy, off: head, distances 19-20",0.9665000438690186
+ours__T3_k5__s2,"test accuracy, off: global head",0.968000054359436
+ours__T3_k5__s2,"test accuracy, off: path term",0.5164999961853027
+ours__T3_k5__s2,"test accuracy, off: path content only",0.5024999976158142
+ours__T3_k5__s2,"test accuracy, off: node features and flags",0.7550000548362732
+ours__T3_k5__s2,"test accuracy, off: node features only",0.9825000762939453
+ours__T3_k5__s3,hit_rate,0.5890000000000001
+ours__T3_k5__s3,chance_hit,0.050505050505050504
+ours__T3_k5__s3,auroc,0.8874148936170212
+ours__T3_k5__s3,near_auroc,0.8654805916305915
+ours__T3_k5__s3,"test accuracy, off: none",0.9745000600814819
+ours__T3_k5__s3,"test accuracy, off: head, distances 1-3",0.9720000624656677
+ours__T3_k5__s3,"test accuracy, off: head, distances 4-6",0.5010000467300415
+ours__T3_k5__s3,"test accuracy, off: head, distances 7-9",0.9735000729560852
+ours__T3_k5__s3,"test accuracy, off: head, distances 10-12",0.9735000729560852
+ours__T3_k5__s3,"test accuracy, off: head, distances 13-15",0.9745000600814819
+ours__T3_k5__s3,"test accuracy, off: head, distances 16-18",0.9735000729560852
+ours__T3_k5__s3,"test accuracy, off: head, distances 19-20",0.9730000495910645
+ours__T3_k5__s3,"test accuracy, off: global head",0.9725000262260437
+ours__T3_k5__s3,"test accuracy, off: path term",0.4975000321865082
+ours__T3_k5__s3,"test accuracy, off: path content only",0.5015000104904175
+ours__T3_k5__s3,"test accuracy, off: node features and flags",0.6500000357627869
+ours__T3_k5__s3,"test accuracy, off: node features only",0.983500063419342
+ours__T3_k10__s1,hit_rate,0.542
+ours__T3_k10__s1,chance_hit,0.10101010101010101
+ours__T3_k10__s1,auroc,0.8692247191011236
+ours__T3_k10__s1,near_auroc,0.859869936696001
+ours__T3_k10__s1,"test accuracy, off: none",0.9665000438690186
+ours__T3_k10__s1,"test accuracy, off: head, distances 1-3",0.9650000333786011
+ours__T3_k10__s1,"test accuracy, off: head, distances 4-6",0.9675000309944153
+ours__T3_k10__s1,"test accuracy, off: head, distances 7-9",0.9665000438690186
+ours__T3_k10__s1,"test accuracy, off: head, distances 10-12",0.6460000276565552
+ours__T3_k10__s1,"test accuracy, off: head, distances 13-15",0.9660000205039978
+ours__T3_k10__s1,"test accuracy, off: head, distances 16-18",0.9665000438690186
+ours__T3_k10__s1,"test accuracy, off: head, distances 19-20",0.9645000696182251
+ours__T3_k10__s1,"test accuracy, off: global head",0.9650000333786011
+ours__T3_k10__s1,"test accuracy, off: path term",0.5145000219345093
+ours__T3_k10__s1,"test accuracy, off: path content only",0.5130000114440918
+ours__T3_k10__s1,"test accuracy, off: node features and flags",0.7830000519752502
+ours__T3_k10__s1,"test accuracy, off: node features only",0.9785000681877136
+ours__T3_k10__s2,hit_rate,0.657
+ours__T3_k10__s2,chance_hit,0.10101010101010101
+ours__T3_k10__s2,auroc,0.9146994382022473
+ours__T3_k10__s2,near_auroc,0.8868317193191225
+ours__T3_k10__s2,"test accuracy, off: none",0.9675000309944153
+ours__T3_k10__s2,"test accuracy, off: head, distances 1-3",0.9670000672340393
+ours__T3_k10__s2,"test accuracy, off: head, distances 4-6",0.9695000648498535
+ours__T3_k10__s2,"test accuracy, off: head, distances 7-9",0.9675000309944153
+ours__T3_k10__s2,"test accuracy, off: head, distances 10-12",0.5240000486373901
+ours__T3_k10__s2,"test accuracy, off: head, distances 13-15",0.968000054359436
+ours__T3_k10__s2,"test accuracy, off: head, distances 16-18",0.968000054359436
+ours__T3_k10__s2,"test accuracy, off: head, distances 19-20",0.968500018119812
+ours__T3_k10__s2,"test accuracy, off: global head",0.968000054359436
+ours__T3_k10__s2,"test accuracy, off: path term",0.492000013589859
+ours__T3_k10__s2,"test accuracy, off: path content only",0.5070000290870667
+ours__T3_k10__s2,"test accuracy, off: node features and flags",0.718000054359436
+ours__T3_k10__s2,"test accuracy, off: node features only",0.956000030040741
+ours__T3_k10__s3,hit_rate,0.5940000000000001
+ours__T3_k10__s3,chance_hit,0.10101010101010101
+ours__T3_k10__s3,auroc,0.887056179775281
+ours__T3_k10__s3,near_auroc,0.8728878058022989
+ours__T3_k10__s3,"test accuracy, off: none",0.971500039100647
+ours__T3_k10__s3,"test accuracy, off: head, distances 1-3",0.9725000262260437
+ours__T3_k10__s3,"test accuracy, off: head, distances 4-6",0.971500039100647
+ours__T3_k10__s3,"test accuracy, off: head, distances 7-9",0.9725000262260437
+ours__T3_k10__s3,"test accuracy, off: head, distances 10-12",0.6305000185966492
+ours__T3_k10__s3,"test accuracy, off: head, distances 13-15",0.9730000495910645
+ours__T3_k10__s3,"test accuracy, off: head, distances 16-18",0.9740000367164612
+ours__T3_k10__s3,"test accuracy, off: head, distances 19-20",0.9725000262260437
+ours__T3_k10__s3,"test accuracy, off: global head",0.9730000495910645
+ours__T3_k10__s3,"test accuracy, off: path term",0.4880000352859497
+ours__T3_k10__s3,"test accuracy, off: path content only",0.4970000088214874
+ours__T3_k10__s3,"test accuracy, off: node features and flags",0.733500063419342
+ours__T3_k10__s3,"test accuracy, off: node features only",0.9665000438690186
+ours__T3_k20__s1,hit_rate,0.7240000000000001
+ours__T3_k20__s1,chance_hit,0.20202020202020202
+ours__T3_k20__s1,auroc,0.9082753164556963
+ours__T3_k20__s1,near_auroc,0.8977903948604827
+ours__T3_k20__s1,"test accuracy, off: none",0.9660000205039978
+ours__T3_k20__s1,"test accuracy, off: head, distances 1-3",0.9670000672340393
+ours__T3_k20__s1,"test accuracy, off: head, distances 4-6",0.968500018119812
+ours__T3_k20__s1,"test accuracy, off: head, distances 7-9",0.968000054359436
+ours__T3_k20__s1,"test accuracy, off: head, distances 10-12",0.9660000205039978
+ours__T3_k20__s1,"test accuracy, off: head, distances 13-15",0.9665000438690186
+ours__T3_k20__s1,"test accuracy, off: head, distances 16-18",0.9665000438690186
+ours__T3_k20__s1,"test accuracy, off: head, distances 19-20",0.6735000610351562
+ours__T3_k20__s1,"test accuracy, off: global head",0.9665000438690186
+ours__T3_k20__s1,"test accuracy, off: path term",0.5215000510215759
+ours__T3_k20__s1,"test accuracy, off: path content only",0.5045000314712524
+ours__T3_k20__s1,"test accuracy, off: node features and flags",0.8575000166893005
+ours__T3_k20__s1,"test accuracy, off: node features only",0.9670000672340393
+ours__T3_k20__s2,hit_rate,0.7432499999999999
+ours__T3_k20__s2,chance_hit,0.20202020202020202
+ours__T3_k20__s2,auroc,0.9133955696202531
+ours__T3_k20__s2,near_auroc,0.9080309638191602
+ours__T3_k20__s2,"test accuracy, off: none",0.9640000462532043
+ours__T3_k20__s2,"test accuracy, off: head, distances 1-3",0.9620000720024109
+ours__T3_k20__s2,"test accuracy, off: head, distances 4-6",0.9620000720024109
+ours__T3_k20__s2,"test accuracy, off: head, distances 7-9",0.9625000357627869
+ours__T3_k20__s2,"test accuracy, off: head, distances 10-12",0.9635000228881836
+ours__T3_k20__s2,"test accuracy, off: head, distances 13-15",0.9635000228881836
+ours__T3_k20__s2,"test accuracy, off: head, distances 16-18",0.9635000228881836
+ours__T3_k20__s2,"test accuracy, off: head, distances 19-20",0.7240000367164612
+ours__T3_k20__s2,"test accuracy, off: global head",0.9625000357627869
+ours__T3_k20__s2,"test accuracy, off: path term",0.5205000042915344
+ours__T3_k20__s2,"test accuracy, off: path content only",0.49900001287460327
+ours__T3_k20__s2,"test accuracy, off: node features and flags",0.8820000290870667
+ours__T3_k20__s2,"test accuracy, off: node features only",0.8820000290870667
+ours__T3_k20__s3,hit_rate,0.72
+ours__T3_k20__s3,chance_hit,0.20202020202020202
+ours__T3_k20__s3,auroc,0.9024256329113924
+ours__T3_k20__s3,near_auroc,0.8979068313939729
+ours__T3_k20__s3,"test accuracy, off: none",0.9640000462532043
+ours__T3_k20__s3,"test accuracy, off: head, distances 1-3",0.9635000228881836
+ours__T3_k20__s3,"test accuracy, off: head, distances 4-6",0.9635000228881836
+ours__T3_k20__s3,"test accuracy, off: head, distances 7-9",0.9640000462532043
+ours__T3_k20__s3,"test accuracy, off: head, distances 10-12",0.9625000357627869
+ours__T3_k20__s3,"test accuracy, off: head, distances 13-15",0.9640000462532043
+ours__T3_k20__s3,"test accuracy, off: head, distances 16-18",0.9655000567436218
+ours__T3_k20__s3,"test accuracy, off: head, distances 19-20",0.64000004529953
+ours__T3_k20__s3,"test accuracy, off: global head",0.9640000462532043
+ours__T3_k20__s3,"test accuracy, off: path term",0.5049999952316284
+ours__T3_k20__s3,"test accuracy, off: path content only",0.4905000329017639
+ours__T3_k20__s3,"test accuracy, off: node features and flags",0.8665000200271606
+ours__T3_k20__s3,"test accuracy, off: node features only",0.9445000290870667
+grit__T1_k2__s1,hit_rate,0.995
+grit__T1_k2__s1,chance_hit,0.125
+grit__T1_k2__s1,auroc,0.9992857142857143
+grit__T1_k2__s1,near_auroc,
+grit__T1_k2__s2,hit_rate,0.99
+grit__T1_k2__s2,chance_hit,0.125
+grit__T1_k2__s2,auroc,0.9971428571428572
+grit__T1_k2__s2,near_auroc,
+grit__T1_k2__s3,hit_rate,0.99
+grit__T1_k2__s3,chance_hit,0.125
+grit__T1_k2__s3,auroc,0.9971428571428572
+grit__T1_k2__s3,near_auroc,
+graphormer__T1_k2__s1,hit_rate,0.99
+graphormer__T1_k2__s1,chance_hit,0.125
+graphormer__T1_k2__s1,auroc,0.9964285714285714
+graphormer__T1_k2__s1,near_auroc,
+graphormer__T1_k2__s2,hit_rate,1.0
+graphormer__T1_k2__s2,chance_hit,0.125
+graphormer__T1_k2__s2,auroc,1.0
+graphormer__T1_k2__s2,near_auroc,
+graphormer__T1_k2__s3,hit_rate,0.99
+graphormer__T1_k2__s3,chance_hit,0.125
+graphormer__T1_k2__s3,auroc,0.9985714285714287
+graphormer__T1_k2__s3,near_auroc,
+ours__T1_k2__s1,hit_rate,0.995
+ours__T1_k2__s1,chance_hit,0.125
+ours__T1_k2__s1,auroc,0.9992857142857143
+ours__T1_k2__s1,near_auroc,
+ours__T1_k2__s1,"test accuracy, off: none",0.9865000247955322
+ours__T1_k2__s1,"test accuracy, off: head, distances 1-2",0.49000000953674316
+ours__T1_k2__s1,"test accuracy, off: head, distances 3-4",0.9845000505447388
+ours__T1_k2__s1,"test accuracy, off: head, distances 5-6",0.9890000224113464
+ours__T1_k2__s1,"test accuracy, off: head, distances 7-8",0.9875000715255737
+ours__T1_k2__s1,"test accuracy, off: head, distances 9-10",0.9880000352859497
+ours__T1_k2__s1,"test accuracy, off: head, distances 11-12",0.9880000352859497
+ours__T1_k2__s1,"test accuracy, off: head, distances 13-14",0.9875000715255737
+ours__T1_k2__s1,"test accuracy, off: head, distances 15-16",0.9875000715255737
+ours__T1_k2__s1,"test accuracy, off: head, distances 17-18",0.9875000715255737
+ours__T1_k2__s1,"test accuracy, off: head, distances 19-20",0.987000048160553
+ours__T1_k2__s1,"test accuracy, off: global head",0.9745000600814819
+ours__T1_k2__s1,"test accuracy, off: path term",0.7420000433921814
+ours__T1_k2__s1,"test accuracy, off: path content only",0.9615000486373901
+ours__T1_k2__s1,"test accuracy, off: node features and flags",0.49000000953674316
+ours__T1_k2__s1,"test accuracy, off: node features only",0.5100000500679016
+ours__T1_k2__s2,hit_rate,1.0
+ours__T1_k2__s2,chance_hit,0.125
+ours__T1_k2__s2,auroc,1.0
+ours__T1_k2__s2,near_auroc,
+ours__T1_k2__s2,"test accuracy, off: none",0.9895000457763672
+ours__T1_k2__s2,"test accuracy, off: head, distances 1-2",0.5060000419616699
+ours__T1_k2__s2,"test accuracy, off: head, distances 3-4",0.9895000457763672
+ours__T1_k2__s2,"test accuracy, off: head, distances 5-6",0.9825000762939453
+ours__T1_k2__s2,"test accuracy, off: head, distances 7-8",0.987000048160553
+ours__T1_k2__s2,"test accuracy, off: head, distances 9-10",0.9875000715255737
+ours__T1_k2__s2,"test accuracy, off: head, distances 11-12",0.9895000457763672
+ours__T1_k2__s2,"test accuracy, off: head, distances 13-14",0.9890000224113464
+ours__T1_k2__s2,"test accuracy, off: head, distances 15-16",0.9895000457763672
+ours__T1_k2__s2,"test accuracy, off: head, distances 17-18",0.9865000247955322
+ours__T1_k2__s2,"test accuracy, off: head, distances 19-20",0.9890000224113464
+ours__T1_k2__s2,"test accuracy, off: global head",0.9875000715255737
+ours__T1_k2__s2,"test accuracy, off: path term",0.7500000596046448
+ours__T1_k2__s2,"test accuracy, off: path content only",0.9895000457763672
+ours__T1_k2__s2,"test accuracy, off: node features and flags",0.5100000500679016
+ours__T1_k2__s2,"test accuracy, off: node features only",0.5100000500679016
+ours__T1_k2__s3,hit_rate,0.985
+ours__T1_k2__s3,chance_hit,0.125
+ours__T1_k2__s3,auroc,0.9978571428571429
+ours__T1_k2__s3,near_auroc,
+ours__T1_k2__s3,"test accuracy, off: none",0.9810000658035278
+ours__T1_k2__s3,"test accuracy, off: head, distances 1-2",0.49000000953674316
+ours__T1_k2__s3,"test accuracy, off: head, distances 3-4",0.9820000529289246
+ours__T1_k2__s3,"test accuracy, off: head, distances 5-6",0.9795000553131104
+ours__T1_k2__s3,"test accuracy, off: head, distances 7-8",0.9790000319480896
+ours__T1_k2__s3,"test accuracy, off: head, distances 9-10",0.9765000343322754
+ours__T1_k2__s3,"test accuracy, off: head, distances 11-12",0.9785000681877136
+ours__T1_k2__s3,"test accuracy, off: head, distances 13-14",0.9805000424385071
+ours__T1_k2__s3,"test accuracy, off: head, distances 15-16",0.9810000658035278
+ours__T1_k2__s3,"test accuracy, off: head, distances 17-18",0.9810000658035278
+ours__T1_k2__s3,"test accuracy, off: head, distances 19-20",0.9790000319480896
+ours__T1_k2__s3,"test accuracy, off: global head",0.9755000472068787
+ours__T1_k2__s3,"test accuracy, off: path term",0.7345000505447388
+ours__T1_k2__s3,"test accuracy, off: path content only",0.9795000553131104
+ours__T1_k2__s3,"test accuracy, off: node features and flags",0.49650001525878906
+ours__T1_k2__s3,"test accuracy, off: node features only",0.492000013589859
+gps__T1_k2__s1,hit_rate,0.975
+gps__T1_k2__s1,chance_hit,0.125
+gps__T1_k2__s1,auroc,0.9935714285714287
+gps__T1_k2__s1,near_auroc,
+gps__T1_k2__s2,hit_rate,0.99
+gps__T1_k2__s2,chance_hit,0.125
+gps__T1_k2__s2,auroc,0.9985714285714287
+gps__T1_k2__s2,near_auroc,
+gps__T1_k2__s3,hit_rate,0.995
+gps__T1_k2__s3,chance_hit,0.125
+gps__T1_k2__s3,auroc,0.9992857142857143
+gps__T1_k2__s3,near_auroc,
+gatedgcn__T1_k2__s1,hit_rate,0.985
+gatedgcn__T1_k2__s1,chance_hit,0.125
+gatedgcn__T1_k2__s1,auroc,0.9957142857142857
+gatedgcn__T1_k2__s1,near_auroc,
+gatedgcn__T1_k2__s2,hit_rate,0.965
+gatedgcn__T1_k2__s2,chance_hit,0.125
+gatedgcn__T1_k2__s2,auroc,0.9928571428571429
+gatedgcn__T1_k2__s2,near_auroc,
+gatedgcn__T1_k2__s3,hit_rate,0.96
+gatedgcn__T1_k2__s3,chance_hit,0.125
+gatedgcn__T1_k2__s3,auroc,0.9921428571428572
+gatedgcn__T1_k2__s3,near_auroc,
+grit__T1_k4__s1,hit_rate,0.99
+grit__T1_k4__s1,chance_hit,0.125
+grit__T1_k4__s1,auroc,0.9957142857142859
+grit__T1_k4__s1,near_auroc,
+grit__T1_k4__s2,hit_rate,0.99
+grit__T1_k4__s2,chance_hit,0.125
+grit__T1_k4__s2,auroc,0.9957142857142857
+grit__T1_k4__s2,near_auroc,
+grit__T1_k4__s3,hit_rate,0.975
+grit__T1_k4__s3,chance_hit,0.125
+grit__T1_k4__s3,auroc,0.9907142857142857
+grit__T1_k4__s3,near_auroc,
+graphormer__T1_k4__s1,hit_rate,0.985
+graphormer__T1_k4__s1,chance_hit,0.125
+graphormer__T1_k4__s1,auroc,0.9914285714285714
+graphormer__T1_k4__s1,near_auroc,
+graphormer__T1_k4__s2,hit_rate,0.98
+graphormer__T1_k4__s2,chance_hit,0.125
+graphormer__T1_k4__s2,auroc,0.9964285714285714
+graphormer__T1_k4__s2,near_auroc,
+graphormer__T1_k4__s3,hit_rate,0.99
+graphormer__T1_k4__s3,chance_hit,0.125
+graphormer__T1_k4__s3,auroc,0.995
+graphormer__T1_k4__s3,near_auroc,
+ours__T1_k4__s1,hit_rate,0.995
+ours__T1_k4__s1,chance_hit,0.125
+ours__T1_k4__s1,auroc,0.9978571428571428
+ours__T1_k4__s1,near_auroc,
+ours__T1_k4__s1,"test accuracy, off: none",0.9900000691413879
+ours__T1_k4__s1,"test accuracy, off: head, distances 1-2",0.9885000586509705
+ours__T1_k4__s1,"test accuracy, off: head, distances 3-4",0.48000001907348633
+ours__T1_k4__s1,"test accuracy, off: head, distances 5-6",0.9855000376701355
+ours__T1_k4__s1,"test accuracy, off: head, distances 7-8",0.9875000715255737
+ours__T1_k4__s1,"test accuracy, off: head, distances 9-10",0.9690000414848328
+ours__T1_k4__s1,"test accuracy, off: head, distances 11-12",0.9890000224113464
+ours__T1_k4__s1,"test accuracy, off: head, distances 13-14",0.9885000586509705
+ours__T1_k4__s1,"test accuracy, off: head, distances 15-16",0.9880000352859497
+ours__T1_k4__s1,"test accuracy, off: head, distances 17-18",0.9900000691413879
+ours__T1_k4__s1,"test accuracy, off: head, distances 19-20",0.9875000715255737
+ours__T1_k4__s1,"test accuracy, off: global head",0.9575000405311584
+ours__T1_k4__s1,"test accuracy, off: path term",0.7570000290870667
+ours__T1_k4__s1,"test accuracy, off: path content only",0.9905000329017639
+ours__T1_k4__s1,"test accuracy, off: node features and flags",0.48000001907348633
+ours__T1_k4__s1,"test accuracy, off: node features only",0.48000001907348633
+ours__T1_k4__s2,hit_rate,0.995
+ours__T1_k4__s2,chance_hit,0.125
+ours__T1_k4__s2,auroc,0.9992857142857143
+ours__T1_k4__s2,near_auroc,
+ours__T1_k4__s2,"test accuracy, off: none",0.9825000762939453
+ours__T1_k4__s2,"test accuracy, off: head, distances 1-2",0.9825000762939453
+ours__T1_k4__s2,"test accuracy, off: head, distances 3-4",0.4750000238418579
+ours__T1_k4__s2,"test accuracy, off: head, distances 5-6",0.9795000553131104
+ours__T1_k4__s2,"test accuracy, off: head, distances 7-8",0.9815000295639038
+ours__T1_k4__s2,"test accuracy, off: head, distances 9-10",0.9760000705718994
+ours__T1_k4__s2,"test accuracy, off: head, distances 11-12",0.9800000190734863
+ours__T1_k4__s2,"test accuracy, off: head, distances 13-14",0.9820000529289246
+ours__T1_k4__s2,"test accuracy, off: head, distances 15-16",0.9815000295639038
+ours__T1_k4__s2,"test accuracy, off: head, distances 17-18",0.9825000762939453
+ours__T1_k4__s2,"test accuracy, off: head, distances 19-20",0.9805000424385071
+ours__T1_k4__s2,"test accuracy, off: global head",0.971000075340271
+ours__T1_k4__s2,"test accuracy, off: path term",0.7365000247955322
+ours__T1_k4__s2,"test accuracy, off: path content only",0.9825000762939453
+ours__T1_k4__s2,"test accuracy, off: node features and flags",0.48000001907348633
+ours__T1_k4__s2,"test accuracy, off: node features only",0.48000001907348633
+ours__T1_k4__s3,hit_rate,1.0
+ours__T1_k4__s3,chance_hit,0.125
+ours__T1_k4__s3,auroc,1.0
+ours__T1_k4__s3,near_auroc,
+ours__T1_k4__s3,"test accuracy, off: none",0.9810000658035278
+ours__T1_k4__s3,"test accuracy, off: head, distances 1-2",0.9810000658035278
+ours__T1_k4__s3,"test accuracy, off: head, distances 3-4",0.5125000476837158
+ours__T1_k4__s3,"test accuracy, off: head, distances 5-6",0.9780000448226929
+ours__T1_k4__s3,"test accuracy, off: head, distances 7-8",0.9805000424385071
+ours__T1_k4__s3,"test accuracy, off: head, distances 9-10",0.9820000529289246
+ours__T1_k4__s3,"test accuracy, off: head, distances 11-12",0.9810000658035278
+ours__T1_k4__s3,"test accuracy, off: head, distances 13-14",0.9810000658035278
+ours__T1_k4__s3,"test accuracy, off: head, distances 15-16",0.9775000214576721
+ours__T1_k4__s3,"test accuracy, off: head, distances 17-18",0.9800000190734863
+ours__T1_k4__s3,"test accuracy, off: head, distances 19-20",0.9815000295639038
+ours__T1_k4__s3,"test accuracy, off: global head",0.9660000205039978
+ours__T1_k4__s3,"test accuracy, off: path term",0.7395000457763672
+ours__T1_k4__s3,"test accuracy, off: path content only",0.9805000424385071
+ours__T1_k4__s3,"test accuracy, off: node features and flags",0.5170000195503235
+ours__T1_k4__s3,"test accuracy, off: node features only",0.48000001907348633
+graphormer__T1_k6__s1,hit_rate,0.995
+graphormer__T1_k6__s1,chance_hit,0.125
+graphormer__T1_k6__s1,auroc,0.9985714285714287
+graphormer__T1_k6__s1,near_auroc,
+graphormer__T1_k6__s2,hit_rate,0.98
+graphormer__T1_k6__s2,chance_hit,0.125
+graphormer__T1_k6__s2,auroc,0.9878571428571428
+graphormer__T1_k6__s2,near_auroc,
+graphormer__T1_k6__s3,hit_rate,0.995
+graphormer__T1_k6__s3,chance_hit,0.125
+graphormer__T1_k6__s3,auroc,0.9957142857142857
+graphormer__T1_k6__s3,near_auroc,
+ours__T1_k6__s1,hit_rate,0.99
+ours__T1_k6__s1,chance_hit,0.125
+ours__T1_k6__s1,auroc,0.9978571428571429
+ours__T1_k6__s1,near_auroc,
+ours__T1_k6__s1,"test accuracy, off: none",0.9785000681877136
+ours__T1_k6__s1,"test accuracy, off: head, distances 1-2",0.968000054359436
+ours__T1_k6__s1,"test accuracy, off: head, distances 3-4",0.971500039100647
+ours__T1_k6__s1,"test accuracy, off: head, distances 5-6",0.5075000524520874
+ours__T1_k6__s1,"test accuracy, off: head, distances 7-8",0.9790000319480896
+ours__T1_k6__s1,"test accuracy, off: head, distances 9-10",0.9765000343322754
+ours__T1_k6__s1,"test accuracy, off: head, distances 11-12",0.9760000705718994
+ours__T1_k6__s1,"test accuracy, off: head, distances 13-14",0.9805000424385071
+ours__T1_k6__s1,"test accuracy, off: head, distances 15-16",0.9810000658035278
+ours__T1_k6__s1,"test accuracy, off: head, distances 17-18",0.9770000576972961
+ours__T1_k6__s1,"test accuracy, off: head, distances 19-20",0.9730000495910645
+ours__T1_k6__s1,"test accuracy, off: global head",0.9720000624656677
+ours__T1_k6__s1,"test accuracy, off: path term",0.7455000281333923
+ours__T1_k6__s1,"test accuracy, off: path content only",0.9775000214576721
+ours__T1_k6__s1,"test accuracy, off: node features and flags",0.4970000088214874
+ours__T1_k6__s1,"test accuracy, off: node features only",0.48850002884864807
+ours__T1_k6__s2,hit_rate,0.985
+ours__T1_k6__s2,chance_hit,0.125
+ours__T1_k6__s2,auroc,0.9928571428571428
+ours__T1_k6__s2,near_auroc,
+ours__T1_k6__s2,"test accuracy, off: none",0.9790000319480896
+ours__T1_k6__s2,"test accuracy, off: head, distances 1-2",0.9825000762939453
+ours__T1_k6__s2,"test accuracy, off: head, distances 3-4",0.9800000190734863
+ours__T1_k6__s2,"test accuracy, off: head, distances 5-6",0.5190000534057617
+ours__T1_k6__s2,"test accuracy, off: head, distances 7-8",0.9790000319480896
+ours__T1_k6__s2,"test accuracy, off: head, distances 9-10",0.9785000681877136
+ours__T1_k6__s2,"test accuracy, off: head, distances 11-12",0.9760000705718994
+ours__T1_k6__s2,"test accuracy, off: head, distances 13-14",0.9775000214576721
+ours__T1_k6__s2,"test accuracy, off: head, distances 15-16",0.9790000319480896
+ours__T1_k6__s2,"test accuracy, off: head, distances 17-18",0.9790000319480896
+ours__T1_k6__s2,"test accuracy, off: head, distances 19-20",0.9785000681877136
+ours__T1_k6__s2,"test accuracy, off: global head",0.9690000414848328
+ours__T1_k6__s2,"test accuracy, off: path term",0.7560000419616699
+ours__T1_k6__s2,"test accuracy, off: path content only",0.9810000658035278
+ours__T1_k6__s2,"test accuracy, off: node features and flags",0.5055000185966492
+ours__T1_k6__s2,"test accuracy, off: node features only",0.5105000138282776
+ours__T1_k6__s3,hit_rate,0.985
+ours__T1_k6__s3,chance_hit,0.125
+ours__T1_k6__s3,auroc,0.9971428571428572
+ours__T1_k6__s3,near_auroc,
+ours__T1_k6__s3,"test accuracy, off: none",0.9805000424385071
+ours__T1_k6__s3,"test accuracy, off: head, distances 1-2",0.9815000295639038
+ours__T1_k6__s3,"test accuracy, off: head, distances 3-4",0.9800000190734863
+ours__T1_k6__s3,"test accuracy, off: head, distances 5-6",0.5055000185966492
+ours__T1_k6__s3,"test accuracy, off: head, distances 7-8",0.9820000529289246
+ours__T1_k6__s3,"test accuracy, off: head, distances 9-10",0.9755000472068787
+ours__T1_k6__s3,"test accuracy, off: head, distances 11-12",0.9805000424385071
+ours__T1_k6__s3,"test accuracy, off: head, distances 13-14",0.9810000658035278
+ours__T1_k6__s3,"test accuracy, off: head, distances 15-16",0.9810000658035278
+ours__T1_k6__s3,"test accuracy, off: head, distances 17-18",0.9830000400543213
+ours__T1_k6__s3,"test accuracy, off: head, distances 19-20",0.9815000295639038
+ours__T1_k6__s3,"test accuracy, off: global head",0.956000030040741
+ours__T1_k6__s3,"test accuracy, off: path term",0.749500036239624
+ours__T1_k6__s3,"test accuracy, off: path content only",0.9820000529289246
+ours__T1_k6__s3,"test accuracy, off: node features and flags",0.5024999976158142
+ours__T1_k6__s3,"test accuracy, off: node features only",0.48250001668930054
+graphormer__T1_k8__s1,hit_rate,0.985
+graphormer__T1_k8__s1,chance_hit,0.125
+graphormer__T1_k8__s1,auroc,0.9921428571428572
+graphormer__T1_k8__s1,near_auroc,
+graphormer__T1_k8__s2,hit_rate,0.99
+graphormer__T1_k8__s2,chance_hit,0.125
+graphormer__T1_k8__s2,auroc,0.9928571428571428
+graphormer__T1_k8__s2,near_auroc,
+graphormer__T1_k8__s3,hit_rate,0.98
+graphormer__T1_k8__s3,chance_hit,0.125
+graphormer__T1_k8__s3,auroc,0.9964285714285714
+graphormer__T1_k8__s3,near_auroc,
+ours__T1_k8__s1,hit_rate,0.99
+ours__T1_k8__s1,chance_hit,0.125
+ours__T1_k8__s1,auroc,0.995
+ours__T1_k8__s1,near_auroc,
+ours__T1_k8__s1,"test accuracy, off: none",0.9810000658035278
+ours__T1_k8__s1,"test accuracy, off: head, distances 1-2",0.9810000658035278
+ours__T1_k8__s1,"test accuracy, off: head, distances 3-4",0.9795000553131104
+ours__T1_k8__s1,"test accuracy, off: head, distances 5-6",0.9805000424385071
+ours__T1_k8__s1,"test accuracy, off: head, distances 7-8",0.5100000500679016
+ours__T1_k8__s1,"test accuracy, off: head, distances 9-10",0.9810000658035278
+ours__T1_k8__s1,"test accuracy, off: head, distances 11-12",0.9800000190734863
+ours__T1_k8__s1,"test accuracy, off: head, distances 13-14",0.9805000424385071
+ours__T1_k8__s1,"test accuracy, off: head, distances 15-16",0.9800000190734863
+ours__T1_k8__s1,"test accuracy, off: head, distances 17-18",0.9795000553131104
+ours__T1_k8__s1,"test accuracy, off: head, distances 19-20",0.9810000658035278
+ours__T1_k8__s1,"test accuracy, off: global head",0.9805000424385071
+ours__T1_k8__s1,"test accuracy, off: path term",0.7470000386238098
+ours__T1_k8__s1,"test accuracy, off: path content only",0.9830000400543213
+ours__T1_k8__s1,"test accuracy, off: node features and flags",0.5100000500679016
+ours__T1_k8__s1,"test accuracy, off: node features only",0.51500004529953
+ours__T1_k8__s2,hit_rate,0.99
+ours__T1_k8__s2,chance_hit,0.125
+ours__T1_k8__s2,auroc,0.9978571428571429
+ours__T1_k8__s2,near_auroc,
+ours__T1_k8__s2,"test accuracy, off: none",0.9780000448226929
+ours__T1_k8__s2,"test accuracy, off: head, distances 1-2",0.9810000658035278
+ours__T1_k8__s2,"test accuracy, off: head, distances 3-4",0.9800000190734863
+ours__T1_k8__s2,"test accuracy, off: head, distances 5-6",0.9760000705718994
+ours__T1_k8__s2,"test accuracy, off: head, distances 7-8",0.5139999985694885
+ours__T1_k8__s2,"test accuracy, off: head, distances 9-10",0.9785000681877136
+ours__T1_k8__s2,"test accuracy, off: head, distances 11-12",0.9780000448226929
+ours__T1_k8__s2,"test accuracy, off: head, distances 13-14",0.9765000343322754
+ours__T1_k8__s2,"test accuracy, off: head, distances 15-16",0.9765000343322754
+ours__T1_k8__s2,"test accuracy, off: head, distances 17-18",0.9785000681877136
+ours__T1_k8__s2,"test accuracy, off: head, distances 19-20",0.9785000681877136
+ours__T1_k8__s2,"test accuracy, off: global head",0.9775000214576721
+ours__T1_k8__s2,"test accuracy, off: path term",0.7480000257492065
+ours__T1_k8__s2,"test accuracy, off: path content only",0.9795000553131104
+ours__T1_k8__s2,"test accuracy, off: node features and flags",0.5100000500679016
+ours__T1_k8__s2,"test accuracy, off: node features only",0.5060000419616699
+ours__T1_k8__s3,hit_rate,0.975
+ours__T1_k8__s3,chance_hit,0.125
+ours__T1_k8__s3,auroc,0.9914285714285714
+ours__T1_k8__s3,near_auroc,
+ours__T1_k8__s3,"test accuracy, off: none",0.9825000762939453
+ours__T1_k8__s3,"test accuracy, off: head, distances 1-2",0.9810000658035278
+ours__T1_k8__s3,"test accuracy, off: head, distances 3-4",0.9785000681877136
+ours__T1_k8__s3,"test accuracy, off: head, distances 5-6",0.984000027179718
+ours__T1_k8__s3,"test accuracy, off: head, distances 7-8",0.5035000443458557
+ours__T1_k8__s3,"test accuracy, off: head, distances 9-10",0.9825000762939453
+ours__T1_k8__s3,"test accuracy, off: head, distances 11-12",0.9825000762939453
+ours__T1_k8__s3,"test accuracy, off: head, distances 13-14",0.984000027179718
+ours__T1_k8__s3,"test accuracy, off: head, distances 15-16",0.9855000376701355
+ours__T1_k8__s3,"test accuracy, off: head, distances 17-18",0.9805000424385071
+ours__T1_k8__s3,"test accuracy, off: head, distances 19-20",0.9845000505447388
+ours__T1_k8__s3,"test accuracy, off: global head",0.9380000233650208
+ours__T1_k8__s3,"test accuracy, off: path term",0.7390000224113464
+ours__T1_k8__s3,"test accuracy, off: path content only",0.9820000529289246
+ours__T1_k8__s3,"test accuracy, off: node features and flags",0.5205000042915344
+ours__T1_k8__s3,"test accuracy, off: node features only",0.48900002241134644
+grit__C2__s1,hit_rate,0.8075
+grit__C2__s1,chance_hit,0.019999999999999997
+grit__C2__s1,auroc,0.9746173469387754
+grit__C2__s1,near_auroc,0.9118422619047621
+grit__C2__s2,hit_rate,0.7825
+grit__C2__s2,chance_hit,0.019999999999999997
+grit__C2__s2,auroc,0.9880484693877551
+grit__C2__s2,near_auroc,0.9145208333333333
+grit__C2__s3,hit_rate,0.79
+grit__C2__s3,chance_hit,0.019999999999999997
+grit__C2__s3,auroc,0.9846556122448981
+grit__C2__s3,near_auroc,0.9249940476190477
+graphormer__C2__s1,hit_rate,0.9875
+graphormer__C2__s1,chance_hit,0.019999999999999997
+graphormer__C2__s1,auroc,0.9948469387755102
+graphormer__C2__s1,near_auroc,0.9935416666666665
+graphormer__C2__s2,hit_rate,0.9675
+graphormer__C2__s2,chance_hit,0.019999999999999997
+graphormer__C2__s2,auroc,0.9928316326530612
+graphormer__C2__s2,near_auroc,0.9934375
+graphormer__C2__s3,hit_rate,0.975
+graphormer__C2__s3,chance_hit,0.019999999999999997
+graphormer__C2__s3,auroc,0.9888010204081632
+graphormer__C2__s3,near_auroc,0.99
+ours__C2__s1,hit_rate,0.8975
+ours__C2__s1,chance_hit,0.019999999999999997
+ours__C2__s1,auroc,0.9862755102040817
+ours__C2__s1,near_auroc,0.9783303571428571
+ours__C2__s1,"test accuracy, off: none",0.9435000419616699
+ours__C2__s1,"test accuracy, off: head, distances 1-3",0.9445000290870667
+ours__C2__s1,"test accuracy, off: head, distances 4-6",0.7280000448226929
+ours__C2__s1,"test accuracy, off: head, distances 7-9",0.9430000185966492
+ours__C2__s1,"test accuracy, off: head, distances 10-12",0.9390000700950623
+ours__C2__s1,"test accuracy, off: head, distances 13-15",0.940000057220459
+ours__C2__s1,"test accuracy, off: head, distances 16-18",0.9455000162124634
+ours__C2__s1,"test accuracy, off: head, distances 19-20",0.9435000419616699
+ours__C2__s1,"test accuracy, off: global head",0.9345000386238098
+ours__C2__s1,"test accuracy, off: path term",0.9435000419616699
+ours__C2__s1,"test accuracy, off: path content only",0.9435000419616699
+ours__C2__s1,"test accuracy, off: node features and flags",0.49550002813339233
+ours__C2__s1,"test accuracy, off: node features only",0.4855000376701355
+ours__C2__s2,hit_rate,0.925
+ours__C2__s2,chance_hit,0.019999999999999997
+ours__C2__s2,auroc,0.993188775510204
+ours__C2__s2,near_auroc,0.9867291666666667
+ours__C2__s2,"test accuracy, off: none",0.940500020980835
+ours__C2__s2,"test accuracy, off: head, distances 1-3",0.9440000653266907
+ours__C2__s2,"test accuracy, off: head, distances 4-6",0.7485000491142273
+ours__C2__s2,"test accuracy, off: head, distances 7-9",0.937000036239624
+ours__C2__s2,"test accuracy, off: head, distances 10-12",0.9410000443458557
+ours__C2__s2,"test accuracy, off: head, distances 13-15",0.9420000314712524
+ours__C2__s2,"test accuracy, off: head, distances 16-18",0.9445000290870667
+ours__C2__s2,"test accuracy, off: head, distances 19-20",0.9445000290870667
+ours__C2__s2,"test accuracy, off: global head",0.940500020980835
+ours__C2__s2,"test accuracy, off: path term",0.9445000290870667
+ours__C2__s2,"test accuracy, off: path content only",0.9430000185966492
+ours__C2__s2,"test accuracy, off: node features and flags",0.49550002813339233
+ours__C2__s2,"test accuracy, off: node features only",0.5045000314712524
+ours__C2__s3,hit_rate,0.8875
+ours__C2__s3,chance_hit,0.019999999999999997
+ours__C2__s3,auroc,0.9818367346938776
+ours__C2__s3,near_auroc,0.9762053571428573
+ours__C2__s3,"test accuracy, off: none",0.9315000176429749
+ours__C2__s3,"test accuracy, off: head, distances 1-3",0.9355000257492065
+ours__C2__s3,"test accuracy, off: head, distances 4-6",0.7175000309944153
+ours__C2__s3,"test accuracy, off: head, distances 7-9",0.9360000491142273
+ours__C2__s3,"test accuracy, off: head, distances 10-12",0.937000036239624
+ours__C2__s3,"test accuracy, off: head, distances 13-15",0.9390000700950623
+ours__C2__s3,"test accuracy, off: head, distances 16-18",0.9330000281333923
+ours__C2__s3,"test accuracy, off: head, distances 19-20",0.9415000677108765
+ours__C2__s3,"test accuracy, off: global head",0.9350000619888306
+ours__C2__s3,"test accuracy, off: path term",0.9345000386238098
+ours__C2__s3,"test accuracy, off: path content only",0.937000036239624
+ours__C2__s3,"test accuracy, off: node features and flags",0.49550002813339233
+ours__C2__s3,"test accuracy, off: node features only",0.4865000247955322
+gps__C2__s1,hit_rate,0.7925
+gps__C2__s1,chance_hit,0.019999999999999997
+gps__C2__s1,auroc,0.9891581632653061
+gps__C2__s1,near_auroc,0.9335178571428571
+gps__C2__s2,hit_rate,0.7825
+gps__C2__s2,chance_hit,0.019999999999999997
+gps__C2__s2,auroc,0.988966836734694
+gps__C2__s2,near_auroc,0.923389880952381
+gps__C2__s3,hit_rate,0.7925
+gps__C2__s3,chance_hit,0.019999999999999997
+gps__C2__s3,auroc,0.9903061224489795
+gps__C2__s3,near_auroc,0.9366949404761905
+grit__C2_k1__s1,hit_rate,0.85
+grit__C2_k1__s1,chance_hit,0.019999999999999997
+grit__C2_k1__s1,auroc,0.9940051020408163
+grit__C2_k1__s1,near_auroc,0.93975
+grit__C2_k1__s2,hit_rate,0.8425
+grit__C2_k1__s2,chance_hit,0.019999999999999997
+grit__C2_k1__s2,auroc,0.9918239795918368
+grit__C2_k1__s2,near_auroc,0.914375
+grit__C2_k1__s3,hit_rate,0.805
+grit__C2_k1__s3,chance_hit,0.019999999999999997
+grit__C2_k1__s3,auroc,0.983533163265306
+grit__C2_k1__s3,near_auroc,0.9077500000000001
+graphormer__C2_k1__s1,hit_rate,0.96
+graphormer__C2_k1__s1,chance_hit,0.019999999999999997
+graphormer__C2_k1__s1,auroc,0.9984948979591838
+graphormer__C2_k1__s1,near_auroc,0.9899166666666668
+graphormer__C2_k1__s2,hit_rate,0.94
+graphormer__C2_k1__s2,chance_hit,0.019999999999999997
+graphormer__C2_k1__s2,auroc,0.9971428571428572
+graphormer__C2_k1__s2,near_auroc,0.975
+graphormer__C2_k1__s3,hit_rate,0.9325
+graphormer__C2_k1__s3,chance_hit,0.019999999999999997
+graphormer__C2_k1__s3,auroc,0.9972831632653062
+graphormer__C2_k1__s3,near_auroc,0.9692916666666666
+ours__C2_k1__s1,hit_rate,0.86
+ours__C2_k1__s1,chance_hit,0.019999999999999997
+ours__C2_k1__s1,auroc,0.9869132653061224
+ours__C2_k1__s1,near_auroc,0.9799166666666668
+ours__C2_k1__s1,"test accuracy, off: none",0.971500039100647
+ours__C2_k1__s1,"test accuracy, off: head, distances 1-3",0.690500020980835
+ours__C2_k1__s1,"test accuracy, off: head, distances 4-6",0.9705000519752502
+ours__C2_k1__s1,"test accuracy, off: head, distances 7-9",0.9735000729560852
+ours__C2_k1__s1,"test accuracy, off: head, distances 10-12",0.971000075340271
+ours__C2_k1__s1,"test accuracy, off: head, distances 13-15",0.9725000262260437
+ours__C2_k1__s1,"test accuracy, off: head, distances 16-18",0.9720000624656677
+ours__C2_k1__s1,"test accuracy, off: head, distances 19-20",0.971500039100647
+ours__C2_k1__s1,"test accuracy, off: global head",0.9725000262260437
+ours__C2_k1__s1,"test accuracy, off: path term",0.721500039100647
+ours__C2_k1__s1,"test accuracy, off: path content only",0.7045000195503235
+ours__C2_k1__s1,"test accuracy, off: node features and flags",0.49900001287460327
+ours__C2_k1__s1,"test accuracy, off: node features only",0.51500004529953
+ours__C2_k1__s2,hit_rate,0.87
+ours__C2_k1__s2,chance_hit,0.019999999999999997
+ours__C2_k1__s2,auroc,0.985204081632653
+ours__C2_k1__s2,near_auroc,0.9413750000000001
+ours__C2_k1__s2,"test accuracy, off: none",0.9650000333786011
+ours__C2_k1__s2,"test accuracy, off: head, distances 1-3",0.5330000519752502
+ours__C2_k1__s2,"test accuracy, off: head, distances 4-6",0.9655000567436218
+ours__C2_k1__s2,"test accuracy, off: head, distances 7-9",0.9650000333786011
+ours__C2_k1__s2,"test accuracy, off: head, distances 10-12",0.9655000567436218
+ours__C2_k1__s2,"test accuracy, off: head, distances 13-15",0.9660000205039978
+ours__C2_k1__s2,"test accuracy, off: head, distances 16-18",0.9650000333786011
+ours__C2_k1__s2,"test accuracy, off: head, distances 19-20",0.9655000567436218
+ours__C2_k1__s2,"test accuracy, off: global head",0.9655000567436218
+ours__C2_k1__s2,"test accuracy, off: path term",0.7600000500679016
+ours__C2_k1__s2,"test accuracy, off: path content only",0.5560000538825989
+ours__C2_k1__s2,"test accuracy, off: node features and flags",0.5005000233650208
+ours__C2_k1__s2,"test accuracy, off: node features only",0.5
+ours__C2_k1__s3,hit_rate,0.905
+ours__C2_k1__s3,chance_hit,0.019999999999999997
+ours__C2_k1__s3,auroc,0.9940561224489797
+ours__C2_k1__s3,near_auroc,0.9722083333333333
+ours__C2_k1__s3,"test accuracy, off: none",0.9675000309944153
+ours__C2_k1__s3,"test accuracy, off: head, distances 1-3",0.7105000615119934
+ours__C2_k1__s3,"test accuracy, off: head, distances 4-6",0.9665000438690186
+ours__C2_k1__s3,"test accuracy, off: head, distances 7-9",0.968500018119812
+ours__C2_k1__s3,"test accuracy, off: head, distances 10-12",0.9675000309944153
+ours__C2_k1__s3,"test accuracy, off: head, distances 13-15",0.9665000438690186
+ours__C2_k1__s3,"test accuracy, off: head, distances 16-18",0.968500018119812
+ours__C2_k1__s3,"test accuracy, off: head, distances 19-20",0.9690000414848328
+ours__C2_k1__s3,"test accuracy, off: global head",0.968000054359436
+ours__C2_k1__s3,"test accuracy, off: path term",0.8265000581741333
+ours__C2_k1__s3,"test accuracy, off: path content only",0.6705000400543213
+ours__C2_k1__s3,"test accuracy, off: node features and flags",0.49500003457069397
+ours__C2_k1__s3,"test accuracy, off: node features only",0.499500036239624
+gps__C2_k1__s1,hit_rate,0.8625
+gps__C2_k1__s1,chance_hit,0.019999999999999997
+gps__C2_k1__s1,auroc,0.9938903061224491
+gps__C2_k1__s1,near_auroc,0.9051666666666667
+gps__C2_k1__s2,hit_rate,0.8325
+gps__C2_k1__s2,chance_hit,0.019999999999999997
+gps__C2_k1__s2,auroc,0.9933545918367347
+gps__C2_k1__s2,near_auroc,0.89875
+gps__C2_k1__s3,hit_rate,0.8175
+gps__C2_k1__s3,chance_hit,0.019999999999999997
+gps__C2_k1__s3,auroc,0.9928316326530612
+gps__C2_k1__s3,near_auroc,0.9059583333333333
+gatedgcn__C2_k1__s1,hit_rate,0.82
+gatedgcn__C2_k1__s1,chance_hit,0.019999999999999997
+gatedgcn__C2_k1__s1,auroc,0.9969515306122448
+gatedgcn__C2_k1__s1,near_auroc,0.895625
+gatedgcn__C2_k1__s2,hit_rate,0.8
+gatedgcn__C2_k1__s2,chance_hit,0.019999999999999997
+gatedgcn__C2_k1__s2,auroc,0.9963010204081633
+gatedgcn__C2_k1__s2,near_auroc,0.8855833333333334
+gatedgcn__C2_k1__s3,hit_rate,0.7525
+gatedgcn__C2_k1__s3,chance_hit,0.019999999999999997
+gatedgcn__C2_k1__s3,auroc,0.9951147959183673
+gatedgcn__C2_k1__s3,near_auroc,0.8455833333333334
+grit__C1__s1,hit_rate,0.985
+grit__C1__s1,chance_hit,0.0101010101010101
+grit__C1__s1,auroc,0.999642857142857
+grit__C1__s1,near_auroc,0.9866666666666667
+grit__C1__s2,hit_rate,0.99
+grit__C1__s2,chance_hit,0.0101010101010101
+grit__C1__s2,auroc,0.9998469387755102
+grit__C1__s2,near_auroc,0.9933333333333333
+grit__C1__s3,hit_rate,0.99
+grit__C1__s3,chance_hit,0.0101010101010101
+grit__C1__s3,auroc,0.9998469387755102
+grit__C1__s3,near_auroc,0.99
+graphormer__C1__s1,hit_rate,0.97
+graphormer__C1__s1,chance_hit,0.0101010101010101
+graphormer__C1__s1,auroc,0.9995918367346939
+graphormer__C1__s1,near_auroc,0.9808333333333334
+graphormer__C1__s2,hit_rate,1.0
+graphormer__C1__s2,chance_hit,0.0101010101010101
+graphormer__C1__s2,auroc,1.0
+graphormer__C1__s2,near_auroc,1.0
+graphormer__C1__s3,hit_rate,0.995
+graphormer__C1__s3,chance_hit,0.0101010101010101
+graphormer__C1__s3,auroc,0.9999489795918367
+graphormer__C1__s3,near_auroc,0.9983333333333333
+ours__C1__s1,hit_rate,1.0
+ours__C1__s1,chance_hit,0.0101010101010101
+ours__C1__s1,auroc,1.0
+ours__C1__s1,near_auroc,1.0
+ours__C1__s1,"test accuracy, off: none",0.9805000424385071
+ours__C1__s1,"test accuracy, off: head, distances 1-2",0.51500004529953
+ours__C1__s1,"test accuracy, off: head, distances 3-4",0.9800000190734863
+ours__C1__s1,"test accuracy, off: head, distances 5-6",0.9785000681877136
+ours__C1__s1,"test accuracy, off: head, distances 7-8",0.9800000190734863
+ours__C1__s1,"test accuracy, off: head, distances 9-10",0.9790000319480896
+ours__C1__s1,"test accuracy, off: head, distances 11-12",0.9800000190734863
+ours__C1__s1,"test accuracy, off: head, distances 13-14",0.9795000553131104
+ours__C1__s1,"test accuracy, off: head, distances 15-16",0.9800000190734863
+ours__C1__s1,"test accuracy, off: head, distances 17-18",0.9805000424385071
+ours__C1__s1,"test accuracy, off: head, distances 19-20",0.9800000190734863
+ours__C1__s1,"test accuracy, off: global head",0.9805000424385071
+ours__C1__s1,"test accuracy, off: path term",0.48900002241134644
+ours__C1__s1,"test accuracy, off: path content only",0.4870000183582306
+ours__C1__s1,"test accuracy, off: node features and flags",0.8210000395774841
+ours__C1__s1,"test accuracy, off: node features only",0.9885000586509705
+ours__C1__s2,hit_rate,1.0
+ours__C1__s2,chance_hit,0.0101010101010101
+ours__C1__s2,auroc,1.0
+ours__C1__s2,near_auroc,1.0
+ours__C1__s2,"test accuracy, off: none",0.9765000343322754
+ours__C1__s2,"test accuracy, off: head, distances 1-2",0.5580000281333923
+ours__C1__s2,"test accuracy, off: head, distances 3-4",0.9765000343322754
+ours__C1__s2,"test accuracy, off: head, distances 5-6",0.9765000343322754
+ours__C1__s2,"test accuracy, off: head, distances 7-8",0.9775000214576721
+ours__C1__s2,"test accuracy, off: head, distances 9-10",0.9750000238418579
+ours__C1__s2,"test accuracy, off: head, distances 11-12",0.9760000705718994
+ours__C1__s2,"test accuracy, off: head, distances 13-14",0.9770000576972961
+ours__C1__s2,"test accuracy, off: head, distances 15-16",0.9765000343322754
+ours__C1__s2,"test accuracy, off: head, distances 17-18",0.9765000343322754
+ours__C1__s2,"test accuracy, off: head, distances 19-20",0.9755000472068787
+ours__C1__s2,"test accuracy, off: global head",0.9765000343322754
+ours__C1__s2,"test accuracy, off: path term",0.5090000033378601
+ours__C1__s2,"test accuracy, off: path content only",0.503000020980835
+ours__C1__s2,"test accuracy, off: node features and flags",0.7830000519752502
+ours__C1__s2,"test accuracy, off: node features only",0.9910000562667847
+ours__C1__s3,hit_rate,0.99
+ours__C1__s3,chance_hit,0.0101010101010101
+ours__C1__s3,auroc,0.9998979591836735
+ours__C1__s3,near_auroc,0.9970833333333333
+ours__C1__s3,"test accuracy, off: none",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 1-2",0.5035000443458557
+ours__C1__s3,"test accuracy, off: head, distances 3-4",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 5-6",0.9785000681877136
+ours__C1__s3,"test accuracy, off: head, distances 7-8",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 9-10",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 11-12",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 13-14",0.9790000319480896
+ours__C1__s3,"test accuracy, off: head, distances 15-16",0.9785000681877136
+ours__C1__s3,"test accuracy, off: head, distances 17-18",0.9785000681877136
+ours__C1__s3,"test accuracy, off: head, distances 19-20",0.9785000681877136
+ours__C1__s3,"test accuracy, off: global head",0.9795000553131104
+ours__C1__s3,"test accuracy, off: path term",0.5035000443458557
+ours__C1__s3,"test accuracy, off: path content only",0.5035000443458557
+ours__C1__s3,"test accuracy, off: node features and flags",0.7635000348091125
+ours__C1__s3,"test accuracy, off: node features only",0.9890000224113464
+gps__C1__s1,hit_rate,1.0
+gps__C1__s1,chance_hit,0.0101010101010101
+gps__C1__s1,auroc,1.0
+gps__C1__s1,near_auroc,1.0
+gps__C1__s2,hit_rate,1.0
+gps__C1__s2,chance_hit,0.0101010101010101
+gps__C1__s2,auroc,1.0
+gps__C1__s2,near_auroc,1.0
+gps__C1__s3,hit_rate,1.0
+gps__C1__s3,chance_hit,0.0101010101010101
+gps__C1__s3,auroc,1.0
+gps__C1__s3,near_auroc,1.0
+gatedgcn__C1__s1,hit_rate,0.98
+gatedgcn__C1__s1,chance_hit,0.0101010101010101
+gatedgcn__C1__s1,auroc,0.9996428571428573
+gatedgcn__C1__s1,near_auroc,0.9908333333333332
+gatedgcn__C1__s2,hit_rate,0.975
+gatedgcn__C1__s2,chance_hit,0.0101010101010101
+gatedgcn__C1__s2,auroc,0.9995408163265307
+gatedgcn__C1__s2,near_auroc,0.9833333333333334
+gatedgcn__C1__s3,hit_rate,0.97
+gatedgcn__C1__s3,chance_hit,0.0101010101010101
+gatedgcn__C1__s3,auroc,0.9991326530612246
+gatedgcn__C1__s3,near_auroc,0.9866666666666667

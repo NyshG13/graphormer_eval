@@ -163,7 +163,63 @@ Same configuration as the full model, trained again from scratch, not tuned agai
 
 Only where a model beats the best shortcut by 0.05. In 200 test graphs, one item's features change sign at a time. **Hit rate:** share of planted items among those with the largest effect. **AUROC:** how often a planted item has a larger effect than a distractor (0.5 = chance). **Near:** only distractors that touch a planted item. Medians over 3 seeds.
 
-Not run yet.
+| level | model | hit rate | hit rate by chance | AUROC | AUROC, near |  |
+|---|---|---|---|---|---|---|
+| T3_k2 | Ours | 0.677 | 0.020 | 0.936 | 0.858 |  |
+| T3_k2 | GatedGCN | 0.757 | 0.020 | 0.994 | 0.888 |  |
+| T3_k2 | GPS + RWSE | 0.792 | 0.020 | 0.995 | 0.893 |  |
+| T3_k2 | GRIT + RRWP | 0.805 | 0.020 | 0.990 | 0.896 |  |
+| T3_k2 | Graphormer | 0.870 | 0.020 | 0.977 | 0.942 |  |
+| T3_k5 | Ours | 0.622 | 0.051 | 0.911 | 0.864 |  |
+| T3_k5 | Graphormer | 0.724 | 0.051 | 0.944 | 0.912 |  |
+| T3_k10 | Ours | 0.594 | 0.101 | 0.887 | 0.873 |  |
+| T3_k10, 8,000 graphs | Ours | 0.726 | 0.101 | 0.942 | 0.930 |  |
+| T3_k10, 8,000 graphs | GRIT + RRWP | 0.855 | 0.101 | 0.979 | 0.929 |  |
+| T3_k20 | Ours | 0.724 | 0.202 | 0.908 | 0.898 |  |
+| T1_k2 | Ours | 0.995 | 0.125 | 0.999 |  |  |
+| T1_k2 | GatedGCN | 0.965 | 0.125 | 0.993 |  |  |
+| T1_k2 | GPS + RWSE | 0.990 | 0.125 | 0.999 |  |  |
+| T1_k2 | GRIT + RRWP | 0.990 | 0.125 | 0.997 |  |  |
+| T1_k2 | Graphormer | 0.990 | 0.125 | 0.999 |  |  |
+| T1_k4 | Ours | 0.995 | 0.125 | 0.999 |  |  |
+| T1_k4 | GRIT + RRWP | 0.990 | 0.125 | 0.996 |  |  |
+| T1_k4 | Graphormer | 0.985 | 0.125 | 0.995 |  |  |
+| T1_k6 | Ours | 0.985 | 0.125 | 0.997 |  |  |
+| T1_k6 | Graphormer | 0.995 | 0.125 | 0.996 |  |  |
+| T1_k8 | Ours | 0.990 | 0.125 | 0.995 |  |  |
+| T1_k8 | Graphormer | 0.985 | 0.125 | 0.993 |  |  |
+| C2 | Ours | 0.897 | 0.020 | 0.986 | 0.978 |  |
+| C2 | GPS + RWSE | 0.792 | 0.020 | 0.989 | 0.934 |  |
+| C2 | GRIT + RRWP | 0.790 | 0.020 | 0.985 | 0.915 |  |
+| C2 | Graphormer | 0.975 | 0.020 | 0.993 | 0.993 |  |
+| C2_k1 | Ours | 0.870 | 0.020 | 0.987 | 0.972 |  |
+| C2_k1 | GatedGCN | 0.800 | 0.020 | 0.996 | 0.886 |  |
+| C2_k1 | GPS + RWSE | 0.833 | 0.020 | 0.993 | 0.905 |  |
+| C2_k1 | GRIT + RRWP | 0.843 | 0.020 | 0.992 | 0.914 |  |
+| C2_k1 | Graphormer | 0.940 | 0.020 | 0.997 | 0.975 |  |
+| C1 | Ours | 1.000 | 0.010 | 1.000 | 1.000 |  |
+| C1 | GatedGCN | 0.975 | 0.010 | 1.000 | 0.987 |  |
+| C1 | GPS + RWSE | 1.000 | 0.010 | 1.000 | 1.000 |  |
+| C1 | GRIT + RRWP | 0.990 | 0.010 | 1.000 | 0.990 |  |
+| C1 | Graphormer | 0.995 | 0.010 | 1.000 | 0.998 |  |
+
+### Which channel our model uses
+
+Change in test accuracy when one channel of the trained model is replaced by its mean, in all layers. Median over seeds. Of the heads, only the three with the largest losses are shown; all are in `attribution.csv`. Channels overlap, so the losses do not add up.
+
+| level | path term | path content only | node features and flags | node features only | heads with the largest loss |
+|---|---|---|---|---|---|
+| T3_k2 | -0.477 | -0.480 | -0.193 | +0.007 | distances 1-3 -0.344; distances 4-6 -0.001; distances 10-12 -0.000 |
+| T3_k5 | -0.463 | -0.473 | -0.212 | +0.014 | distances 4-6 -0.374; distances 19-20 -0.001; distances 1-3 -0.000 |
+| T3_k10 | -0.476 | -0.461 | -0.238 | -0.005 | distances 10-12 -0.341; distances 1-3 -0.000; distances 7-9 +0.000 |
+| T3_k20 | -0.444 | -0.465 | -0.098 | -0.020 | distances 19-20 -0.292; distances 1-3 -0.001; distances 4-6 -0.001 |
+| T1_k2 | -0.244 | -0.002 | -0.485 | -0.479 | distances 1-2 -0.491; global head -0.006; distances 7-8 -0.002 |
+| T1_k4 | -0.242 | +0.000 | -0.503 | -0.503 | distances 3-4 -0.508; global head -0.015; distances 9-10 -0.007 |
+| T1_k6 | -0.231 | +0.002 | -0.478 | -0.490 | distances 5-6 -0.471; global head -0.010; distances 11-12 -0.002 |
+| T1_k8 | -0.234 | +0.002 | -0.468 | -0.472 | distances 7-8 -0.471; distances 3-4 -0.002; distances 17-18 -0.002 |
+| C2 | +0.003 | +0.002 | -0.445 | -0.445 | distances 4-6 -0.214; distances 7-9 -0.001; global head +0.000 |
+| C2_k1 | -0.205 | -0.297 | -0.472 | -0.465 | distances 1-3 -0.281; distances 4-6 -0.001; distances 10-12 +0.000 |
+| C1 | -0.475 | -0.475 | -0.193 | +0.010 | distances 1-2 -0.465; distances 9-10 -0.002; distances 19-20 -0.001 |
 
 ### Configurations and cost
 
@@ -200,7 +256,7 @@ Not run yet.
 
 The runs with 500 graphs use the T3_k10 settings. Those with 8,000 do too, but always with early stopping.
 
-Summed run time of the final stage (several runs share a GPU, so GPU-hours are lower): 57.8 hours for training, 0.0 for attribution.
+Summed run time of the final stage (several runs share a GPU, so GPU-hours are lower): 57.8 hours for training, 0.8 for attribution.
 
 <!-- results:end -->
 

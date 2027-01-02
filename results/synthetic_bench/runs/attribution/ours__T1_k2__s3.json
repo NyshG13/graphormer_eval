@@ -1,0 +1,33 @@
+{
+ "model": "ours",
+ "level": "T1_k2",
+ "run": "ours__T1_k2__s3",
+ "commit": "e96b453",
+ "hit_rate": 0.985,
+ "auroc": 0.9978571428571429,
+ "near_auroc": null,
+ "chance_hit": 0.125,
+ "graphs": 200,
+ "switch_off": {
+  "none": 0.9810000658035278,
+  "head, distances 1-2": 0.49000000953674316,
+  "head, distances 3-4": 0.9820000529289246,
+  "head, distances 5-6": 0.9795000553131104,
+  "head, distances 7-8": 0.9790000319480896,
+  "head, distances 9-10": 0.9765000343322754,
+  "head, distances 11-12": 0.9785000681877136,
+  "head, distances 13-14": 0.9805000424385071,
+  "head, distances 15-16": 0.9810000658035278,
+  "head, distances 17-18": 0.9810000658035278,
+  "head, distances 19-20": 0.9790000319480896,
+  "global head": 0.9755000472068787,
+  "path term": 0.7345000505447388,
+  "path content only": 0.9795000553131104,
+  "node features and flags": 0.49650001525878906,
+  "node features only": 0.492000013589859
+ },
+ "summary": "hit rate 0.985, AUROC 0.998",
+ "job": "ours__T1_k2__s3",
+ "gpu": "0",
+ "job_seconds": 24.5
+}
